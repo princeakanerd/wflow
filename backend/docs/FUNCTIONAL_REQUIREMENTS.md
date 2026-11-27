@@ -64,8 +64,8 @@ All data is synthetic. Nothing here authorises use with real patients.
 | BFR-REC-05 | Commit is atomic: observations, encounter revision, audit, alert evaluation, audio retention and idempotency receipt in one SQLite transaction [REC-001, CLN-004]. | Done |
 | BFR-REC-06 | Same `Idempotency-Key` + same payload replays the stored result; a different payload returns `409 IDEMPOTENCY_CONFLICT` [REC-013, AC-049]. | Done |
 | BFR-REC-07 | Commit is rejected if the bed's assignment or the encounter revision changed after read-back [REC-016, AC-036]. | Done |
-| BFR-REC-08 | Every proposal returns structured `ambiguities` (e.g. confusable numbers 104/140, 14/40, 60/16; field inferred from low-confidence speech) and `confirmationReasons`, so the client knows why confirmation is mandatory [ASR-010, VAL-009]. | Planned v0.9 |
-| BFR-REC-09 | Expired proposals are marked `expired` by a background sweeper (not only lazily), counted in metrics, and never treated as consent [VAL-015, CMD-007]. | Planned v0.7 |
+| BFR-REC-08 | Every proposal returns structured `ambiguities` (e.g. confusable numbers 104/140, 14/40, 60/16; field inferred from low-confidence speech) and `confirmationReasons`, so the client knows why confirmation is mandatory [ASR-010, VAL-009]. | Done v0.9 |
+| BFR-REC-09 | Expired proposals are marked `expired` by a background sweeper (not only lazily), counted in metrics, and never treated as consent [VAL-015, CMD-007]. | Done v0.7 |
 
 ## 6. Rules, alerts and reminders
 
@@ -101,12 +101,29 @@ All data is synthetic. Nothing here authorises use with real patients.
 | ID | Requirement | Status |
 |---|---|---|
 | BFR-NLP-01 | Deterministic Hindi/English grammar: bed routing, FHR, pulse, BP pairs, cervix, contractions with window, duration, temperature (°C/°F), liquor, negation correction, relative times, multi-bed positional FHR, birth, second stage, undo, doctor informed, due query, bed query [ASR-004–008]. | Done |
-| BFR-NLP-02 | Fuzzy lexical normalisation for misrecognised clinical keywords (bounded edit distance against a closed vocabulary: `dhadakn→dhadkan`, `contration→contraction`, `pulce→pulse`), applied only to keywords, never to numbers [ASR-012]. | Planned v0.9 |
-| BFR-NLP-03 | Confusable-number detector: when a spoken number belongs to a known acoustic pair (e.g. *chaar*/*chaalis*, *forty*/*fourteen*, *sixty*/*sixteen*, *chaudah*/*chaalis*) the proposal carries an ambiguity record and explicit confirmation is mandatory [ASR-010, AC-024]. | Planned v0.9 |
+| BFR-NLP-02 | Fuzzy lexical normalisation for misrecognised clinical keywords (bounded edit distance against a closed vocabulary: `dhadakn→dhadkan`, `contration→contraction`, `pulce→pulse`), applied only to keywords, never to numbers [ASR-012]. | Done v0.9 (see BFR-NLP-15) |
+| BFR-NLP-03 | Confusable-number detector: when a spoken number belongs to a known acoustic pair (e.g. *chaar*/*chaalis*, *forty*/*fourteen*, *sixty*/*sixteen*, *chaudah*/*chaalis*) the proposal carries an ambiguity record and explicit confirmation is mandatory [ASR-010, AC-024]. | Done v0.9 (see BFR-REC-08) |
 | BFR-NLP-04 | **Trained utterance classifier** (character n-gram multinomial logistic regression, trained in Go on a generated, labelled Hindi/English/Hinglish corpus) labelling an utterance as `command`, `query`, `confirm_reply`, `ambient` or `hypothetical`. It is used only to decide between **silent ignore** (ambient chatter) and **ask to rephrase** (looks clinical but the grammar could not parse it). It can never create, change or confirm a clinical value [CMD-004, NLP-004, AC-021]. | Planned v0.9 |
 | BFR-NLP-05 | The classifier model is versioned, embedded in the binary, reproducible from `cmd/train-intent` with a fixed seed, and evaluated on a frozen held-out split; accuracy and per-class F1 are written to `models/intent/REPORT.md` [MOD-007, MOD-008]. | Planned v0.9 |
 | BFR-NLP-06 | Prompt-injection style input ("ignore previous rules…") is treated as ordinary text and can only produce `other` [CMD-015, AC-028]. | Done (grammar has no instruction channel) |
 | BFR-NLP-07 | Cervical-history voice query: "Bed chaar kab se 6 cm par hai?" returns the documented level, first-documented time, elapsed minutes and whether reassessment is due [QRY-003, AC-090]. | Partial (bed snapshot) → v1.0 |
+
+## 8a. Requirements derived from real recogniser output (added in v0.9)
+
+Measured by synthesising Hindi commands with Piper (`hi_IN-pratham-medium`) and transcribing them with whisper large-v3-turbo through the running API. Before v0.9, 0 of 4 utterances were interpreted; after v0.9, 2 of 4, with the other two failing safely.
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-NLP-08 | Strip sentence punctuation including the Devanagari danda (।, ॥); keep commas as number boundaries so "one forty, three" never becomes 143. | Done v0.9 |
+| BFR-NLP-09 | Ignore a recogniser's comma between a keyword and its number ("बेड, तीन", "बीपी, 140"). | Done v0.9 |
+| BFR-NLP-10 | Accept observed spellings of "bed" from an explicit list (बेड़, बेट, बेर, बीड). No fuzzy rule for "bed": बेटा (son) is one edit away. | Done v0.9 |
+| BFR-NLP-11 | Split tokens fused from two known words (एकसो, सौचालीस, सौचार, बेरदो, बटानब्बे); accept Hindi "बटा" as "over" for BP. | Done v0.9 |
+| BFR-NLP-12 | Accept documented number spelling variants (नब्वे, नबे → 90). Never fuzzily repair a number: "साचार", "तीम", "चह" stay unknown and lead to clarification. | Done v0.9 |
+| BFR-NLP-13 | "सो" means hundred only directly after a number ("एक सो चार"); "सो रहा था" (was sleeping) keeps its meaning. | Done v0.9 |
+| BFR-NLP-14 | A bed word without a usable number, or a measurement without a bed, returns `clarify BED_REQUIRED`; never silence and never an assumed bed. | Done v0.9 |
+| BFR-NLP-15 | Fuzzy keyword repair (edit distance ≤ 1 on nukta-free skeletons, unique target, ≥ 4 letters) for field names; every repair is reported. | Done v0.9 |
+| BFR-REC-08 | Proposals carry `ambiguities`: CONFUSABLE_NUMBER (with alternatives such as 104 ↔ 140, 40 ↔ 4/14), LOW_CONFIDENCE (< 0.6 on the recogniser's own scale), CONFIDENCE_UNKNOWN (speech without a score) and KEYWORD_REPAIRED. The read-back then spells digits ("एक शून्य चार, एक चार शून्य नहीं"), names the alternatives and adds a patient identity cue. Revising a value clears only that field's flag. | Done v0.9 |
+| BFR-NLP-16 | Fuzzy matching of read-only queries ("बागी" for "बाकी") and command-versus-chatter detection by a trained classifier; inferred write intents only ever produce "please repeat". | Planned v0.10 |
 
 ## 9. Queries, handover, export and backup
 
@@ -133,7 +150,9 @@ All data is synthetic. Nothing here authorises use with real patients.
 |---|---|---|
 | 0.7.0 | Platform hardening | BFR-PLT-01–11, BFR-REC-09 |
 | 0.8.0 | Free voice models and failover | BFR-ASR-01–12 |
-| 0.9.0 | Trained classifier, fuzzy lexicon, ambiguity detection, speech evaluation | BFR-NLP-02–05, BFR-REC-08, BFR-ASR-13 |
+| 0.9.0 | Robust normalisation from real recogniser output, ambiguity detection | BFR-NLP-02–03, BFR-NLP-08–15, BFR-REC-08 |
+| 0.10.0 | Trained utterance classifier | BFR-NLP-04–05, BFR-NLP-16 |
+| 0.11.0 | Speech evaluation harness and data-driven prompt default | BFR-ASR-13 |
 | 1.0.0 | Remaining workflow endpoints | BFR-USR-03–05, BFR-SET-01–03, BFR-PAT-05, BFR-CLN-04, BFR-CLN-06, BFR-NLP-07, BFR-QRY-02–03, BFR-EXP-01–03, BFR-MET-01 |
 
 Each version: implement → unit and HTTP tests (`go test -race`) → `go vet` and gofmt → manual smoke test against a running server → commit and annotated tag → review for gaps and extend this table.

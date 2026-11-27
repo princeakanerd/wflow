@@ -57,6 +57,15 @@ func englishTen(word string) bool {
 }
 
 func normalizeSpeech(text string) string {
+	normalized, _ := normalizeDetailed(text)
+	return normalized
+}
+
+// sentencePunctuation tokens carry no meaning for the grammar. Commas are
+// kept: they separate numbers that must not be joined (one forty, three …).
+var sentencePunctuation = map[string]bool{"।": true, "॥": true, ".": true, "!": true, "?": true, ";": true}
+
+func normalizeDetailed(text string) (string, []Repair) {
 	text = norm.NFKC.String(strings.ToLower(text))
 	for {
 		next := wordHyphen.ReplaceAllString(text, "$1 $2")
@@ -71,10 +80,21 @@ func normalizeSpeech(text string) string {
 		}
 		return r
 	}, text)
-	tokens := speechTokens.FindAllString(text, -1)
+	raw := speechTokens.FindAllString(text, -1)
+	tokens := raw[:0]
+	for _, word := range raw {
+		if !sentencePunctuation[word] {
+			tokens = append(tokens, word)
+		}
+	}
+	tokens, repairs := repairTokens(tokens)
 	for i, word := range tokens {
 		if replacement, ok := speechWords[word]; ok {
 			tokens[i] = replacement
+		} else if replacement, ok := extraWords[word]; ok {
+			tokens[i] = replacement
+		} else if bedWords[word] {
+			tokens[i] = "bed"
 		}
 	}
 	token := func(i int) string {
@@ -144,7 +164,7 @@ func normalizeSpeech(text string) string {
 		}
 		out = append(out, formatted)
 	}
-	return strings.TrimSpace(strings.Join(out, " "))
+	return strings.TrimSpace(strings.Join(out, " ")), repairs
 }
 
 var commandIntents = map[string]string{
@@ -158,7 +178,7 @@ var commandIntents = map[string]string{
 const nToken = `(\d+(?:\.\d+)?)`
 
 var (
-	rxBP           = regexp.MustCompile(`^(?:bp|blood pressure) (\d+) (?:/|over|by) (\d+)(?: mmhg)?\b`)
+	rxBP           = regexp.MustCompile(`^(?:bp|blood pressure) (\d+) (?:/|over|by|bata) (\d+)(?: mmhg)?\b`)
 	rxContractions = regexp.MustCompile(`^(?:(?:contractions? )?(\d+) (?:contractions? )?(?:/|per|in) 10 (?:minutes?|min)|(?:contractions? )?(\d+) (?:contractions? )?10 (?:minutes? )?mein)\b`)
 	rxLiquor       = regexp.MustCompile(`^(?:liquor|paani) (grade 3 meconium|meconium grade 3|khoon wala|meconium|clear|saaf|hara|green|blood|intact|unknown)\b`)
 	rxBed          = regexp.MustCompile(`^bed (\d+)\b`)
@@ -230,6 +250,7 @@ func readingPrefix(text string) (ward.ObservationInput, string, bool) {
 
 type Command struct {
 	Intent      string            `json:"intent"`
+	Ambiguities []ward.Ambiguity  `json:"ambiguities,omitempty"`
 	Bed         int               `json:"bed,omitempty"`
 	Code        string            `json:"code,omitempty"`
 	Entries     []ward.EntryInput `json:"entries,omitempty"`
@@ -237,8 +258,55 @@ type Command struct {
 	StageChange *ward.StageInput  `json:"stageChange,omitempty"`
 }
 
+// keywordsBeforeNumbers are tokens after which a recogniser's comma is noise:
+// "bed, 3", "dhadkan, 140" and "bp, 140" mean "bed 3", "dhadkan 140", "bp 140".
+var keywordsBeforeNumbers = map[string]bool{
+	"bed": true, "fhr": true, "dhadkan": true, "heartbeat": true, "pulse": true, "bp": true,
+	"temperature": true, "temp": true, "os": true, "cervix": true, "munh": true, "dilation": true,
+	"dilatation": true, "duration": true,
+}
+
+// dropKeywordCommas removes a comma only between a keyword and a number. A
+// comma between two numbers is kept: it stops "one forty, three" from being
+// read as 143.
+func dropKeywordCommas(text string) string {
+	tokens := strings.Fields(text)
+	out := tokens[:0:0]
+	for i, t := range tokens {
+		if t == "," && i > 0 && i+1 < len(tokens) && keywordsBeforeNumbers[tokens[i-1]] && numericToken.MatchString(tokens[i+1]) {
+			continue
+		}
+		out = append(out, t)
+	}
+	return strings.Join(out, " ")
+}
+
+// mentionsMeasurement reports whether any position in text starts a reading.
+func mentionsMeasurement(text string) bool {
+	tokens := strings.Fields(text)
+	for i := range tokens {
+		if _, _, ok := readingPrefix(strings.Join(tokens[i:], " ")); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// Interpret parses typed or dictated text with no recogniser metadata.
 func Interpret(raw string, captured ward.Instant) Command {
-	text := strings.TrimSpace(strings.TrimRight(normalizeSpeech(raw), ".!?"))
+	return InterpretWith(raw, captured, Options{})
+}
+
+// InterpretWith parses a transcript and annotates record commands with the
+// ambiguities that make their read-back more specific.
+func InterpretWith(raw string, captured ward.Instant, opts Options) Command {
+	normalized, repairs := normalizeDetailed(raw)
+	cmd := interpretNormalized(raw, dropKeywordCommas(strings.TrimSpace(strings.TrimRight(normalized, ".!?"))), captured)
+	annotate(&cmd, raw, repairs, opts)
+	return cmd
+}
+
+func interpretNormalized(raw, text string, captured ward.Instant) Command {
 	if intent, ok := commandIntents[text]; ok {
 		return Command{Intent: intent}
 	}
@@ -260,7 +328,10 @@ func Interpret(raw string, captured ward.Instant) Command {
 	}
 	placement := rxBed.FindStringSubmatch(text)
 	if placement == nil {
-		if _, _, ok := readingPrefix(text); ok {
+		// A bed word without a usable number, or a measurement anywhere in
+		// the utterance, is a command the nurse meant: ask for the bed
+		// rather than ignore it, and never pick a bed on her behalf.
+		if strings.HasPrefix(text, "bed") || mentionsMeasurement(text) {
 			return Command{Intent: "clarify", Code: "BED_REQUIRED"}
 		}
 		return Command{Intent: "other"}

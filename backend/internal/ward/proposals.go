@@ -27,6 +27,7 @@ type ProposalInput struct {
 	Bed              int          `json:"bed"`
 	EncounterID      string       `json:"encounterId"`
 	StageChange      *StageInput  `json:"stageChange"`
+	Ambiguities      []Ambiguity  `json:"ambiguities"`
 }
 
 type StageTransition struct {
@@ -66,6 +67,7 @@ type Proposal struct {
 	Entries     []ProposalEntry `json:"entries"`
 	Armed       bool            `json:"armed"`
 	ExpiresAtMS int64           `json:"expiresAtMs"`
+	Ambiguities []Ambiguity     `json:"ambiguities"`
 }
 
 type ProposalRef struct {
@@ -286,9 +288,15 @@ func (s *State) Propose(actor Actor, in ProposalInput, now Instant, wall time.Ti
 	if err != nil {
 		return nil, err
 	}
+	if err = checkAmbiguities(in.Ambiguities, entries); err != nil {
+		return nil, err
+	}
+	if in.Ambiguities == nil {
+		in.Ambiguities = []Ambiguity{}
+	}
 	p := &Proposal{ID: NewID(), Version: 1, Kind: in.Kind, Status: "pending", ActorID: actor.ID,
 		SessionID: in.SessionID, Source: src, CapturedAt: captured, CreatedAt: now, Entries: entries,
-		ExpiresAtMS: wall.Add(2 * time.Minute).UnixMilli()}
+		ExpiresAtMS: wall.Add(2 * time.Minute).UnixMilli(), Ambiguities: in.Ambiguities}
 	s.Proposals = append(s.Proposals, p)
 	return p, nil
 }
@@ -353,6 +361,15 @@ func (s *State) ReviseProposal(p *Proposal, in RevisionInput, now Instant, wall 
 	replacement.RevisionSource = &src
 	replacement.RequiresRepeat = s.needsRepeat(entry.EncounterID, replacement, *entry.ObservedAt, "")
 	*match = replacement
+	// The nurse has stated this value explicitly; its earlier ambiguity no
+	// longer applies. Utterance-level confidence flags remain.
+	kept := p.Ambiguities[:0:0]
+	for _, a := range p.Ambiguities {
+		if a.Bed != entry.Bed || a.Field != match.Field {
+			kept = append(kept, a)
+		}
+	}
+	p.Ambiguities = kept
 	p.Version++
 	p.Armed = false
 	p.ExpiresAtMS = wall.Add(2 * time.Minute).UnixMilli()

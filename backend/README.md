@@ -150,6 +150,7 @@ When transcription opt-in returns an `audioClipId`, pass it together with the un
 | 0.5.0 | HTTP integration, reports, handover, roles, and batch sync |
 | 0.6.0 | Offline observation receipts, source clip retention, concurrent retry coverage, and a database migration smoke test |
 | 0.6.1 | Package separation, API compatibility checks, and regression coverage for atomic audio and ward changes |
+| 0.9.0 | Normalisation hardened against real Whisper output (danda, commas, bed spellings, fused numbers, बटा), "which bed?" instead of silence, ambiguity records with digit-by-digit read-back and identity cue |
 | 0.8.0 | Free voice engines (whisper.cpp, OpenAI-compatible, Piper, eSpeak NG), failover chain with circuit breakers, `/voice/command`, `/voice/providers`, WAV validation |
 | 0.7.0 | Typed configuration, structured logs, request IDs, panic recovery, `/ready`, `/metrics`, per-actor rate limiting, background proposal expiry, Makefile |
 

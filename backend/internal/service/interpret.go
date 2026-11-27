@@ -23,6 +23,8 @@ type voiceInput struct {
 	ProposalVersion int            `json:"proposalVersion"`
 	AudioClipID     string         `json:"audioClipId"`
 	BedAssignments  map[int]string `json:"bedAssignments"`
+	// Confidence is the recogniser's score for kind "speech", if known.
+	Confidence *float64 `json:"confidence"`
 }
 
 func (app *Service) Interpret(ctx context.Context, actor ward.Actor, key string, body []byte) (any, error) {
@@ -65,7 +67,10 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 	if captured.After(now.Time) {
 		return nil, fault.Invalid("INVALID_TIME", "Capture time is in the future.")
 	}
-	cmd := speech.Interpret(in.Transcript, captured)
+	if in.Confidence != nil && (*in.Confidence < 0 || *in.Confidence > 1) {
+		return nil, fault.Invalid("INVALID_NUMBER", "Confidence must be between 0 and 1.")
+	}
+	cmd := speech.InterpretWith(in.Transcript, captured, speech.Options{Speech: in.Kind == "speech", Confidence: in.Confidence})
 	app.metrics.Inc("pehli_interpretations_total", "Transcripts interpreted by resulting intent.", "intent", cmd.Intent)
 	switch cmd.Intent {
 	case "due":
@@ -132,7 +137,7 @@ func voiceMutation(ctx context.Context, audio AudioTransaction, s *ward.State, a
 		Language: &in.Language, Provider: in.Provider, CapturedAt: &captured}
 	if cmd.Intent == "record" || cmd.Intent == "stage" || cmd.Intent == "undo" {
 		pInput := ward.ProposalInput{Kind: cmd.Intent, SessionID: in.SessionID, Source: src,
-			Entries: cmd.Entries, Bed: cmd.Bed, StageChange: cmd.StageChange}
+			Entries: cmd.Entries, Bed: cmd.Bed, StageChange: cmd.StageChange, Ambiguities: cmd.Ambiguities}
 		if cmd.Intent == "undo" {
 			if err := s.PrepareVoiceUndo(actor, cmd.Bed, now, &pInput); err != nil {
 				return nil, err

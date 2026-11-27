@@ -57,10 +57,27 @@ func Readback(p *Proposal, lang string) []ReadbackLine {
 	lines := []ReadbackLine{}
 	for _, entry := range p.Entries {
 		var details []string
+		flagged := false
+		for _, a := range p.Ambiguities {
+			flagged = flagged || a.Bed == entry.Bed
+		}
 		switch p.Kind {
 		case "record":
 			for _, r := range entry.Readings {
 				details = append(details, describe(r, hi))
+				for _, a := range p.Ambiguities {
+					if a.Bed == entry.Bed && a.Field == r.Field && a.Code == "CONFUSABLE_NUMBER" {
+						if phrase := verifyPhrase(r, a, hi); phrase != "" {
+							details = append(details, phrase)
+						}
+					}
+				}
+			}
+			for _, a := range p.Ambiguities {
+				if a.Bed == entry.Bed && (a.Code == "LOW_CONFIDENCE" || a.Code == "CONFIDENCE_UNKNOWN") {
+					details = append(details, localized(hi, "Speech was unclear, verify every value", "आवाज़ साफ़ नहीं थी, हर मान जाँचें"))
+					break
+				}
 			}
 			if entry.Retrospective && entry.ObservedAt != nil {
 				details = append(details, spokenTime(*entry.ObservedAt))
@@ -117,8 +134,13 @@ func Readback(p *Proposal, lang string) []ReadbackLine {
 				details = append(details, *change.Destination)
 			}
 		}
+		bed := fmt.Sprintf("%s%d", bedPrefix, entry.Bed)
+		if flagged && entry.Name != "" {
+			// An identity cue guards against a misheard bed number [PAT-007].
+			bed += ", " + entry.Name
+		}
 		lines = append(lines, ReadbackLine{entry.Bed,
-			fmt.Sprintf("%s%d. %s. %s", bedPrefix, entry.Bed, strings.Join(details, ". "), confirm)})
+			fmt.Sprintf("%s. %s. %s", bed, strings.Join(details, ". "), confirm)})
 	}
 	return lines
 }

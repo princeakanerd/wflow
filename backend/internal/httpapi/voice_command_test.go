@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"context"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -109,4 +110,28 @@ func TestVoiceProvidersEndpoint(t *testing.T) {
 		t.Fatalf("unexpected providers body: %s", res.body)
 	}
 	_ = ward.Actor{}
+}
+
+func TestAmbiguityThroughInterpret(t *testing.T) {
+	a := newTestAPI(t, nil, nil)
+	res := a.post(t, "/voice/interpret", map[string]any{"sessionId": "amb", "kind": "speech",
+		"transcript": "बेड चार, धड़कन एक सौ चार", "confidence": 0.42, "language": "hi-IN"})
+	res.require(t, 200)
+	p := asProposal(t, res)
+	found := map[string]bool{}
+	for _, amb := range p.Ambiguities {
+		found[amb.Code] = true
+	}
+	if !found["LOW_CONFIDENCE"] || !found["CONFUSABLE_NUMBER"] {
+		t.Fatalf("ambiguities not stored: %+v", p.Ambiguities)
+	}
+	readback, _ := res.object(t)["readback"].(map[string]any)
+	hindi, _ := readback["hi-IN"].([]any)
+	line, _ := hindi[0].(map[string]any)
+	if text, _ := line["text"].(string); !strings.Contains(text, "जाँचें") || !strings.Contains(text, "Pooja") {
+		t.Fatalf("read-back lacks verification or identity cue: %v", line)
+	}
+	bad := a.post(t, "/voice/interpret", map[string]any{"sessionId": "amb2", "kind": "speech",
+		"transcript": "Bed 4 FHR 140", "confidence": 1.5})
+	bad.require(t, 422)
 }
