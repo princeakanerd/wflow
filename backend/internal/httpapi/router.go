@@ -3,10 +3,15 @@ package httpapi
 
 import (
 	"crypto/sha256"
+	"log/slog"
+	"math"
 	"net/http"
+	"strconv"
+	"time"
 
 	"pehli-saans/backend/internal/fault"
 	"pehli-saans/backend/internal/service"
+	"pehli-saans/backend/internal/telemetry"
 	"pehli-saans/backend/internal/ward"
 )
 
@@ -16,31 +21,65 @@ type Credential struct {
 }
 
 type Config struct {
-	Access []Credential
-	Origin string
+	Access  []Credential
+	Origin  string
+	Version string
+	// Log receives unexpected internal errors (kept for tests and simple wiring).
 	Log    func(error)
+	Logger *slog.Logger
+	// Metrics may be nil; every recording call is then a no-op.
+	Metrics *telemetry.Registry
+	// RateLimitPerMinute bounds POST requests per actor; zero disables it.
+	RateLimitPerMinute int
+	Clock              func() time.Time
 }
 
 type api struct {
 	app         *service.Service
 	config      Config
 	credentials [][32]byte
+	limit       *limiter
 }
 
 type endpoint func(http.ResponseWriter, *http.Request, ward.Actor) error
 
 func NewHandler(app *service.Service, config Config) http.Handler {
-	a := &api{app: app, config: config}
+	if config.Version == "" {
+		config.Version = "dev"
+	}
+	a := &api{app: app, config: config, limit: newLimiter(config.RateLimitPerMinute, config.Clock)}
 	for _, item := range config.Access {
 		a.credentials = append(a.credentials, sha256.Sum256([]byte(item.Token)))
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
-		jsonReply(w, 200, map[string]any{"status": "ok", "api": "v1", "synthetic": true})
+		jsonReply(w, 200, map[string]any{"status": "ok", "api": "v1", "version": config.Version, "synthetic": true})
+	})
+	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, r *http.Request) {
+		ready := app.Ready(r.Context())
+		status := http.StatusOK
+		if !ready.Ready {
+			status = http.StatusServiceUnavailable
+		}
+		jsonReply(w, status, map[string]any{"version": config.Version, "readiness": ready})
+	})
+	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
+		if _, err := a.authorize(r); err != nil {
+			a.respondError(w, err)
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+		_ = config.Metrics.Write(w)
 	})
 	add := func(method, path string, handler endpoint) {
 		mux.HandleFunc(method+" /api/v1"+path, func(w http.ResponseWriter, r *http.Request) {
 			actor, err := a.authorize(r)
+			if err == nil && method == http.MethodPost {
+				if ok, wait := a.limit.allow(actor.ID); !ok {
+					w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
+					err = fault.New(429, "RATE_LIMITED", "Too many requests. Wait briefly and retry.")
+				}
+			}
 			if err == nil {
 				err = handler(w, r, actor)
 			}
@@ -73,7 +112,7 @@ func NewHandler(app *service.Service, config Config) http.Handler {
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		a.respondError(w, fault.New(404, "NOT_FOUND", "Route not found."))
 	})
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	cors := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		origin := r.Header.Get("Origin")
@@ -83,6 +122,7 @@ func NewHandler(app *service.Service, config Config) http.Handler {
 		}
 		if origin != "" {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Access-Control-Expose-Headers", "X-Request-ID, Retry-After")
 			w.Header().Set("Vary", "Origin")
 		}
 		if r.Method == http.MethodOptions {
@@ -91,10 +131,11 @@ func NewHandler(app *service.Service, config Config) http.Handler {
 				return
 			}
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key")
+			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, X-Request-ID")
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
 		mux.ServeHTTP(w, r)
 	})
+	return a.observe(mux, cors)
 }

@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"mime"
 	"net/http"
@@ -18,13 +19,20 @@ func jsonReply(w http.ResponseWriter, status int, payload any) {
 
 func (a *api) respondError(w http.ResponseWriter, err error) {
 	var failure *fault.Error
+	id := w.Header().Get(requestIDHeader)
 	if !errors.As(err, &failure) {
 		if a.config.Log != nil {
 			a.config.Log(err)
 		}
+		// Only the error type is logged: messages may echo request content.
+		a.logger().Error("internal error", "request_id", id, "type", fmt.Sprintf("%T", err))
 		failure = &fault.Error{Status: 500, Code: "INTERNAL_ERROR", Message: "The request could not be completed."}
 	}
-	jsonReply(w, failure.Status, map[string]any{"error": failure})
+	body := map[string]any{"error": failure}
+	if id != "" {
+		body["requestId"] = id
+	}
+	jsonReply(w, failure.Status, body)
 }
 
 func requestBody(w http.ResponseWriter, r *http.Request, limit int64) ([]byte, error) {

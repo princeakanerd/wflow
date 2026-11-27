@@ -100,3 +100,37 @@ func (s *Store) Snapshot(ctx context.Context, clock func() time.Time) (*ward.Sta
 func (s *Store) Load(ctx context.Context) (*ward.State, error) {
 	return readState(ctx, s.db)
 }
+
+// Mutate applies a system change that needs no idempotency receipt, such as
+// background expiry. The state is written only when apply reports a change.
+func (s *Store) Mutate(ctx context.Context, apply func(*ward.State) (bool, error)) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	state, err := readState(ctx, tx)
+	if err != nil {
+		return err
+	}
+	changed, err := apply(state)
+	if err != nil || !changed {
+		return err
+	}
+	if err = writeState(ctx, tx, state); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// Health reports the schema version after verifying the ward row is readable.
+func (s *Store) Health(ctx context.Context) (int, error) {
+	var version int
+	if err := s.db.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil {
+		return 0, err
+	}
+	if _, err := readState(ctx, s.db); err != nil {
+		return 0, err
+	}
+	return version, nil
+}

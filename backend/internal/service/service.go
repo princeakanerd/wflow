@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"pehli-saans/backend/internal/speech"
+	"pehli-saans/backend/internal/telemetry"
 	"pehli-saans/backend/internal/ward"
 )
 
@@ -25,6 +26,8 @@ type Store interface {
 	StageClip(ctx context.Context, actorID, text, mime string, audio []byte, now time.Time) (string, error)
 	Clip(ctx context.Context, id string, now time.Time) (string, []byte, error)
 	ClipAvailable(ctx context.Context, id string, now time.Time) (bool, error)
+	Mutate(ctx context.Context, apply func(*ward.State) (bool, error)) error
+	Health(ctx context.Context) (int, error)
 }
 
 type Service struct {
@@ -32,6 +35,7 @@ type Service struct {
 	voice      speech.Provider
 	clock      func() time.Time
 	voiceSlots chan struct{}
+	metrics    *telemetry.Registry
 }
 
 func New(store Store, voice speech.Provider, clock func() time.Time) *Service {
@@ -42,3 +46,11 @@ func New(store Store, voice speech.Provider, clock func() time.Time) *Service {
 }
 
 func (s *Service) VoiceStatus() speech.Status { return s.voice.Status() }
+
+// WithMetrics attaches a telemetry registry. A nil registry disables metrics.
+func (s *Service) WithMetrics(r *telemetry.Registry) *Service {
+	s.metrics = r
+	return s
+}
+
+func (s *Service) Metrics() *telemetry.Registry { return s.metrics }

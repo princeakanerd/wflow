@@ -1,28 +1,30 @@
+// Command pehli-saans serves the synthetic labour-ward API.
 package main
 
 import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
-	"strconv"
-	"strings"
+	"sync"
 	"syscall"
 	"time"
 
+	"pehli-saans/backend/internal/config"
 	"pehli-saans/backend/internal/httpapi"
 	"pehli-saans/backend/internal/service"
 	"pehli-saans/backend/internal/speech/sarvam"
 	"pehli-saans/backend/internal/storage/sqlite"
-	"pehli-saans/backend/internal/ward"
+	"pehli-saans/backend/internal/telemetry"
 )
 
-const version = "0.6.1"
+// version is overridden at build time with -ldflags "-X main.version=...".
+var version = "0.7.0"
 
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "--version" {
@@ -30,102 +32,69 @@ func main() {
 		return
 	}
 	if err := run(); err != nil {
-		log.Fatal(err)
+		fmt.Fprintln(os.Stderr, "pehli-saans:", err)
+		os.Exit(1)
 	}
-}
-
-func envOr(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
 }
 
 func run() error {
-	host := envOr("PEHLI_HOST", "127.0.0.1")
-	port := envOr("PEHLI_PORT", "8787")
-	n, err := strconv.Atoi(port)
-	if err != nil || n < 0 || n > 65535 {
-		return errors.New("PEHLI_PORT must be an integer from 0 to 65535")
-	}
-	origin := os.Getenv("PEHLI_ORIGIN")
-	access, err := credentials(os.Getenv)
+	cfg, err := config.Load(os.Getenv)
 	if err != nil {
 		return err
 	}
-	loopback := strings.EqualFold(host, "localhost") || host == "127.0.0.1" || host == "::1"
-	if len(access) == 0 && (!loopback || origin != "") {
-		return errors.New("configure a bearer token for browser-origin requests or non-loopback binding")
-	}
-	filename := envOr("PEHLI_DB", "data/ward.sqlite")
-	if filename != ":memory:" {
-		if err := os.MkdirAll(filepath.Dir(filename), 0700); err != nil {
+	logger := slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: cfg.LogLevel}))
+	if cfg.DB != ":memory:" {
+		if err := os.MkdirAll(filepath.Dir(cfg.DB), 0o700); err != nil {
 			return err
 		}
 	}
-	store, err := sqlite.Open(filename)
+	store, err := sqlite.Open(cfg.DB)
 	if err != nil {
 		return err
 	}
 	defer store.Close()
-	var key string
-	if len(access) > 0 {
-		key = os.Getenv("SARVAM_API_KEY")
+	metrics := telemetry.New()
+	app := service.New(store, sarvam.New(cfg.Voice.SarvamKey), nil).WithMetrics(metrics)
+	access := make([]httpapi.Credential, len(cfg.Credentials))
+	for i, c := range cfg.Credentials {
+		access[i] = httpapi.Credential{Token: c.Token, Actor: c.Actor}
 	}
-	app := service.New(store, sarvam.New(key), nil)
-	handler := httpapi.NewHandler(app, httpapi.Config{
-		Access: access,
-		Origin: origin,
-		Log:    func(err error) { log.Printf("backend error: %T", err) },
-	})
+	handler := httpapi.NewHandler(app, httpapi.Config{Access: access, Origin: cfg.Origin, Version: version,
+		Logger: logger, Metrics: metrics, RateLimitPerMinute: cfg.RateLimitPerMinute})
 	server := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 20 * time.Second,
-		WriteTimeout: 25 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 64 << 10}
-	listener, err := net.Listen("tcp", net.JoinHostPort(host, port))
+		WriteTimeout: 60 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 64 << 10,
+		ErrorLog: slog.NewLogLogger(logger.Handler(), slog.LevelWarn)}
+	listener, err := net.Listen("tcp", net.JoinHostPort(cfg.Host, cfg.Port))
 	if err != nil {
 		return err
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	var workers sync.WaitGroup
+	workers.Add(1)
+	go func() {
+		defer workers.Done()
+		app.RunSweeper(ctx, cfg.SweepInterval, func(err error) {
+			logger.Error("proposal sweep failed", "type", fmt.Sprintf("%T", err))
+		})
+	}()
 	done := make(chan error, 1)
 	go func() { done <- server.Serve(listener) }()
-	fmt.Printf("Pehli Saans Go API %s listening on %s (synthetic ward)\n", version, listener.Addr())
+	logger.Info("listening", "version", version, "address", listener.Addr().String(), "synthetic", true)
+	var serveErr error
 	select {
-	case err := <-done:
-		return err
+	case serveErr = <-done:
 	case <-ctx.Done():
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if err := server.Shutdown(shutdown); err != nil {
 			_ = server.Close()
-			return err
+			serveErr = err
+		} else if err := <-done; !errors.Is(err, http.ErrServerClosed) {
+			serveErr = err
 		}
-		err := <-done
-		if errors.Is(err, http.ErrServerClosed) {
-			return nil
-		}
-		return err
 	}
-}
-
-func credentials(getenv func(string) string) ([]httpapi.Credential, error) {
-	list := []httpapi.Credential{}
-	seen := map[string]bool{}
-	specs := []struct{ key, id, initials, role string }{
-		{"PEHLI_API_TOKEN", "demo-nurse", "DN", "nurse"},
-		{"PEHLI_REVIEWER_TOKEN", "demo-reviewer", "DR", "reviewer"},
-		{"PEHLI_OBSERVER_TOKEN", "demo-observer", "DO", "observer"},
-	}
-	for _, spec := range specs {
-		token := getenv(spec.key)
-		if token == "" {
-			continue
-		}
-		if len(token) < 24 || seen[token] || strings.ContainsAny(token, " \t\r\n") {
-			return nil, errors.New("configure distinct bearer tokens of at least 24 characters with no whitespace")
-		}
-		list = append(list, httpapi.Credential{Token: token,
-			Actor: ward.Actor{ID: spec.id, Initials: spec.initials, Role: spec.role}})
-		seen[token] = true
-	}
-	return list, nil
+	stop()
+	workers.Wait()
+	return serveErr
 }

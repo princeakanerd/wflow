@@ -1,0 +1,139 @@
+# Pehli Saans backend — functional requirements
+
+Scope: the Go backend only. The browser frontend is out of scope for this document; where a requirement needs a client, the backend contract it must expose is specified instead. Product-level requirement IDs in brackets refer to [requirements3.md](../../requirements3.md).
+
+Status legend: **Done** = implemented and tested in the v0.6.1 draft · **Partial** = present but incomplete · **Planned vX** = scheduled for that version.
+
+All data is synthetic. Nothing here authorises use with real patients.
+
+---
+
+## 1. Platform and operations
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-PLT-01 | All configuration comes from environment variables parsed once at start-up into a typed, validated `config` struct. Invalid values stop start-up with a message naming the variable. No package reads `os.Getenv` directly except `config`. | Planned v0.7 |
+| BFR-PLT-02 | Structured JSON logging (`log/slog`) with level from `PEHLI_LOG_LEVEL`. Logs carry request ID, route pattern, status, latency and error code — never transcripts, patient names, notes or audio [SEC-007]. | Planned v0.7 |
+| BFR-PLT-03 | Every response carries `X-Request-ID`. An incoming valid ID is reused; otherwise one is generated. Errors include the request ID in the body. | Planned v0.7 |
+| BFR-PLT-04 | `GET /health` (liveness, no dependencies) and `GET /ready` (database reachable, schema version, each voice provider's configured/healthy state). | Partial (health only) → v0.7 |
+| BFR-PLT-05 | `GET /metrics` in Prometheus text format: request counts and latency histograms by route and status, voice-stage latency and failures by provider, proposals created/confirmed/expired, alerts raised. No clinical payloads [MOD-012, NLP-009]. | Planned v0.7 |
+| BFR-PLT-06 | Panics inside a handler are recovered, logged with the request ID, and returned as `500 INTERNAL_ERROR`. | Planned v0.7 |
+| BFR-PLT-07 | Graceful shutdown on SIGINT/SIGTERM with a bounded drain; background workers stop through context cancellation. | Done (server) → workers v0.7 |
+| BFR-PLT-08 | Request limits: JSON bodies ≤ 64 KiB, audio ≤ 2 MB, transcript ≤ 1,200 characters, sync batch ≤ 50 events, ≤ 4 concurrent voice calls [SEC-009]. | Done |
+| BFR-PLT-09 | Per-actor token-bucket rate limit on mutating and voice routes; excess returns `429 RATE_LIMITED` with `Retry-After` [SEC-009, AC-114]. | Planned v0.7 |
+| BFR-PLT-10 | `--version` flag and version in `/health`, `/ready`, `/capabilities` and exports [SET-005, ASR-016]. | Partial → v0.7 |
+| BFR-PLT-11 | Makefile targets: `build`, `test`, `race`, `vet`, `lint` (gofmt check), `run`, `train`, `eval-speech`, `cover`. | Planned v0.7 |
+
+## 2. Identity, roles, sessions and shifts
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-USR-01 | Bearer tokens (≥ 24 chars, distinct) map to synthetic actors: nurse (writer), reviewer (writer + resolve/amend others), observer (read-only). Loopback-only tokenless mode for local development [USR-001, USR-004, SEC-002]. | Done |
+| BFR-USR-02 | Observer mutation attempts are rejected at the service boundary with `403 READ_ONLY` [AC-009]. | Done |
+| BFR-USR-03 | Shift lifecycle: `POST /api/v1/shifts` start, `POST /shifts/{id}/pause|resume|end`, `GET /shifts/current`. Ending a shift never closes encounters, alerts or timers [USR-005, USR-006]. | Planned v1.0 |
+| BFR-USR-04 | A shift cannot end and an actor switch is refused while that actor has a pending, unexpired proposal (`409 CONFIRMATION_PENDING`) [USR-007, AC-008]. | Planned v1.0 |
+| BFR-USR-05 | Device/session ID is recorded separately from the clinician on every proposal and audit row [USR-002]. | Partial (sessionId on proposals) → v1.0 |
+
+## 3. Ward configuration and the demo clock
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-SET-01 | `GET /api/v1/config` returns the active clinical profile (rule thresholds, reminder intervals, alert repeat cadence, confirmation window), its version, and the bed count [SET-003, SET-005]. | Planned v1.0 |
+| BFR-SET-02 | The demo clock starts at 10:40 IST, advances via `POST /demo/advance`, and can be paused/resumed or switched to real time via `POST /demo/clock` [DEM-007, TIM-013]. | Partial (advance) → v1.0 |
+| BFR-SET-03 | `POST /demo/reset` restores the fixtures only with `{"confirm":"RESET"}`, writes a JSON backup of the current ward first, cancels pending proposals, and returns the backup ID [DEM-008, EXP-011, AC-110]. | Planned v1.0 |
+| BFR-SET-04 | Fixtures at 10:40: Bed 1 due, Bed 2 overdue by 20 min (FHR 50 min old), Bed 4 overdue by 5 min, Bed 3 not due; Bed 4 has documented 6 cm at 05:30, 08:00 and 10:40 [DEM-002–006, AC-082]. | Done |
+
+## 4. Encounters and beds
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-PAT-01 | Admit (`POST /encounters`) with name, bed, optional age, parity, stage, registration ID, labour onset, membrane rupture and risk notes. Future timestamps rejected [PAT-001, PAT-002]. | Done |
+| BFR-PAT-02 | One active encounter per bed at any instant (`409 BED_OCCUPIED`) [PAT-004, AC-005]. | Done |
+| BFR-PAT-03 | Move bed with expected revision; history and alerts follow the encounter; the old assignment is closed [PAT-008, AC-006]. | Done |
+| BFR-PAT-04 | Stage transitions (admission → first → second → pushing → birth/transfer/entered-in-error → closed) only through confirmed proposals, with effective time separate from entry time [PAT-010, PAT-011]. | Done |
+| BFR-PAT-05 | `GET /encounters?status=active|closed` lists encounters with bed, stage and revision. | Planned v1.0 |
+
+## 5. Proposals, confirmation and atomic commits
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-REC-01 | Proposal kinds: record (1–6 beds × 1–10 fields), amend, void, stage. A proposal never writes clinical data [NLP-001, REC-002]. | Done |
+| BFR-REC-02 | Read-back → `arm` (reply window opens only after playback) → `confirm` with the exact version. Any revision bumps the version and disarms [VAL-011, AUD-010]. | Done |
+| BFR-REC-03 | One pending proposal per actor+session; a second is refused, not silently replaced [CMD-008]. | Done |
+| BFR-REC-04 | Exceptional values (FHR outside 50–220, > 7 contractions, cervix lower than the previous value) require `verifiedExceptions:true` [VAL-003, VAL-004]. | Done |
+| BFR-REC-05 | Commit is atomic: observations, encounter revision, audit, alert evaluation, audio retention and idempotency receipt in one SQLite transaction [REC-001, CLN-004]. | Done |
+| BFR-REC-06 | Same `Idempotency-Key` + same payload replays the stored result; a different payload returns `409 IDEMPOTENCY_CONFLICT` [REC-013, AC-049]. | Done |
+| BFR-REC-07 | Commit is rejected if the bed's assignment or the encounter revision changed after read-back [REC-016, AC-036]. | Done |
+| BFR-REC-08 | Every proposal returns structured `ambiguities` (e.g. confusable numbers 104/140, 14/40, 60/16; field inferred from low-confidence speech) and `confirmationReasons`, so the client knows why confirmation is mandatory [ASR-010, VAL-009]. | Planned v0.9 |
+| BFR-REC-09 | Expired proposals are marked `expired` by a background sweeper (not only lazily), counted in metrics, and never treated as consent [VAL-015, CMD-007]. | Planned v0.7 |
+
+## 6. Rules, alerts and reminders
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-CLN-01 | Deterministic WHO LCG thresholds for FHR, pulse, BP (systolic/diastolic independently), temperature, contraction frequency and duration, liquor (blood, grade III meconium), and the timed cervical-lag rule with exact boundaries [RULE-001–009, CLN-002]. | Done |
+| BFR-CLN-02 | Alert lifecycle: open → acknowledged / action documented / reassessment pending → resolved (reviewer only), plus invalidated-by-correction and no-longer-current [ALT-004, ALT-012, ALT-013]. | Done |
+| BFR-CLN-03 | Delivery events per channel; audio repeats every 5 minutes until acknowledged [ALT-002, ALT-007]. | Done |
+| BFR-CLN-04 | Temporary audio mute per alert: `POST /alerts/{id}/events {"type":"mute","minutes":1–30,"note"}` with expiry; the visual alert stays; mute is audited [ALT-011, AC-075]. | Planned v1.0 |
+| BFR-CLN-05 | Reminder schedule per parameter and stage (FHR 30/5 min, contractions 30/15 min, cervix 4 h first stage, maternal vitals 4 h), deferral with reason [TIM-001–011]. | Done |
+| BFR-CLN-06 | `GET /due` returns all overdue/due parameters (not only FHR) when `?fields=all` is passed; FHR-only stays the default for the voice due-list [QRY-001]. | Planned v1.0 |
+
+## 7. Voice pipeline — speech-to-text and text-to-speech
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-ASR-01 | Provider adapter interface with separate STT and TTS capabilities, a name, a model ID, supported locales, and a health probe [ASR-001, SCP-008]. | Partial → v0.8 |
+| BFR-ASR-02 | **Whisper (whisper.cpp server)** STT adapter — free, open-weights, runs fully offline; multipart upload to `/inference`; passes a clinical vocabulary prompt; returns transcript, detected language and per-segment `no_speech_prob`/average log-probability as confidence where available [MOD-003, ASR-012, OFF-006]. | Planned v0.8 |
+| BFR-ASR-03 | **OpenAI-compatible** STT adapter (`/v1/audio/transcriptions`) for Groq's free Whisper tier, speaches/faster-whisper-server, or LocalAI, configured by base URL, key and model [MOD-003]. | Planned v0.8 |
+| BFR-ASR-04 | **Piper** TTS adapter (HTTP server, free, offline, Hindi `hi_IN` and English voices) returning WAV [TTS-007]. | Planned v0.8 |
+| BFR-ASR-05 | **eSpeak NG** local TTS fallback (no network, always installable) invoked with fixed arguments and the text on stdin; returns WAV [TTS-007, ERR-007]. | Planned v0.8 |
+| BFR-ASR-06 | Sarvam (paid, key required) remains an optional adapter. | Done |
+| BFR-ASR-07 | Ordered failover chain per capability (e.g. `whisper,openai,sarvam` for STT; `piper,espeak,sarvam` for TTS). Each provider has a circuit breaker (opens after 3 consecutive failures for 30 s). Failover never re-submits a transcript to interpretation twice; the transcription result records which provider produced it [NLP-010, MOD-011]. | Planned v0.8 |
+| BFR-ASR-08 | Language codes are normalised (`hi-IN` ↔ `hi`, `en-IN` ↔ `en`) per provider; unsupported locales return `422` rather than silently switching language [ASR-015, ERR-018]. | Planned v0.8 |
+| BFR-ASR-09 | WAV inputs are validated (RIFF header, ≤ 30 s duration computed from the header) before any provider call [AUD-007, SEC-009]. | Planned v0.8 |
+| BFR-ASR-10 | Per-stage timing returned with every transcription: `timings.sttMs`, `provider`, `model`, `attempts`; exported to metrics [NLP-009, AC-116]. | Planned v0.8 |
+| BFR-ASR-11 | `GET /voice/providers` lists every configured provider, capability, model, locales, breaker state and last error code. | Planned v0.8 |
+| BFR-ASR-12 | `POST /voice/command` — one call that transcribes uploaded audio and interprets it (same proposal path as typed input), returning both transcript and proposal; the transcript is never re-interpreted on retry thanks to the idempotency key [API-001, API-002]. | Planned v0.8 |
+| BFR-ASR-13 | Speech-evaluation harness (`cmd/speech-eval`): synthesises the scripted utterance set with a TTS provider, transcribes with each STT provider, interprets, and reports field-level exact match, critical numeric substitutions (104/140 etc.) and latency per provider — never only WER [MOD-004–008]. | Planned v0.9 |
+
+## 8. Interpretation
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-NLP-01 | Deterministic Hindi/English grammar: bed routing, FHR, pulse, BP pairs, cervix, contractions with window, duration, temperature (°C/°F), liquor, negation correction, relative times, multi-bed positional FHR, birth, second stage, undo, doctor informed, due query, bed query [ASR-004–008]. | Done |
+| BFR-NLP-02 | Fuzzy lexical normalisation for misrecognised clinical keywords (bounded edit distance against a closed vocabulary: `dhadakn→dhadkan`, `contration→contraction`, `pulce→pulse`), applied only to keywords, never to numbers [ASR-012]. | Planned v0.9 |
+| BFR-NLP-03 | Confusable-number detector: when a spoken number belongs to a known acoustic pair (e.g. *chaar*/*chaalis*, *forty*/*fourteen*, *sixty*/*sixteen*, *chaudah*/*chaalis*) the proposal carries an ambiguity record and explicit confirmation is mandatory [ASR-010, AC-024]. | Planned v0.9 |
+| BFR-NLP-04 | **Trained utterance classifier** (character n-gram multinomial logistic regression, trained in Go on a generated, labelled Hindi/English/Hinglish corpus) labelling an utterance as `command`, `query`, `confirm_reply`, `ambient` or `hypothetical`. It is used only to decide between **silent ignore** (ambient chatter) and **ask to rephrase** (looks clinical but the grammar could not parse it). It can never create, change or confirm a clinical value [CMD-004, NLP-004, AC-021]. | Planned v0.9 |
+| BFR-NLP-05 | The classifier model is versioned, embedded in the binary, reproducible from `cmd/train-intent` with a fixed seed, and evaluated on a frozen held-out split; accuracy and per-class F1 are written to `models/intent/REPORT.md` [MOD-007, MOD-008]. | Planned v0.9 |
+| BFR-NLP-06 | Prompt-injection style input ("ignore previous rules…") is treated as ordinary text and can only produce `other` [CMD-015, AC-028]. | Done (grammar has no instruction channel) |
+| BFR-NLP-07 | Cervical-history voice query: "Bed chaar kab se 6 cm par hai?" returns the documented level, first-documented time, elapsed minutes and whether reassessment is due [QRY-003, AC-090]. | Partial (bed snapshot) → v1.0 |
+
+## 9. Queries, handover, export and backup
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-QRY-01 | Ward view, due list, notifications, bed/ward handover, encounter report and CSV with formula-safe cells [QRY, HND, EXP-008]. | Done |
+| BFR-QRY-02 | Spoken summaries: `GET /handover/speech?language=hi-IN&bed=n` returns ordered text chunks (one per bed) built from fixed templates, so a client can pause, repeat or skip [HND-002–004, TTS-001]. | Planned v1.0 |
+| BFR-QRY-03 | Handover acknowledgement: `POST /handover/acknowledgements` records outgoing and incoming staff and the snapshot revision [HND-006]. | Planned v1.0 |
+| BFR-EXP-01 | `GET /export/backup` returns a schema-versioned JSON backup of the ward (no audio) with generation time and server version [EXP-005, EXP-006]. | Planned v1.0 |
+| BFR-EXP-02 | `POST /import/preview` validates a backup (schema version, duplicate IDs, assignment overlaps) and returns counts and problems without changing anything [EXP-010, AC-107]. | Planned v1.0 |
+| BFR-EXP-03 | `GET /audit?encounterId=&actorId=&type=&from=&to=` filters audit history [COR-010]. | Planned v1.0 |
+| BFR-MET-01 | `GET /metrics/pilot` returns de-identified operational metrics: FHR completeness per active encounter (observed vs expected slots), median entry delay (recorded − observed), alert acknowledgement latency, clarification and cancellation rates [MET-001–006, MET-009]. | Planned v1.0 |
+
+## 10. Offline sync
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-OFF-01 | `POST /sync` processes 1–50 events, each idempotent with its own key, returning acknowledged / rejected / conflict per event; failures do not stop later events [OFF-009, OFF-010]. | Done |
+| BFR-OFF-02 | Offline records carry client capture and confirmation times and are validated against assignment and revision; conflicts are never resolved by last-write-wins [OFF-011, OFF-012]. | Done |
+
+## 11. Version plan
+
+| Version | Theme | Requirements |
+|---|---|---|
+| 0.7.0 | Platform hardening | BFR-PLT-01–11, BFR-REC-09 |
+| 0.8.0 | Free voice models and failover | BFR-ASR-01–12 |
+| 0.9.0 | Trained classifier, fuzzy lexicon, ambiguity detection, speech evaluation | BFR-NLP-02–05, BFR-REC-08, BFR-ASR-13 |
+| 1.0.0 | Remaining workflow endpoints | BFR-USR-03–05, BFR-SET-01–03, BFR-PAT-05, BFR-CLN-04, BFR-CLN-06, BFR-NLP-07, BFR-QRY-02–03, BFR-EXP-01–03, BFR-MET-01 |
+
+Each version: implement → unit and HTTP tests (`go test -race`) → `go vet` and gofmt → manual smoke test against a running server → commit and annotated tag → review for gaps and extend this table.

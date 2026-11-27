@@ -1,0 +1,36 @@
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+LDFLAGS := -s -w -X main.version=$(VERSION:v%=%)
+
+.PHONY: all build test race vet fmt lint cover run clean
+
+all: lint test build
+
+build:
+	go build -trimpath -ldflags '$(LDFLAGS)' -o bin/pehli-saans ./cmd/pehli-saans
+
+test:
+	go test -count=1 ./...
+
+race:
+	go test -race -count=1 ./...
+
+vet:
+	go vet ./...
+
+fmt:
+	gofmt -w cmd internal
+
+# lint fails when any file is not gofmt-formatted or vet reports a problem.
+lint: vet
+	@test -z "$$(gofmt -l cmd internal)" || (gofmt -l cmd internal; echo "run 'make fmt'"; exit 1)
+
+cover:
+	mkdir -p bin
+	go test -count=1 -coverpkg=./... -coverprofile=bin/cover.out ./... && go tool cover -func=bin/cover.out | tail -1
+
+run:
+	go run ./cmd/pehli-saans
+
+clean:
+	go clean ./...
+	rm -f bin/pehli-saans bin/cover.out

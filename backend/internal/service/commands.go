@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"pehli-saans/backend/internal/fault"
@@ -11,11 +12,26 @@ import (
 )
 
 func (app *Service) Execute(ctx context.Context, actor ward.Actor, key, operation, target string, body []byte) (json.RawMessage, error) {
-	return app.store.Command(ctx, actor, key, operation+":"+target, body,
+	data, err := app.store.Command(ctx, actor, key, operation+":"+target, body,
 		func(s *ward.State, audio AudioTransaction) (map[string]any, error) {
 			wall := app.clock()
 			return apply(ctx, audio, s, actor, operation, target, body, s.Now(wall), wall)
 		})
+	app.countCommand(operation, err)
+	return data, err
+}
+
+// countCommand records the outcome of a command by operation and error code.
+func (app *Service) countCommand(operation string, err error) {
+	outcome := "ok"
+	if err != nil {
+		outcome = "error"
+		var failure *fault.Error
+		if errors.As(err, &failure) {
+			outcome = failure.Code
+		}
+	}
+	app.metrics.Inc("pehli_commands_total", "Commands by operation and outcome code.", "operation", operation, "outcome", outcome)
 }
 
 func apply(ctx context.Context, audio AudioTransaction, s *ward.State, actor ward.Actor, op, target string,

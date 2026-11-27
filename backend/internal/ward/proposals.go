@@ -443,3 +443,24 @@ func (s *State) PrepareVoiceUndo(actor Actor, bed int, now Instant, in *Proposal
 	}
 	return fault.Conflict("AMBIGUOUS_UNDO", "Select the exact field to void from the chart.")
 }
+
+// ExpireProposals marks pending proposals whose reply window has passed as
+// expired. An expired proposal is never consent and can no longer be armed,
+// revised or confirmed. It returns the IDs that changed.
+func (s *State) ExpireProposals(now Instant, wall time.Time) []string {
+	changed := []string{}
+	system := Actor{"system", "SYS", "system"}
+	for _, p := range s.Proposals {
+		if p.Status != "pending" || p.ExpiresAtMS >= wall.UnixMilli() {
+			continue
+		}
+		p.Status = "expired"
+		encounter := ""
+		if len(p.Entries) > 0 {
+			encounter = p.Entries[0].EncounterID
+		}
+		s.audit(system, "proposal_expired", encounter, now, map[string]any{"proposalId": p.ID, "version": p.Version})
+		changed = append(changed, p.ID)
+	}
+	return changed
+}

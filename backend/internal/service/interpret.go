@@ -57,6 +57,7 @@ func (app *Service) Interpret(ctx context.Context, actor ward.Actor, key string,
 		return nil, fault.Invalid("INVALID_TIME", "Capture time is in the future.")
 	}
 	cmd := speech.Interpret(in.Transcript, captured)
+	app.metrics.Inc("pehli_interpretations_total", "Transcripts interpreted by resulting intent.", "intent", cmd.Intent)
 	switch cmd.Intent {
 	case "due":
 		data := dueData(state, now)
@@ -76,7 +77,7 @@ func (app *Service) Interpret(ctx context.Context, actor ward.Actor, key string,
 		if err := actor.RequireWriter(); err != nil {
 			return nil, err
 		}
-		return app.store.Command(ctx, actor, key, "voice", body,
+		data, err := app.store.Command(ctx, actor, key, "voice", body,
 			func(s *ward.State, audio AudioTransaction) (map[string]any, error) {
 				wall := app.clock()
 				if err := verifyVoiceAssignments(cmd, in.BedAssignments, state, s, captured); err != nil {
@@ -84,6 +85,8 @@ func (app *Service) Interpret(ctx context.Context, actor ward.Actor, key string,
 				}
 				return voiceMutation(ctx, audio, s, actor, cmd, in, captured, s.Now(wall), wall)
 			})
+		app.countCommand("voice:"+cmd.Intent, err)
+		return data, err
 	default:
 		return cmd, nil
 	}

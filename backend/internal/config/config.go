@@ -1,0 +1,183 @@
+// Package config loads and validates the server configuration from the
+// environment. It is the only package that reads environment variables.
+package config
+
+import (
+	"errors"
+	"fmt"
+	"log/slog"
+	"strconv"
+	"strings"
+	"time"
+
+	"pehli-saans/backend/internal/ward"
+)
+
+// Credential maps a bearer token to a synthetic actor.
+type Credential struct {
+	Token string
+	Actor ward.Actor
+}
+
+// Voice selects and configures the speech providers. Lists are ordered by
+// preference; the first healthy provider serves a request.
+type Voice struct {
+	STT []string // provider names, e.g. whisper, openai, sarvam
+	TTS []string // provider names, e.g. piper, espeak, sarvam
+
+	SarvamKey string
+
+	WhisperURL string // whisper.cpp server base URL
+
+	OpenAIURL   string // OpenAI-compatible base URL, e.g. https://api.groq.com/openai/v1
+	OpenAIKey   string
+	OpenAIModel string
+
+	PiperURL string // Piper HTTP server base URL
+
+	EspeakPath string // espeak-ng binary; empty disables the adapter
+
+	Timeout time.Duration
+}
+
+type Config struct {
+	Host, Port         string
+	DB                 string
+	Origin             string
+	LogLevel           slog.Level
+	Credentials        []Credential
+	RateLimitPerMinute int
+	SweepInterval      time.Duration
+	Voice              Voice
+}
+
+// Loopback reports whether the server binds only to the local machine.
+func (c Config) Loopback() bool {
+	return strings.EqualFold(c.Host, "localhost") || c.Host == "127.0.0.1" || c.Host == "::1"
+}
+
+func Load(getenv func(string) string) (Config, error) {
+	or := func(key, fallback string) string {
+		if v := strings.TrimSpace(getenv(key)); v != "" {
+			return v
+		}
+		return fallback
+	}
+	c := Config{
+		Host:   or("PEHLI_HOST", "127.0.0.1"),
+		Port:   or("PEHLI_PORT", "8787"),
+		DB:     or("PEHLI_DB", "data/ward.sqlite"),
+		Origin: getenv("PEHLI_ORIGIN"),
+	}
+	if n, err := strconv.Atoi(c.Port); err != nil || n < 0 || n > 65535 {
+		return Config{}, errors.New("PEHLI_PORT must be an integer from 0 to 65535")
+	}
+	if err := c.LogLevel.UnmarshalText([]byte(or("PEHLI_LOG_LEVEL", "info"))); err != nil {
+		return Config{}, errors.New("PEHLI_LOG_LEVEL must be debug, info, warn or error")
+	}
+	var err error
+	if c.RateLimitPerMinute, err = intIn(or("PEHLI_RATE_LIMIT", "240"), 0, 100_000); err != nil {
+		return Config{}, fmt.Errorf("PEHLI_RATE_LIMIT %w", err)
+	}
+	sweep, err := intIn(or("PEHLI_SWEEP_SECONDS", "5"), 1, 3600)
+	if err != nil {
+		return Config{}, fmt.Errorf("PEHLI_SWEEP_SECONDS %w", err)
+	}
+	c.SweepInterval = time.Duration(sweep) * time.Second
+	if c.Credentials, err = credentials(getenv); err != nil {
+		return Config{}, err
+	}
+	if len(c.Credentials) == 0 && (!c.Loopback() || c.Origin != "") {
+		return Config{}, errors.New("configure a bearer token for browser-origin requests or non-loopback binding")
+	}
+	if c.Voice, err = voice(getenv, or, len(c.Credentials) > 0); err != nil {
+		return Config{}, err
+	}
+	return c, nil
+}
+
+func intIn(text string, lo, hi int) (int, error) {
+	n, err := strconv.Atoi(text)
+	if err != nil || n < lo || n > hi {
+		return 0, fmt.Errorf("must be an integer from %d to %d", lo, hi)
+	}
+	return n, nil
+}
+
+func credentials(getenv func(string) string) ([]Credential, error) {
+	list := []Credential{}
+	seen := map[string]bool{}
+	specs := []struct{ key, id, initials, role string }{
+		{"PEHLI_API_TOKEN", "demo-nurse", "DN", "nurse"},
+		{"PEHLI_REVIEWER_TOKEN", "demo-reviewer", "DR", "reviewer"},
+		{"PEHLI_OBSERVER_TOKEN", "demo-observer", "DO", "observer"},
+	}
+	for _, spec := range specs {
+		token := getenv(spec.key)
+		if token == "" {
+			continue
+		}
+		if len(token) < 24 || seen[token] || strings.ContainsAny(token, " \t\r\n") {
+			return nil, errors.New("configure distinct bearer tokens of at least 24 characters with no whitespace")
+		}
+		list = append(list, Credential{Token: token,
+			Actor: ward.Actor{ID: spec.id, Initials: spec.initials, Role: spec.role}})
+		seen[token] = true
+	}
+	return list, nil
+}
+
+var knownSTT = map[string]bool{"whisper": true, "openai": true, "sarvam": true}
+var knownTTS = map[string]bool{"piper": true, "espeak": true, "sarvam": true}
+
+func providerList(text string, known map[string]bool, variable string) ([]string, error) {
+	out := []string{}
+	seen := map[string]bool{}
+	for _, name := range strings.Split(text, ",") {
+		name = strings.ToLower(strings.TrimSpace(name))
+		if name == "" {
+			continue
+		}
+		if !known[name] || seen[name] {
+			return nil, fmt.Errorf("%s contains an unknown or repeated provider %q", variable, name)
+		}
+		seen[name] = true
+		out = append(out, name)
+	}
+	return out, nil
+}
+
+func voice(getenv func(string) string, or func(string, string) string, authenticated bool) (Voice, error) {
+	v := Voice{
+		WhisperURL:  strings.TrimRight(getenv("PEHLI_WHISPER_URL"), "/"),
+		OpenAIURL:   strings.TrimRight(getenv("PEHLI_OPENAI_STT_URL"), "/"),
+		OpenAIKey:   getenv("PEHLI_OPENAI_STT_KEY"),
+		OpenAIModel: or("PEHLI_OPENAI_STT_MODEL", "whisper-large-v3-turbo"),
+		PiperURL:    strings.TrimRight(getenv("PEHLI_PIPER_URL"), "/"),
+		EspeakPath:  getenv("PEHLI_ESPEAK_PATH"),
+	}
+	// A cloud key is only honoured behind authentication so an open loopback
+	// demo cannot spend a paid quota on behalf of anyone who reaches it.
+	if authenticated {
+		v.SarvamKey = getenv("SARVAM_API_KEY")
+	}
+	seconds, err := intIn(or("PEHLI_VOICE_TIMEOUT_SECONDS", "20"), 1, 120)
+	if err != nil {
+		return Voice{}, fmt.Errorf("PEHLI_VOICE_TIMEOUT_SECONDS %w", err)
+	}
+	v.Timeout = time.Duration(seconds) * time.Second
+	if v.STT, err = providerList(or("PEHLI_STT_PROVIDERS", "whisper,openai,sarvam"), knownSTT, "PEHLI_STT_PROVIDERS"); err != nil {
+		return Voice{}, err
+	}
+	if v.TTS, err = providerList(or("PEHLI_TTS_PROVIDERS", "piper,espeak,sarvam"), knownTTS, "PEHLI_TTS_PROVIDERS"); err != nil {
+		return Voice{}, err
+	}
+	for _, url := range []struct{ name, value string }{
+		{"PEHLI_WHISPER_URL", v.WhisperURL}, {"PEHLI_OPENAI_STT_URL", v.OpenAIURL}, {"PEHLI_PIPER_URL", v.PiperURL},
+	} {
+		if url.value != "" && !strings.HasPrefix(url.value, "http://") && !strings.HasPrefix(url.value, "https://") {
+			return Voice{}, fmt.Errorf("%s must be an http(s) URL", url.name)
+		}
+	}
+	return v, nil
+}

@@ -8,19 +8,23 @@ Run these commands from the project root.
 
 ```sh
 cd backend
-go test -race -coverpkg=./... ./...
-go vet ./...
-go run ./cmd/pehli-saans
+make lint race      # gofmt check, go vet, tests with the race detector
+make build          # bin/pehli-saans with the git version embedded
+make run
 ```
 
-On the development machine, if `go` is missing from your shell's `PATH`, run `export PATH="$HOME/.local/share/pehli-saans-go/go/bin:$PATH"` first.
+Requires Go 1.24 or newer (`brew install go`). The functional requirements and version plan are in [docs/FUNCTIONAL_REQUIREMENTS.md](docs/FUNCTIONAL_REQUIREMENTS.md).
 
 The default URL is `http://127.0.0.1:8787`. When launched from `backend`, the database defaults to `backend/data/ward.sqlite`. The Go server opens databases written by the previous prototype, including earlier idempotency receipts. Stop the old server before opening the same database with Go. Set `PEHLI_DB` to a fresh path to start a new synthetic ward while retaining the previous database.
 
 ```sh
-curl -fsS http://127.0.0.1:8787/health
+curl -fsS http://127.0.0.1:8787/health      # liveness
+curl -fsS http://127.0.0.1:8787/ready       # database, schema version and voice providers
+curl -fsS http://127.0.0.1:8787/metrics     # Prometheus text format (requires auth when tokens are set)
 curl -fsS http://127.0.0.1:8787/api/v1/due
 ```
+
+Every response carries `X-Request-ID` (a valid incoming value is reused) and error bodies repeat it as `requestId`. Logs are JSON on stderr and contain route patterns, status and latency, never transcripts, names or measurements.
 
 | Environment variable | Purpose |
 |---|---|
@@ -29,6 +33,9 @@ curl -fsS http://127.0.0.1:8787/api/v1/due
 | `PEHLI_API_TOKEN`, `PEHLI_REVIEWER_TOKEN`, `PEHLI_OBSERVER_TOKEN` | Optional distinct bearer tokens of at least 24 characters for synthetic roles. Configure a token for frontend-origin requests or non-loopback binding. |
 | `PEHLI_ORIGIN` | Exact allowed browser origin. Keep unset for CLI-based local testing. |
 | `SARVAM_API_KEY` | Enables the optional server-side voice adapter when bearer authorization is configured. |
+| `PEHLI_LOG_LEVEL` | `debug`, `info` (default), `warn` or `error`. |
+| `PEHLI_RATE_LIMIT` | POST requests per actor per minute, default 240; `0` disables limiting. |
+| `PEHLI_SWEEP_SECONDS` | Interval of the background job that expires lapsed proposals, default 5. |
 
 The demo uses a single ward and SQLite transactions. It stores the ward as a structured snapshot with separate SQLite tables for idempotency receipts and bounded audio clips. The recorder, reviewer, and observer credentials are demonstration identities. Use synthetic data.
 
@@ -36,8 +43,10 @@ The demo uses a single ward and SQLite transactions. It stores the ward as a str
 
 | Directory | Responsibilities |
 |---|---|
-| `cmd/pehli-saans` | Configuration, dependency wiring, and server lifecycle |
-| `internal/httpapi` | Versioned routing, authentication, request limits, and HTTP responses |
+| `cmd/pehli-saans` | Dependency wiring, background workers, and server lifecycle |
+| `internal/config` | The only reader of environment variables; typed, validated configuration |
+| `internal/telemetry` | Counters and latency histograms rendered in Prometheus text format |
+| `internal/httpapi` | Versioned routing, authentication, rate limiting, request IDs, access logs, recovery, and HTTP responses |
 | `internal/service` | Charting commands, offline sync, reports, and voice workflows |
 | `internal/ward` | Bed assignments, encounters, readings, proposals, read-back, review rules, alerts, and reminders |
 | `internal/storage/sqlite` | Schema, ward snapshots, idempotency receipts, and audio retention |
@@ -106,6 +115,7 @@ When transcription opt-in returns an `audioClipId`, pass it together with the un
 | 0.5.0 | HTTP integration, reports, handover, roles, and batch sync |
 | 0.6.0 | Offline observation receipts, source clip retention, concurrent retry coverage, and a database migration smoke test |
 | 0.6.1 | Package separation, API compatibility checks, and regression coverage for atomic audio and ward changes |
+| 0.7.0 | Typed configuration, structured logs, request IDs, panic recovery, `/ready`, `/metrics`, per-actor rate limiting, background proposal expiry, Makefile |
 
 The scope is the backend for the synthetic demonstration. The voice adapter uses bounded REST clips and the live provider requires credentials. Provider request/response handling is tested with fixtures. The deployed acoustic performance, continuous browser capture, playback, printing, and browser-side persistence are separate from the backend tests. The interpretation grammar covers the documented Hindi and English command families. Marathi, Bengali, Tamil, and the full Labour Care Guide sections remain future work.
 
