@@ -1,0 +1,80 @@
+package httpapi
+
+import (
+	"mime"
+	"net/http"
+
+	"pehli-saans/backend/internal/fault"
+	"pehli-saans/backend/internal/input"
+	"pehli-saans/backend/internal/service"
+	"pehli-saans/backend/internal/speech"
+	"pehli-saans/backend/internal/ward"
+)
+
+func (a *api) transcribe(w http.ResponseWriter, r *http.Request, actor ward.Actor) error {
+	if err := actor.RequireWriter(); err != nil {
+		return err
+	}
+	locale := r.URL.Query().Get("language")
+	if locale == "" {
+		locale = "hi-IN"
+	}
+	if !speech.SupportedLocale(locale) {
+		return fault.Invalid("INVALID_OPTION", "Language is unsupported.")
+	}
+	kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if _, ok := speech.AudioExtension(kind); !ok {
+		return fault.New(415, "UNSUPPORTED_AUDIO", "Upload a supported audio format.")
+	}
+	payload, err := requestBody(w, r, 2_000_000)
+	if err != nil {
+		return err
+	}
+	result, err := a.app.Transcribe(r.Context(), actor, payload, kind, locale, r.URL.Query().Get("retain") == "true")
+	if err != nil {
+		return err
+	}
+	jsonReply(w, http.StatusOK, result)
+	return nil
+}
+
+func (a *api) speak(w http.ResponseWriter, r *http.Request, actor ward.Actor) error {
+	body, err := jsonBody(w, r)
+	if err != nil {
+		return err
+	}
+	in, err := input.Decode[service.SpeakInput](body)
+	if err != nil {
+		return err
+	}
+	audio, err := a.app.Speak(r.Context(), actor, in)
+	if err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "audio/wav")
+	_, err = w.Write(audio)
+	return err
+}
+
+func (a *api) interpretVoice(w http.ResponseWriter, r *http.Request, actor ward.Actor) error {
+	body, err := jsonBody(w, r)
+	if err != nil {
+		return err
+	}
+	data, err := a.app.Interpret(r.Context(), actor, r.Header.Get("Idempotency-Key"), body)
+	if err != nil {
+		return err
+	}
+	jsonReply(w, http.StatusOK, data)
+	return nil
+}
+
+func (a *api) audio(w http.ResponseWriter, r *http.Request, _ ward.Actor) error {
+	kind, data, err := a.app.Clip(r.Context(), r.PathValue("id"))
+	if err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", kind)
+	_, err = w.Write(data)
+	return err
+}

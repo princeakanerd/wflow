@@ -1,0 +1,6 @@
+/data/
+/bin/
+.env
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

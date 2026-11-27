@@ -1,0 +1,355 @@
+package speech
+
+import (
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+
+	"golang.org/x/text/unicode/norm"
+
+	"pehli-saans/backend/internal/ward"
+)
+
+var englishSmall = strings.Fields("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen")
+var englishTens = strings.Fields("twenty thirty forty fifty sixty seventy eighty ninety")
+var speechTokens = regexp.MustCompile(`[\p{L}\p{M}]+|\d+(?:\.\d+)?|[:/,°]|[^\s]`)
+var numericToken = regexp.MustCompile(`^\d+(?:\.\d+)?$`)
+var wordHyphen = regexp.MustCompile(`(\p{L})-(\p{L})`)
+var numbers = buildNumbers()
+
+func buildNumbers() map[string]int {
+	m := map[string]int{}
+	for n, aliases := range hindiNumberAliases {
+		for _, alias := range strings.Fields(aliases) {
+			m[alias] = n
+		}
+	}
+	for n, word := range strings.Fields(devanagariNumbers) {
+		m[norm.NFKC.String(word)] = n
+	}
+	for n, word := range englishSmall {
+		m[word] = n
+	}
+	for i, word := range englishTens {
+		m[word] = 20 + 10*i
+	}
+	return m
+}
+
+func wordNumber(word string) (float64, bool) {
+	if numericToken.MatchString(word) {
+		v, err := strconv.ParseFloat(word, 64)
+		return v, err == nil
+	}
+	n, ok := numbers[word]
+	return float64(n), ok
+}
+
+func englishTen(word string) bool {
+	for _, tens := range englishTens {
+		if word == tens {
+			return true
+		}
+	}
+	return false
+}
+
+func normalizeSpeech(text string) string {
+	text = norm.NFKC.String(strings.ToLower(text))
+	for {
+		next := wordHyphen.ReplaceAllString(text, "$1 $2")
+		if next == text {
+			break
+		}
+		text = next
+	}
+	text = strings.Map(func(r rune) rune {
+		if r >= '०' && r <= '९' {
+			return '0' + r - '०'
+		}
+		return r
+	}, text)
+	tokens := speechTokens.FindAllString(text, -1)
+	for i, word := range tokens {
+		if replacement, ok := speechWords[word]; ok {
+			tokens[i] = replacement
+		}
+	}
+	token := func(i int) string {
+		if i < len(tokens) {
+			return tokens[i]
+		}
+		return ""
+	}
+	out := []string{}
+	for i := 0; i < len(tokens); i++ {
+		word := tokens[i]
+		value, ok := wordNumber(word)
+		if !ok {
+			if word == "sau" || word == "hundred" {
+				out = append(out, "100")
+			} else {
+				out = append(out, word)
+			}
+			continue
+		}
+		next := token(i + 1)
+		switch {
+		case (next == "sau" || next == "hundred") && value < 10:
+			value *= 100
+			i++
+			start := i + 1
+			if token(start) == "and" {
+				start++
+			}
+			if remainder, ok := wordNumber(token(start)); ok && remainder < 100 {
+				i = start
+				value += remainder
+				last, ok := wordNumber(token(i + 1))
+				if englishTen(token(i)) && ok && last > 0 && last < 10 {
+					value += last
+					i++
+				}
+			}
+		case englishTen(word):
+			if last, ok := wordNumber(next); ok && last > 0 && last < 10 {
+				value += last
+				i++
+			}
+		case value >= 1 && value <= 9 && word == englishSmall[int(value)] && englishTen(next):
+			value = 100*value + float64(numbers[next])
+			i++
+			if last, ok := wordNumber(token(i + 1)); ok && last > 0 && last < 10 {
+				value += last
+				i++
+			}
+		}
+		formatted := strconv.FormatFloat(value, 'f', -1, 64)
+		if next := token(i + 1); next == "point" || next == "decimal" || next == "dashamlav" {
+			var decimals strings.Builder
+			for {
+				digit, ok := wordNumber(token(i + 2))
+				if !ok || digit < 0 || digit >= 10 || float64(int(digit)) != digit {
+					break
+				}
+				decimals.WriteByte(byte('0' + int(digit)))
+				i++
+			}
+			if decimals.Len() != 0 {
+				formatted += "." + decimals.String()
+				i++
+			}
+		}
+		out = append(out, formatted)
+	}
+	return strings.TrimSpace(strings.Join(out, " "))
+}
+
+var commandIntents = map[string]string{
+	"haan": "confirm", "sahi": "confirm", "yes": "confirm", "confirm": "confirm", "nahi": "cancel",
+	"no": "cancel", "cancel": "cancel", "labour room shuru": "start", "pause listening": "pause",
+	"resume listening": "resume", "stop listening": "stop", "repeat": "repeat", "help": "help",
+	"handover": "handover", "kiski dhadkan baaki hai": "due", "who is due": "due", "doctor ko bata diya": "doctor_informed",
+	"doctor informed": "doctor_informed", "pichhla hatao": "undo", "undo last entry": "undo",
+}
+
+const nToken = `(\d+(?:\.\d+)?)`
+
+var (
+	rxBP           = regexp.MustCompile(`^(?:bp|blood pressure) (\d+) (?:/|over|by) (\d+)(?: mmhg)?\b`)
+	rxContractions = regexp.MustCompile(`^(?:(?:contractions? )?(\d+) (?:contractions? )?(?:/|per|in) 10 (?:minutes?|min)|(?:contractions? )?(\d+) (?:contractions? )?10 (?:minutes? )?mein)\b`)
+	rxLiquor       = regexp.MustCompile(`^(?:liquor|paani) (grade 3 meconium|meconium grade 3|khoon wala|meconium|clear|saaf|hara|green|blood|intact|unknown)\b`)
+	rxBed          = regexp.MustCompile(`^bed (\d+)\b`)
+	rxMulti        = regexp.MustCompile(`^bed (\d+(?: (?:aur|and) (?:bed )?\d+)+)(?: ,)? (?:fhr|dhadkan|heartbeat) (\d+(?: (?:aur|and) \d+)*)$`)
+	rxDigits       = regexp.MustCompile(`\d+`)
+	rxRelative     = regexp.MustCompile(`(?:, )?(\d+) (?:minutes?|min) (?:ago|pehle)$`)
+	rxCorrect      = regexp.MustCompile(`^(?:nahi|no|correct)(?: ,)? ` + nToken + `$`)
+	rxNegation     = regexp.MustCompile(`^(fhr|dhadkan|heartbeat) \d+ (?:nahi|not)(?: ,)? (\d+)$`)
+	rxQuery        = regexp.MustCompile(`^(?:ka haal|status|summary|handover|cervix history|kab se .* par hai)$`)
+	rxHypothetical = regexp.MustCompile(`\b(?:agar|if|maybe|perhaps|shayad|dangerous|ho toh)\b`)
+	rxSeconds      = regexp.MustCompile(`^` + nToken + ` (?:seconds?|sec)\b`)
+	rxBirth        = regexp.MustCompile(`^(?:baby hua|birth recorded)(?: ,)? (\d{1,2}) : (\d{2})(?: ,)?(?: (ladka|ladki|male|female))?(?: ,)?(?: (roya|cried))?$`)
+)
+
+var ordinaryPatterns = []struct {
+	field string
+	rx    *regexp.Regexp
+}{
+	{"fhr", regexp.MustCompile(`^(?:fhr|fetal heart rate|fetal heartbeat|heartbeat|dhadkan) ` + nToken + `(?: bpm)?\b`)},
+	{"pulse", regexp.MustCompile(`^(?:maternal pulse|pulse) ` + nToken + `(?: bpm)?\b`)},
+	{"dilation", regexp.MustCompile(`^(?:os|cervix|dilation|dilatation|munh) ` + nToken + `(?: cm| centimetres?| centimeters?)?\b`)},
+	{"temperature", regexp.MustCompile(`^(?:temperature|temp) ` + nToken + `(?: (?:° ?)?(fahrenheit|celsius|f|c))?\b`)},
+	{"duration", regexp.MustCompile(`^(?:contraction duration|duration) ` + nToken + `(?: seconds?| sec| s)?\b`)},
+}
+
+var liquorAliases = map[string]string{
+	"clear": "clear", "saaf": "clear", "hara": "green_ungraded", "green": "green_ungraded",
+	"khoon wala": "blood", "blood": "blood", "grade 3 meconium": "meconium_3",
+	"meconium grade 3": "meconium_3", "meconium": "green_ungraded", "intact": "intact", "unknown": "unknown",
+}
+
+func parseInt(s string) int {
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		return -1
+	}
+	return n
+}
+
+func parseNumber(s string) float64 {
+	n, _ := strconv.ParseFloat(s, 64)
+	return n
+}
+
+func readingPrefix(text string) (ward.ObservationInput, string, bool) {
+	cut := func(prefix string) string { return strings.TrimSpace(strings.TrimPrefix(text, prefix)) }
+	if m := rxBP.FindStringSubmatch(text); m != nil {
+		return ward.ObservationInput{Field: "bp", Value: map[string]any{
+			"systolic": parseNumber(m[1]), "diastolic": parseNumber(m[2])}}, cut(m[0]), true
+	}
+	if m := rxLiquor.FindStringSubmatch(text); m != nil {
+		return ward.ObservationInput{Field: "liquor", Value: liquorAliases[m[1]]}, cut(m[0]), true
+	}
+	if m := rxContractions.FindStringSubmatch(text); m != nil {
+		return ward.ObservationInput{Field: "contractions", Value: parseNumber(m[1] + m[2])}, cut(m[0]), true
+	}
+	for _, rule := range ordinaryPatterns {
+		if m := rule.rx.FindStringSubmatch(text); m != nil {
+			row := ward.ObservationInput{Field: rule.field, Value: parseNumber(m[1])}
+			if rule.field == "temperature" && (m[2] == "f" || m[2] == "fahrenheit") {
+				unit := "°F"
+				row.Unit = &unit
+			}
+			return row, cut(m[0]), true
+		}
+	}
+	return ward.ObservationInput{}, text, false
+}
+
+type Command struct {
+	Intent      string            `json:"intent"`
+	Bed         int               `json:"bed,omitempty"`
+	Code        string            `json:"code,omitempty"`
+	Entries     []ward.EntryInput `json:"entries,omitempty"`
+	Value       *float64          `json:"value,omitempty"`
+	StageChange *ward.StageInput  `json:"stageChange,omitempty"`
+}
+
+func Interpret(raw string, captured ward.Instant) Command {
+	text := strings.TrimSpace(strings.TrimRight(normalizeSpeech(raw), ".!?"))
+	if intent, ok := commandIntents[text]; ok {
+		return Command{Intent: intent}
+	}
+	if m := rxCorrect.FindStringSubmatch(text); m != nil {
+		value := parseNumber(m[1])
+		return Command{Intent: "correct", Value: &value}
+	}
+	if m := rxMulti.FindStringSubmatch(text); m != nil && !strings.HasSuffix(strings.TrimSpace(raw), "?") {
+		beds, values := rxDigits.FindAllString(m[1], -1), rxDigits.FindAllString(m[2], -1)
+		if len(beds) != len(values) {
+			return Command{Intent: "clarify", Code: "BED_VALUE_COUNT"}
+		}
+		entries := []ward.EntryInput{}
+		for i, bed := range beds {
+			entries = append(entries, ward.EntryInput{Bed: parseInt(bed), Observations: []ward.ObservationInput{
+				{Field: "fhr", Value: parseNumber(values[i]), Evidence: &raw}}})
+		}
+		return Command{Intent: "record", Entries: entries}
+	}
+	placement := rxBed.FindStringSubmatch(text)
+	if placement == nil {
+		if _, _, ok := readingPrefix(text); ok {
+			return Command{Intent: "clarify", Code: "BED_REQUIRED"}
+		}
+		return Command{Intent: "other"}
+	}
+	bed := parseInt(placement[1])
+	text = strings.TrimLeftFunc(strings.TrimPrefix(text, placement[0]), func(c rune) bool { return unicode.IsSpace(c) || c == ',' })
+	if rxQuery.MatchString(text) {
+		return Command{Intent: "query", Bed: bed}
+	}
+	if rxHypothetical.MatchString(text) || strings.HasSuffix(strings.TrimSpace(raw), "?") {
+		return Command{Intent: "other"}
+	}
+	switch text {
+	case "doctor informed", "doctor ko bata diya":
+		return Command{Intent: "doctor_informed", Bed: bed}
+	case "pichhla hatao", "undo last entry":
+		return Command{Intent: "undo", Bed: bed}
+	case "second stage", "2 stage", "pushing started", "pushing shuru":
+		return Command{Intent: "stage", Bed: bed, StageChange: &ward.StageInput{Stage: "second",
+			Pushing: strings.HasPrefix(text, "pushing")}}
+	}
+	if m := rxBirth.FindStringSubmatch(text); m != nil {
+		hour, minute := parseInt(m[1]), parseInt(m[2])
+		ist := time.FixedZone("IST", 19_800)
+		day := captured.In(ist)
+		born := ward.At(time.Date(day.Year(), day.Month(), day.Day(), hour, minute, 0, 0, ist))
+		if hour > 23 || minute > 59 || born.After(captured.Time) {
+			return Command{Intent: "clarify", Bed: bed, Code: "UNRESOLVED_TIME"}
+		}
+		birth := &ward.Birth{Cry: "unknown", Sex: "unknown"}
+		switch m[3] {
+		case "ladka", "male":
+			birth.Sex = "male"
+		case "ladki", "female":
+			birth.Sex = "female"
+		}
+		if m[4] != "" {
+			birth.Cry = "cried"
+		}
+		return Command{Intent: "stage", Bed: bed, StageChange: &ward.StageInput{Stage: "birth", EffectiveAt: &born, Birth: birth}}
+	}
+	entry := ward.EntryInput{Bed: bed}
+	if location := rxRelative.FindStringSubmatchIndex(text); location != nil {
+		minutes := parseInt(text[location[2]:location[3]])
+		if minutes < 0 || minutes > 10_080 {
+			return Command{Intent: "clarify", Bed: bed, Code: "UNRESOLVED_TIME"}
+		}
+		when := ward.At(captured.Add(-time.Duration(minutes) * time.Minute))
+		entry.ObservedAt, text = &when, strings.TrimSpace(text[:location[0]])
+	}
+	if m := rxNegation.FindStringSubmatch(text); m != nil {
+		text = m[1] + " " + m[2]
+	}
+	hasContractions := false
+	for text != "" {
+		text = trimSeparators(text)
+		if text == "" {
+			break
+		}
+		row, tail, ok := readingPrefix(text)
+		if !ok && hasContractions {
+			if m := rxSeconds.FindStringSubmatch(text); m != nil {
+				row, tail, ok = ward.ObservationInput{Field: "duration", Value: parseNumber(m[1])},
+					strings.TrimSpace(strings.TrimPrefix(text, m[0])), true
+			}
+		}
+		if !ok {
+			return Command{Intent: "clarify", Bed: bed, Code: "UNRESOLVED_MEASUREMENT"}
+		}
+		hasContractions = hasContractions || row.Field == "contractions"
+		row.Evidence = &raw
+		entry.Observations = append(entry.Observations, row)
+		text = tail
+	}
+	if len(entry.Observations) == 0 {
+		return Command{Intent: "clarify", Bed: bed, Code: "OBSERVATION_REQUIRED"}
+	}
+	return Command{Intent: "record", Entries: []ward.EntryInput{entry}}
+}
+
+func trimSeparators(s string) string {
+	for {
+		next := strings.TrimSpace(strings.TrimPrefix(s, ","))
+		for _, conjunction := range []string{"aur ", "and "} {
+			next = strings.TrimSpace(strings.TrimPrefix(next, conjunction))
+		}
+		if next == s {
+			return s
+		}
+		s = next
+	}
+}

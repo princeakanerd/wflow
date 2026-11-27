@@ -1,0 +1,102 @@
+package sqlite
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/url"
+	"path/filepath"
+	"time"
+
+	_ "modernc.org/sqlite"
+
+	"pehli-saans/backend/internal/ward"
+)
+
+type Store struct{ db *sql.DB }
+
+func Open(path string) (*Store, error) {
+	dsn := ":memory:"
+	if path != ":memory:" {
+		absolute, err := filepath.Abs(path)
+		if err != nil {
+			return nil, err
+		}
+		dsn = (&url.URL{Scheme: "file", Path: absolute, RawQuery: "_txlock=immediate"}).String()
+	}
+	db, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1)
+	s := &Store{db}
+	if err := s.initialize(); err != nil {
+		db.Close()
+		return nil, err
+	}
+	if _, err := readState(context.Background(), db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("read persisted ward: %w", err)
+	}
+	return s, nil
+}
+
+func (s *Store) Close() error { return s.db.Close() }
+
+type queryer interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+func readState(ctx context.Context, db queryer) (*ward.State, error) {
+	var snapshot string
+	if err := db.QueryRowContext(ctx, "SELECT state FROM ward WHERE id=1").Scan(&snapshot); err != nil {
+		return nil, err
+	}
+	s := new(ward.State)
+	if err := json.Unmarshal([]byte(snapshot), s); err != nil {
+		return nil, err
+	}
+	if s.Name == "" || s.Timezone == "" || s.Encounters == nil || s.Assignments == nil || s.Revision < 0 {
+		return nil, errors.New("invalid ward snapshot")
+	}
+	return s, nil
+}
+
+func writeState(ctx context.Context, tx *sql.Tx, state *ward.State) error {
+	state.Revision++
+	data, err := json.Marshal(state)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, "UPDATE ward SET state=? WHERE id=1", string(data))
+	return err
+}
+
+func (s *Store) Snapshot(ctx context.Context, clock func() time.Time) (*ward.State, ward.Instant, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, ward.Instant{}, err
+	}
+	defer tx.Rollback()
+	state, err := readState(ctx, tx)
+	if err != nil {
+		return nil, ward.Instant{}, err
+	}
+	wall := clock()
+	now := state.Now(wall)
+	if _, err = tx.ExecContext(ctx, "DELETE FROM audio_clips WHERE expires_at<=?", wall.UnixMilli()); err != nil {
+		return nil, ward.Instant{}, err
+	}
+	if len(state.RefreshAlerts(now)) > 0 {
+		if err := writeState(ctx, tx, state); err != nil {
+			return nil, ward.Instant{}, err
+		}
+	}
+	return state, now, tx.Commit()
+}
+
+func (s *Store) Load(ctx context.Context) (*ward.State, error) {
+	return readState(ctx, s.db)
+}

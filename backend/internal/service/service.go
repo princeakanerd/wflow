@@ -1,0 +1,44 @@
+// Package service coordinates ward operations, persistence, and speech providers.
+package service
+
+import (
+	"context"
+	"encoding/json"
+	"time"
+
+	"pehli-saans/backend/internal/speech"
+	"pehli-saans/backend/internal/ward"
+)
+
+// AudioTransaction keeps changes to source clips atomic with the ward command.
+type AudioTransaction interface {
+	BindClip(ctx context.Context, clipID, proposalID, actorID, transcript string, now time.Time) (bool, error)
+	RetainClip(ctx context.Context, clipID, proposalID string, now time.Time) (bool, error)
+}
+
+type Mutation func(*ward.State, AudioTransaction) (map[string]any, error)
+
+type Store interface {
+	Load(context.Context) (*ward.State, error)
+	Snapshot(context.Context, func() time.Time) (*ward.State, ward.Instant, error)
+	Command(ctx context.Context, actor ward.Actor, key, operation string, body []byte, apply Mutation) (json.RawMessage, error)
+	StageClip(ctx context.Context, actorID, text, mime string, audio []byte, now time.Time) (string, error)
+	Clip(ctx context.Context, id string, now time.Time) (string, []byte, error)
+	ClipAvailable(ctx context.Context, id string, now time.Time) (bool, error)
+}
+
+type Service struct {
+	store      Store
+	voice      speech.Provider
+	clock      func() time.Time
+	voiceSlots chan struct{}
+}
+
+func New(store Store, voice speech.Provider, clock func() time.Time) *Service {
+	if clock == nil {
+		clock = time.Now
+	}
+	return &Service{store: store, voice: voice, clock: clock, voiceSlots: make(chan struct{}, 4)}
+}
+
+func (s *Service) VoiceStatus() speech.Status { return s.voice.Status() }

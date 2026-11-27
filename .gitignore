@@ -1,0 +1,9 @@
+.DS_Store
+# Local model weights and runtime data are large or machine-specific.
+backend/models/
+backend/data/
+backend/bin/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.env
