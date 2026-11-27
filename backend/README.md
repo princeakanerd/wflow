@@ -83,6 +83,7 @@ Measured on this machine (Apple M4, synthetic Piper voice), recognition takes ab
 | `internal/ward` | Bed assignments, encounters, readings, proposals, read-back, review rules, alerts, and reminders |
 | `internal/storage/sqlite` | Schema, ward snapshots, idempotency receipts, and audio retention |
 | `internal/speech` | Hindi and English command grammar and the speech provider contract |
+| `internal/nlu`, `internal/nlu/corpus`, `cmd/train-intent` | Utterance classifier, its synthetic corpus and real-transcript evaluation set, and the trainer (`make train`) |
 | `internal/speech/chain` | Ordered failover across engines with per-engine circuit breakers and metrics |
 | `internal/speech/whisper` | whisper.cpp server and OpenAI-compatible (Groq free tier, speaches, LocalAI) recognisers |
 | `internal/speech/piper`, `internal/speech/espeak` | Free offline neural (Piper) and formant (eSpeak NG) speech output |
@@ -150,6 +151,7 @@ When transcription opt-in returns an `audioClipId`, pass it together with the un
 | 0.5.0 | HTTP integration, reports, handover, roles, and batch sync |
 | 0.6.0 | Offline observation receipts, source clip retention, concurrent retry coverage, and a database migration smoke test |
 | 0.6.1 | Package separation, API compatibility checks, and regression coverage for atomic audio and ward changes |
+| 0.10.0 | Trained utterance classifier (pure Go, embedded, deterministic) deciding silence vs "please repeat" vs read-only answer when the grammar cannot parse; speculative-question and handover rules; see `docs/INTENT_MODEL.md` |
 | 0.9.0 | Normalisation hardened against real Whisper output (danda, commas, bed spellings, fused numbers, बटा), "which bed?" instead of silence, ambiguity records with digit-by-digit read-back and identity cue |
 | 0.8.0 | Free voice engines (whisper.cpp, OpenAI-compatible, Piper, eSpeak NG), failover chain with circuit breakers, `/voice/command`, `/voice/providers`, WAV validation |
 | 0.7.0 | Typed configuration, structured logs, request IDs, panic recovery, `/ready`, `/metrics`, per-actor rate limiting, background proposal expiry, Makefile |

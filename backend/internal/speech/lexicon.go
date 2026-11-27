@@ -1,5 +1,7 @@
 package speech
 
+import "strings"
+
 var hindiNumberAliases = []string{
 	"shunya zero",
 	"ek",
@@ -146,4 +148,13 @@ var speechWords = map[string]string{
 	"पांच":         "पाँच",
 	"छः":           "छह",
 	"चवालीस":       "चवालीस",
+}
+
+// NumberWords returns the Devanagari and romanised Hindi words for 0–99, so
+// corpus generators and tests use exactly the grammar's lexicon.
+func NumberWords(n int) (devanagari, roman string) {
+	if n < 0 || n > 99 {
+		return "", ""
+	}
+	return strings.Fields(devanagariNumbers)[n], strings.Fields(hindiNumberAliases[n])[0]
 }

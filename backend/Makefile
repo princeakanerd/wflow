@@ -1,7 +1,7 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION:v%=%)
 
-.PHONY: all build test race vet fmt lint cover run clean
+.PHONY: all build test race vet fmt lint cover run clean train
 
 all: lint test build
 
@@ -30,6 +30,11 @@ cover:
 
 run:
 	go run ./cmd/pehli-saans
+
+# train regenerates the synthetic corpus, retrains the utterance classifier
+# deterministically, and rewrites internal/nlu/model and docs/INTENT_MODEL.md.
+train:
+	go run ./cmd/train-intent
 
 clean:
 	go clean ./...

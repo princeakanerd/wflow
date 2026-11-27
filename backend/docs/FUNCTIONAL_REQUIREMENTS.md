@@ -12,17 +12,17 @@ All data is synthetic. Nothing here authorises use with real patients.
 
 | ID | Requirement | Status |
 |---|---|---|
-| BFR-PLT-01 | All configuration comes from environment variables parsed once at start-up into a typed, validated `config` struct. Invalid values stop start-up with a message naming the variable. No package reads `os.Getenv` directly except `config`. | Planned v0.7 |
-| BFR-PLT-02 | Structured JSON logging (`log/slog`) with level from `PEHLI_LOG_LEVEL`. Logs carry request ID, route pattern, status, latency and error code — never transcripts, patient names, notes or audio [SEC-007]. | Planned v0.7 |
-| BFR-PLT-03 | Every response carries `X-Request-ID`. An incoming valid ID is reused; otherwise one is generated. Errors include the request ID in the body. | Planned v0.7 |
-| BFR-PLT-04 | `GET /health` (liveness, no dependencies) and `GET /ready` (database reachable, schema version, each voice provider's configured/healthy state). | Partial (health only) → v0.7 |
-| BFR-PLT-05 | `GET /metrics` in Prometheus text format: request counts and latency histograms by route and status, voice-stage latency and failures by provider, proposals created/confirmed/expired, alerts raised. No clinical payloads [MOD-012, NLP-009]. | Planned v0.7 |
-| BFR-PLT-06 | Panics inside a handler are recovered, logged with the request ID, and returned as `500 INTERNAL_ERROR`. | Planned v0.7 |
-| BFR-PLT-07 | Graceful shutdown on SIGINT/SIGTERM with a bounded drain; background workers stop through context cancellation. | Done (server) → workers v0.7 |
+| BFR-PLT-01 | All configuration comes from environment variables parsed once at start-up into a typed, validated `config` struct. Invalid values stop start-up with a message naming the variable. No package reads `os.Getenv` directly except `config`. | Done v0.7 |
+| BFR-PLT-02 | Structured JSON logging (`log/slog`) with level from `PEHLI_LOG_LEVEL`. Logs carry request ID, route pattern, status, latency and error code — never transcripts, patient names, notes or audio [SEC-007]. | Done v0.7 |
+| BFR-PLT-03 | Every response carries `X-Request-ID`. An incoming valid ID is reused; otherwise one is generated. Errors include the request ID in the body. | Done v0.7 |
+| BFR-PLT-04 | `GET /health` (liveness, no dependencies) and `GET /ready` (database reachable, schema version, each voice provider's configured/healthy state). | Done v0.7 |
+| BFR-PLT-05 | `GET /metrics` in Prometheus text format: request counts and latency histograms by route and status, voice-stage latency and failures by provider, proposals created/confirmed/expired, alerts raised. No clinical payloads [MOD-012, NLP-009]. | Done v0.7 |
+| BFR-PLT-06 | Panics inside a handler are recovered, logged with the request ID, and returned as `500 INTERNAL_ERROR`. | Done v0.7 |
+| BFR-PLT-07 | Graceful shutdown on SIGINT/SIGTERM with a bounded drain; background workers stop through context cancellation. | Done v0.7 |
 | BFR-PLT-08 | Request limits: JSON bodies ≤ 64 KiB, audio ≤ 2 MB, transcript ≤ 1,200 characters, sync batch ≤ 50 events, ≤ 4 concurrent voice calls [SEC-009]. | Done |
-| BFR-PLT-09 | Per-actor token-bucket rate limit on mutating and voice routes; excess returns `429 RATE_LIMITED` with `Retry-After` [SEC-009, AC-114]. | Planned v0.7 |
-| BFR-PLT-10 | `--version` flag and version in `/health`, `/ready`, `/capabilities` and exports [SET-005, ASR-016]. | Partial → v0.7 |
-| BFR-PLT-11 | Makefile targets: `build`, `test`, `race`, `vet`, `lint` (gofmt check), `run`, `train`, `eval-speech`, `cover`. | Planned v0.7 |
+| BFR-PLT-09 | Per-actor token-bucket rate limit on mutating and voice routes; excess returns `429 RATE_LIMITED` with `Retry-After` [SEC-009, AC-114]. | Done v0.7 |
+| BFR-PLT-10 | `--version` flag and version in `/health`, `/ready`, `/capabilities` and exports [SET-005, ASR-016]. | Done v0.7 |
+| BFR-PLT-11 | Makefile targets: `build`, `test`, `race`, `vet`, `lint` (gofmt check), `run`, `train`, `eval-speech`, `cover`. | Done v0.7 |
 
 ## 2. Identity, roles, sessions and shifts
 
@@ -103,8 +103,8 @@ All data is synthetic. Nothing here authorises use with real patients.
 | BFR-NLP-01 | Deterministic Hindi/English grammar: bed routing, FHR, pulse, BP pairs, cervix, contractions with window, duration, temperature (°C/°F), liquor, negation correction, relative times, multi-bed positional FHR, birth, second stage, undo, doctor informed, due query, bed query [ASR-004–008]. | Done |
 | BFR-NLP-02 | Fuzzy lexical normalisation for misrecognised clinical keywords (bounded edit distance against a closed vocabulary: `dhadakn→dhadkan`, `contration→contraction`, `pulce→pulse`), applied only to keywords, never to numbers [ASR-012]. | Done v0.9 (see BFR-NLP-15) |
 | BFR-NLP-03 | Confusable-number detector: when a spoken number belongs to a known acoustic pair (e.g. *chaar*/*chaalis*, *forty*/*fourteen*, *sixty*/*sixteen*, *chaudah*/*chaalis*) the proposal carries an ambiguity record and explicit confirmation is mandatory [ASR-010, AC-024]. | Done v0.9 (see BFR-REC-08) |
-| BFR-NLP-04 | **Trained utterance classifier** (character n-gram multinomial logistic regression, trained in Go on a generated, labelled Hindi/English/Hinglish corpus) labelling an utterance as `command`, `query`, `confirm_reply`, `ambient` or `hypothetical`. It is used only to decide between **silent ignore** (ambient chatter) and **ask to rephrase** (looks clinical but the grammar could not parse it). It can never create, change or confirm a clinical value [CMD-004, NLP-004, AC-021]. | Planned v0.9 |
-| BFR-NLP-05 | The classifier model is versioned, embedded in the binary, reproducible from `cmd/train-intent` with a fixed seed, and evaluated on a frozen held-out split; accuracy and per-class F1 are written to `models/intent/REPORT.md` [MOD-007, MOD-008]. | Planned v0.9 |
+| BFR-NLP-04 | **Trained utterance classifier** (character n-gram multinomial logistic regression, trained in Go on a generated, labelled Hindi/English/Hinglish corpus) labelling an utterance as `command`, `query_due`, `handover` or `ambient` — one label per response the service can give. It is used only to decide between **silent ignore** (ambient chatter) and **ask to rephrase** (looks clinical but the grammar could not parse it). It can never create, change or confirm a clinical value [CMD-004, NLP-004, AC-021]. | Done v0.10 |
+| BFR-NLP-05 | The classifier model is versioned, embedded in the binary, reproducible from `cmd/train-intent` with a fixed seed, and evaluated on a frozen held-out split; accuracy, per-class F1, safety rates and the end-to-end policy table are written to `docs/INTENT_MODEL.md` [MOD-007, MOD-008]. | Done v0.10 |
 | BFR-NLP-06 | Prompt-injection style input ("ignore previous rules…") is treated as ordinary text and can only produce `other` [CMD-015, AC-028]. | Done (grammar has no instruction channel) |
 | BFR-NLP-07 | Cervical-history voice query: "Bed chaar kab se 6 cm par hai?" returns the documented level, first-documented time, elapsed minutes and whether reassessment is due [QRY-003, AC-090]. | Partial (bed snapshot) → v1.0 |
 
@@ -123,7 +123,10 @@ Measured by synthesising Hindi commands with Piper (`hi_IN-pratham-medium`) and 
 | BFR-NLP-14 | A bed word without a usable number, or a measurement without a bed, returns `clarify BED_REQUIRED`; never silence and never an assumed bed. | Done v0.9 |
 | BFR-NLP-15 | Fuzzy keyword repair (edit distance ≤ 1 on nukta-free skeletons, unique target, ≥ 4 letters) for field names; every repair is reported. | Done v0.9 |
 | BFR-REC-08 | Proposals carry `ambiguities`: CONFUSABLE_NUMBER (with alternatives such as 104 ↔ 140, 40 ↔ 4/14), LOW_CONFIDENCE (< 0.6 on the recogniser's own scale), CONFIDENCE_UNKNOWN (speech without a score) and KEYWORD_REPAIRED. The read-back then spells digits ("एक शून्य चार, एक चार शून्य नहीं"), names the alternatives and adds a patient identity cue. Revising a value clears only that field's flag. | Done v0.9 |
-| BFR-NLP-16 | Fuzzy matching of read-only queries ("बागी" for "बाकी") and command-versus-chatter detection by a trained classifier; inferred write intents only ever produce "please repeat". | Planned v0.10 |
+| BFR-NLP-16 | Fuzzy matching of read-only queries ("बागी" for "बाकी") and command-versus-chatter detection by a trained classifier; inferred write intents only ever produce "please repeat". | Done v0.10 |
+| BFR-NLP-17 | Speculative questions (अगर / agar / if / suppose / normal / dangerous / kitni honi …) are decided by the grammar as non-commands before any classifier runs, including when they contain a measurement [AC-022]. | Done v0.10 |
+| BFR-NLP-18 | "Handover" in any phrasing (हैंडओवर, give me the handover) returns the read-only ward handover. | Done v0.10 |
+| BFR-NLP-19 | "Please repeat" from the classifier requires probability ≥ 0.9, or ≥ 0.6 plus a lexical anchor (a clinical or command word, or a number word other than the everyday "do"/"ek"). Questions ending in "?" never trigger it. | Done v0.10 |
 
 ## 9. Queries, handover, export and backup
 

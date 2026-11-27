@@ -1,0 +1,24 @@
+{
+  "version": "intent-1",
+  "labels": [
+    "ambient",
+    "command",
+    "handover",
+    "query_due"
+  ],
+  "buckets": 32768,
+  "seed": 20261127,
+  "metrics": {
+    "heldOutAccuracy": 0.9111405835543767,
+    "heldOutExamples": 754,
+    "heldOutMacroF1": 0.948053508053508,
+    "realAccuracy": 1,
+    "trainExamples": 4115
+  },
+  "bias": [
+    -0.047755454,
+    -0.57925564,
+    -0.64410764,
+    -0.24040182
+  ]
+}

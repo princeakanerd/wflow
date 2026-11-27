@@ -76,6 +76,10 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 	case "due":
 		data := dueData(state, now)
 		data["intent"] = cmd.Intent
+		if cmd.Classifier != nil {
+			// The answer was inferred: let the client say "I think you asked…".
+			data["classifier"] = cmd.Classifier
+		}
 		return data, nil
 	case "query", "handover":
 		snapshot, err := state.Handover(now, cmd.Bed, wall)
@@ -83,6 +87,9 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 			return nil, err
 		}
 		reply := map[string]any{"intent": cmd.Intent, "snapshot": snapshot}
+		if cmd.Classifier != nil {
+			reply["classifier"] = cmd.Classifier
+		}
 		if cmd.Bed != 0 {
 			reply["bed"] = cmd.Bed
 		}

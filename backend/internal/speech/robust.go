@@ -66,7 +66,7 @@ var keywordTargets = map[string]string{
 // extraWords are spellings seen in recogniser output that map directly.
 var extraWords = map[string]string{
 	"सिकंड": "second", "मिनिट": "minute", "नाडी": "pulse", "नारी": "pulse", "बटा": "bata", "दशमलव": "dashamlav",
-	"डेसीमल": "dashamlav", "ओवर": "over",
+	"डेसीमल": "dashamlav", "ओवर": "over", "हैंडओवर": "handover", "हेंडओवर": "handover",
 }
 
 // skeleton removes nukta dots and normalises the script so that spelling

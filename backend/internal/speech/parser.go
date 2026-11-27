@@ -9,6 +9,7 @@ import (
 
 	"golang.org/x/text/unicode/norm"
 
+	"pehli-saans/backend/internal/nlu"
 	"pehli-saans/backend/internal/ward"
 )
 
@@ -167,6 +168,9 @@ func normalizeDetailed(text string) (string, []Repair) {
 	return strings.TrimSpace(strings.Join(out, " ")), repairs
 }
 
+// handoverWord asks for the (read-only) ward handover in any phrasing.
+var handoverWord = regexp.MustCompile(`(?:^|\s)handover(?:\s|$)`)
+
 var commandIntents = map[string]string{
 	"haan": "confirm", "sahi": "confirm", "yes": "confirm", "confirm": "confirm", "nahi": "cancel",
 	"no": "cancel", "cancel": "cancel", "labour room shuru": "start", "pause listening": "pause",
@@ -256,6 +260,11 @@ type Command struct {
 	Entries     []ward.EntryInput `json:"entries,omitempty"`
 	Value       *float64          `json:"value,omitempty"`
 	StageChange *ward.StageInput  `json:"stageChange,omitempty"`
+	// Classifier is set when the trained model decided the response.
+	Classifier *nlu.Prediction `json:"classifier,omitempty"`
+	// decided marks an explicit grammar decision (a question or hypothetical)
+	// that the classifier must not override.
+	decided bool
 }
 
 // keywordsBeforeNumbers are tokens after which a recogniser's comma is noise:
@@ -300,8 +309,16 @@ func Interpret(raw string, captured ward.Instant) Command {
 // InterpretWith parses a transcript and annotates record commands with the
 // ambiguities that make their read-back more specific.
 func InterpretWith(raw string, captured ward.Instant, opts Options) Command {
+	return interpret(raw, captured, opts, defaultModel())
+}
+
+func interpret(raw string, captured ward.Instant, opts Options, model *nlu.Model) Command {
 	normalized, repairs := normalizeDetailed(raw)
-	cmd := interpretNormalized(raw, dropKeywordCommas(strings.TrimSpace(strings.TrimRight(normalized, ".!?"))), captured)
+	text := dropKeywordCommas(strings.TrimSpace(strings.TrimRight(normalized, ".!?")))
+	cmd := interpretNormalized(raw, text, captured)
+	if cmd.Intent == "other" && !cmd.decided {
+		cmd = classify(raw, text, model)
+	}
 	annotate(&cmd, raw, repairs, opts)
 	return cmd
 }
@@ -314,7 +331,10 @@ func interpretNormalized(raw, text string, captured ward.Instant) Command {
 		value := parseNumber(m[1])
 		return Command{Intent: "correct", Value: &value}
 	}
-	if m := rxMulti.FindStringSubmatch(text); m != nil && !strings.HasSuffix(strings.TrimSpace(raw), "?") {
+	if strings.HasSuffix(strings.TrimSpace(raw), "?") && rxMulti.MatchString(text) {
+		return Command{Intent: "other", decided: true}
+	}
+	if m := rxMulti.FindStringSubmatch(text); m != nil {
 		beds, values := rxDigits.FindAllString(m[1], -1), rxDigits.FindAllString(m[2], -1)
 		if len(beds) != len(values) {
 			return Command{Intent: "clarify", Code: "BED_VALUE_COUNT"}
@@ -326,12 +346,19 @@ func interpretNormalized(raw, text string, captured ward.Instant) Command {
 		}
 		return Command{Intent: "record", Entries: entries}
 	}
+	if handoverWord.MatchString(text) && !strings.Contains(text, "bed") {
+		return Command{Intent: "handover"}
+	}
 	placement := rxBed.FindStringSubmatch(text)
+	if placement == nil && (rxSpeculative.MatchString(text) || rxSpeculative.MatchString(raw)) {
+		return Command{Intent: "other", decided: true}
+	}
 	if placement == nil {
-		// A bed word without a usable number, or a measurement anywhere in
-		// the utterance, is a command the nurse meant: ask for the bed
-		// rather than ignore it, and never pick a bed on her behalf.
-		if strings.HasPrefix(text, "bed") || mentionsMeasurement(text) {
+		// A measurement without a usable bed is a command the nurse meant:
+		// ask for the bed rather than ignore it, and never pick one for her.
+		// ("bed" alone is not enough: "bed sheet badal do" is chatter, and
+		// its "do" (give) normalises to the number 2.)
+		if mentionsMeasurement(text) {
 			return Command{Intent: "clarify", Code: "BED_REQUIRED"}
 		}
 		return Command{Intent: "other"}
@@ -342,7 +369,7 @@ func interpretNormalized(raw, text string, captured ward.Instant) Command {
 		return Command{Intent: "query", Bed: bed}
 	}
 	if rxHypothetical.MatchString(text) || strings.HasSuffix(strings.TrimSpace(raw), "?") {
-		return Command{Intent: "other"}
+		return Command{Intent: "other", decided: true}
 	}
 	switch text {
 	case "doctor informed", "doctor ko bata diya":
