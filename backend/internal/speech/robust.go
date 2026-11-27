@@ -46,12 +46,14 @@ type Repair struct {
 
 // bedWords are the spellings of "bed" observed from recognisers. They are an
 // explicit list rather than a fuzzy rule because बेटा (son) is one edit away.
-var bedWords = map[string]bool{"बेड": true, "बेड़": true, "बेट": true, "बेर": true, "बीड": true, "bed": true}
+var bedWords = map[string]bool{"बेड": true, "बेड़": true, "बेट": true, "बेर": true, "बीड": true, "बेद": true, "बीट": true, "bed": true}
 
 // numberVariants are alternative spellings of number words, not guesses.
 var numberVariants = map[string]string{
 	"नब्वे": "नब्बे", "नबे": "नब्बे", "पांच": "पाँच", "छः": "छह", "छे": "छह", "बत्तिस": "बत्तीस",
-	"चालिस": "चालीस", "पचपन्न": "पचपन",
+	"चालिस": "चालीस", "पचपन्न": "पचपन", "अठासी": "अट्ठासी", "अठाईस": "अट्ठाईस", "अठावन": "अट्ठावन", "अठानवे": "अट्ठानवे",
+	// Aspiration spelling variants of छियानवे (96); no other number is close.
+	"चियानवे": "छियानवे", "च्यानवे": "छियानवे",
 }
 
 // keywordTargets is the closed vocabulary that fuzzy matching may map to.
@@ -60,13 +62,15 @@ var keywordTargets = map[string]string{
 	"धड़कन": "dhadkan", "नाड़ी": "pulse", "तापमान": "temperature", "कॉन्ट्रैक्शन": "contraction",
 	"सेकंड": "second", "मिनट": "minute", "सेंटीमीटर": "cm", "dhadkan": "dhadkan", "contraction": "contraction",
 	"temperature": "temperature", "heartbeat": "heartbeat", "pulse": "pulse", "cervix": "cervix",
-	"दशमलव": "dashamlav",
+	"दशमलव": "dashamlav", "डॉक्टर": "doctor", "हैंडओवर": "handover",
 }
 
 // extraWords are spellings seen in recogniser output that map directly.
 var extraWords = map[string]string{
 	"सिकंड": "second", "मिनिट": "minute", "नाडी": "pulse", "नारी": "pulse", "बटा": "bata", "दशमलव": "dashamlav",
 	"डेसीमल": "dashamlav", "ओवर": "over", "हैंडओवर": "handover", "हेंडओवर": "handover",
+	"सर्विक्स": "cervix", "मुँह": "munh", "मुंह": "munh", "पिछला": "pichhla", "हटाओ": "hatao",
+	"जी": "ji", "गलत": "galat", "घलत": "galat", "हैंड": "hand",
 }
 
 // skeleton removes nukta dots and normalises the script so that spelling
@@ -149,6 +153,17 @@ func splitCompound(t string) ([]string, bool) {
 // sign or virama, which cannot begin a Devanagari word.
 func isWordStart(r rune) bool {
 	return !(r >= 0x093E && r <= 0x094D) && r != 0x0902 && r != 0x0901 && r != 0x093C
+}
+
+// phraseJoins rejoin words recognisers split: "ताप मान", "hand over".
+var phraseJoins = [][2]string{{"ताप मान", "तापमान"}}
+
+// joinPhrases runs before tokenisation on NFKC text.
+func joinPhrases(text string) string {
+	for _, j := range phraseJoins {
+		text = strings.ReplaceAll(text, norm.NFKC.String(j[0]), norm.NFKC.String(j[1]))
+	}
+	return text
 }
 
 // repairTokens applies variants, compound splits and keyword fuzzing.

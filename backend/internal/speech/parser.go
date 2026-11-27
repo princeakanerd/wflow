@@ -67,7 +67,7 @@ func normalizeSpeech(text string) string {
 var sentencePunctuation = map[string]bool{"।": true, "॥": true, ".": true, "!": true, "?": true, ";": true}
 
 func normalizeDetailed(text string) (string, []Repair) {
-	text = norm.NFKC.String(strings.ToLower(text))
+	text = joinPhrases(norm.NFKC.String(strings.ToLower(text)))
 	for {
 		next := wordHyphen.ReplaceAllString(text, "$1 $2")
 		if next == text {
@@ -175,6 +175,9 @@ var commandIntents = map[string]string{
 	"haan": "confirm", "sahi": "confirm", "yes": "confirm", "confirm": "confirm", "nahi": "cancel",
 	"no": "cancel", "cancel": "cancel", "labour room shuru": "start", "pause listening": "pause",
 	"resume listening": "resume", "stop listening": "stop", "repeat": "repeat", "help": "help",
+	"haan sahi hai": "confirm", "ji haan sahi hai": "confirm", "ji haan": "confirm", "haan ji": "confirm",
+	"sahi hai": "confirm", "yes correct": "confirm", "nahi galat hai": "cancel", "galat hai": "cancel",
+	"nahi galat": "cancel", "no wrong": "cancel",
 	"handover": "handover", "kiski dhadkan baaki hai": "due", "who is due": "due", "doctor ko bata diya": "doctor_informed",
 	"doctor informed": "doctor_informed", "pichhla hatao": "undo", "undo last entry": "undo",
 }
@@ -278,7 +281,14 @@ var keywordsBeforeNumbers = map[string]bool{
 // dropKeywordCommas removes a comma only between a keyword and a number. A
 // comma between two numbers is kept: it stops "one forty, three" from being
 // read as 143.
+// rxLeadingBid accepts "BID" as bed only at the very start and directly
+// before a number: Whisper writes "BID 4 BP …" for "बेड चार, बीपी …". Elsewhere
+// BID keeps its clinical meaning (twice daily).
+var rxLeadingBid = regexp.MustCompile(`^bid (\d)`)
+
 func dropKeywordCommas(text string) string {
+	text = rxLeadingBid.ReplaceAllString(text, "bed $1")
+	text = strings.ReplaceAll(text, "hand over", "handover")
 	tokens := strings.Fields(text)
 	out := tokens[:0:0]
 	for i, t := range tokens {
@@ -324,7 +334,8 @@ func interpret(raw string, captured ward.Instant, opts Options, model *nlu.Model
 }
 
 func interpretNormalized(raw, text string, captured ward.Instant) Command {
-	if intent, ok := commandIntents[text]; ok {
+	// Whole-phrase commands ignore a recogniser's commas ("नहीं, गलत है").
+	if intent, ok := commandIntents[strings.Join(strings.Fields(strings.ReplaceAll(text, ",", " ")), " ")]; ok {
 		return Command{Intent: intent}
 	}
 	if m := rxCorrect.FindStringSubmatch(text); m != nil {

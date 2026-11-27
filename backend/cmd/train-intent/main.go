@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -86,6 +87,7 @@ func main() {
 }
 
 func run(seed int64, perFamily, epochs, buckets int, out, report, version string) error {
+	started := time.Now()
 	train, test := corpus.Generate(seed, perFamily)
 	cfg := nlu.TrainConfig{Buckets: buckets, Epochs: epochs, LearningRate: 0.5, L2: 1e-6, Seed: seed, Version: version}
 	model := nlu.Train(train, cfg)
@@ -106,7 +108,11 @@ func run(seed int64, perFamily, epochs, buckets int, out, report, version string
 	if err := os.WriteFile(filepath.Join(out, "intent.json"), meta, 0o644); err != nil {
 		return err
 	}
-	text := markdown(model, train, test, held, real, cfg) + policyReport(model, test)
+	var mem runtime.MemStats
+	runtime.ReadMemStats(&mem)
+	resources := fmt.Sprintf("\n## Training resources\n\nCorpus generation, training and evaluation took %.1f s of wall time, single-threaded (the machine has %d cores, %s/%s), with %.0f MB of memory obtained from the OS. No GPU, Python, network access or model download is needed; `make train` reproduces the embedded model byte for byte. Whisper and Piper are used as pre-trained models for inference only and are not trained by this project.\n",
+		time.Since(started).Seconds(), runtime.GOMAXPROCS(0), runtime.GOOS, runtime.GOARCH, float64(mem.Sys)/(1<<20))
+	text := markdown(model, train, test, held, real, cfg) + policyReport(model, test) + resources
 	if err := os.WriteFile(report, []byte(text), 0o644); err != nil {
 		return err
 	}

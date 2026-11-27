@@ -1,7 +1,7 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION:v%=%)
 
-.PHONY: all build test race vet fmt lint cover run clean train
+.PHONY: all build test race vet fmt lint cover run clean train eval-speech
 
 all: lint test build
 
@@ -35,6 +35,11 @@ run:
 # deterministically, and rewrites internal/nlu/model and docs/INTENT_MODEL.md.
 train:
 	go run ./cmd/train-intent
+
+# eval-speech needs running Piper (:5055) and whisper.cpp (:8178) servers; see
+# README "Free voice models". It rewrites docs/SPEECH_EVAL.md and .json.
+eval-speech:
+	go run ./cmd/speech-eval
 
 clean:
 	go clean ./...

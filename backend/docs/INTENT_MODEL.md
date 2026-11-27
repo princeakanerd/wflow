@@ -60,14 +60,14 @@ What a nurse experiences. *Handled by grammar* means the deterministic grammar p
 
 | Spoken as | handled by grammar | clarify | read-only answer | silent |
 |---|---|---|---|---|
-| action | 12 | 18 | 0 | 5 |
+| action | 15 | 16 | 0 | 4 |
 | ambient | 0 | 0 | 0 | 153 |
 | handover | 0 | 0 | 21 | 0 |
 | hypothetical | 0 | 0 | 0 | 120 |
 | query_bed | 0 | 76 | 38 | 6 |
 | query_due | 0 | 0 | 23 | 0 |
 | record | 94 | 23 | 0 | 3 |
-| reply | 23 | 119 | 0 | 20 |
+| reply | 41 | 105 | 0 | 16 |
 
 ### Real whisper transcripts
 
@@ -75,3 +75,7 @@ What a nurse experiences. *Handled by grammar* means the deterministic grammar p
 |---|---|---|---|---|
 | query_due | 0 | 0 | 2 | 0 |
 | record | 9 | 9 | 0 | 0 |
+
+## Training resources
+
+Corpus generation, training and evaluation took 0.4 s of wall time, single-threaded (the machine has 12 cores, darwin/arm64), with 30 MB of memory obtained from the OS. No GPU, Python, network access or model download is needed; `make train` reproduces the embedded model byte for byte. Whisper and Piper are used as pre-trained models for inference only and are not trained by this project.
