@@ -83,6 +83,7 @@ Measured on this machine (Apple M4, synthetic Piper voice), recognition takes ab
 | `internal/ward` | Bed assignments, encounters, readings, proposals, read-back, review rules, alerts, and reminders |
 | `internal/storage/sqlite` | Schema, ward snapshots, idempotency receipts, and audio retention |
 | `internal/speech` | Hindi and English command grammar and the speech provider contract |
+| `internal/evaluation`, `cmd/speech-eval` | Scripted commands, safety-based scoring and the end-to-end speech evaluation harness |
 | `internal/nlu`, `internal/nlu/corpus`, `cmd/train-intent` | Utterance classifier, its synthetic corpus and real-transcript evaluation set, and the trainer (`make train`) |
 | `internal/speech/chain` | Ordered failover across engines with per-engine circuit breakers and metrics |
 | `internal/speech/whisper` | whisper.cpp server and OpenAI-compatible (Groq free tier, speaches, LocalAI) recognisers |
@@ -119,6 +120,20 @@ JSON mutations use `Content-Type: application/json` and a unique `Idempotency-Ke
 | GET `/audio/{clipId}` | Retrieve a confirmed, unexpired source recording. |
 | POST `/sync` | Submit an outbox batch with an independent receipt for each event. |
 | POST `/demo/advance` | Move synthetic time forward by `minutes`. |
+| POST `/demo/clock` | `{"mode": "paused" \| "running" \| "real"}`. Real time is refused if it would move the clock backwards. |
+| POST `/demo/reset`, `/demo/restore` | `{"confirm": "RESET"}` or `{"confirm": "RESTORE", "backupId": "…"}`. The current ward is backed up in the same transaction and pending proposals are cancelled. |
+| GET `/demo/backups` | Stored backups, newest first. |
+| GET `/config` | Active clinical profile: thresholds, schedules, repeat cadence, confirmation windows, clock mode. |
+| GET `/encounters?status=active\|closed\|all` | Encounter list with current bed. |
+| GET `/due?fields=all` | All due parameters; without `fields`, FHR tasks plus a spoken `answer` in Hindi and English. |
+| GET `/handover/speech?language=hi-IN&bed=n` | Handover as one spoken chunk per bed, so a client can pause, repeat or skip. |
+| POST `/handover/acknowledgements` | Record outgoing and incoming staff for a handover snapshot (`wardRevision`); a stale snapshot is flagged. |
+| POST `/shifts`, `/shifts/{id}/pause\|resume\|end`; GET `/shifts/current` | Recorder shifts with device ID. Pausing or ending is refused while that recorder has an unconfirmed proposal. |
+| POST `/alerts/{id}/events` with `type: "mute"` | Silence audio repeats for 1–30 `minutes`; the visual alert stays and the mute is audited. |
+| GET `/export/backup`; POST `/import/preview` | Schema-versioned JSON backup (no audio); preview validates duplicates, references and bed overlaps without changing anything. |
+| GET `/audit?encounterId=&actorId=&type=&from=&to=&limit=` | Filtered audit history, newest first. |
+| GET `/metrics/pilot` | De-identified pilot metrics with their definitions: FHR slot completeness, entry delay, alert response, proposal outcomes, entries by source. |
+| POST `/voice/command`, GET `/voice/providers` | See "Free voice models". |
 
 ### Observation flow
 
@@ -151,6 +166,8 @@ When transcription opt-in returns an `audioClipId`, pass it together with the un
 | 0.5.0 | HTTP integration, reports, handover, roles, and batch sync |
 | 0.6.0 | Offline observation receipts, source clip retention, concurrent retry coverage, and a database migration smoke test |
 | 0.6.1 | Package separation, API compatibility checks, and regression coverage for atomic audio and ward changes |
+| 1.0.0 | Workflow endpoints: shifts, clock modes, reset/restore with automatic backups, backup export and import preview, encounter list, all-parameter due list, spoken bed/due/handover answers, handover acknowledgements, alert mute, audit filters, de-identified pilot metrics |
+| 0.11.0 | Speech evaluation harness (`make eval-speech`, `docs/SPEECH_EVAL.md`) and the fixes it found: longer confirmations, "hand over", leading BID, more bed spellings, split तापमान |
 | 0.10.0 | Trained utterance classifier (pure Go, embedded, deterministic) deciding silence vs "please repeat" vs read-only answer when the grammar cannot parse; speculative-question and handover rules; see `docs/INTENT_MODEL.md` |
 | 0.9.0 | Normalisation hardened against real Whisper output (danda, commas, bed spellings, fused numbers, बटा), "which bed?" instead of silence, ambiguity records with digit-by-digit read-back and identity cue |
 | 0.8.0 | Free voice engines (whisper.cpp, OpenAI-compatible, Piper, eSpeak NG), failover chain with circuit breakers, `/voice/command`, `/voice/providers`, WAV validation |

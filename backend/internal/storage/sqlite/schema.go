@@ -20,7 +20,7 @@ func (s *Store) initialize() error {
 	if err := tx.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version > 2 {
+	if version > 3 {
 		return fmt.Errorf("unsupported database schema version %d", version)
 	}
 	if version == 0 {
@@ -49,6 +49,18 @@ func (s *Store) initialize() error {
 				proposal TEXT, retained INTEGER NOT NULL DEFAULT 0
 			);
 			PRAGMA user_version=2;`)
+		if err != nil {
+			return err
+		}
+	}
+	if version < 3 {
+		// Backups protect existing work before a demo reset or restore
+		// [EXP-011, DEM-008].
+		_, err = tx.Exec(`
+			CREATE TABLE backups (
+				id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, reason TEXT NOT NULL, state TEXT NOT NULL
+			);
+			PRAGMA user_version=3;`)
 		if err != nil {
 			return err
 		}

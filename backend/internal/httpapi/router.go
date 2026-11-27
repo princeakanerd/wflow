@@ -90,7 +90,16 @@ func NewHandler(app *service.Service, config Config) http.Handler {
 	}
 	add("GET", "/capabilities", a.capabilities)
 	add("GET", "/ward", query(app.Ward))
-	add("GET", "/due", query(app.Due))
+	add("GET", "/due", a.due)
+	add("GET", "/config", query(app.Config))
+	add("GET", "/encounters", a.encounters)
+	add("GET", "/handover/speech", a.handoverSpeech)
+	add("GET", "/shifts/current", a.currentShift)
+	add("GET", "/export/backup", a.exportBackup)
+	add("POST", "/import/preview", a.importPreview)
+	add("GET", "/audit", a.audit)
+	add("GET", "/metrics/pilot", query(app.Pilot))
+	add("GET", "/demo/backups", query(app.Backups))
 	add("GET", "/notifications", query(app.Notifications))
 	add("GET", "/handover", a.handover)
 	add("GET", "/encounters/{id}", a.encounterReport(false))
@@ -108,6 +117,9 @@ func NewHandler(app *service.Service, config Config) http.Handler {
 		"/proposals": "proposal", "/proposals/{id}/arm": "arm", "/proposals/{id}/cancel": "cancel",
 		"/proposals/{id}/revise": "revise", "/proposals/{id}/confirm": "confirm",
 		"/alerts/{id}/events": "alert-event", "/demo/advance": "advance",
+		"/shifts": "shift-start", "/shifts/{id}/pause": "shift-pause", "/shifts/{id}/resume": "shift-resume",
+		"/shifts/{id}/end": "shift-end", "/demo/clock": "clock", "/demo/reset": "reset", "/demo/restore": "restore",
+		"/handover/acknowledgements": "handover-ack",
 	} {
 		add("POST", path, a.mutate(operation))
 	}

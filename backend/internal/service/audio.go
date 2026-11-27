@@ -113,7 +113,7 @@ func (app *Service) Speak(ctx context.Context, actor ward.Actor, in SpeakInput) 
 	return app.voice.Synthesize(ctx, message, in.Language)
 }
 
-func bindClip(ctx context.Context, audio AudioTransaction, p *ward.Proposal, src *ward.Source, clipID string, now time.Time) error {
+func bindClip(ctx context.Context, audio Tx, p *ward.Proposal, src *ward.Source, clipID string, now time.Time) error {
 	if clipID == "" {
 		return nil
 	}
@@ -131,7 +131,7 @@ func bindClip(ctx context.Context, audio AudioTransaction, p *ward.Proposal, src
 	return nil
 }
 
-func retainClips(ctx context.Context, audio AudioTransaction, result ward.RecordResult, now time.Time) error {
+func retainClips(ctx context.Context, audio Tx, result ward.RecordResult, now time.Time) error {
 	sources := []*ward.Source{&result.Proposal.Source}
 	for _, o := range result.Observations {
 		sources = append(sources, &o.Source)

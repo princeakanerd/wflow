@@ -11,13 +11,16 @@ import (
 	"pehli-saans/backend/internal/ward"
 )
 
-// AudioTransaction keeps changes to source clips atomic with the ward command.
-type AudioTransaction interface {
+// Tx gives a ward command access to storage that must commit atomically with
+// it: source audio clips and ward backups.
+type Tx interface {
 	BindClip(ctx context.Context, clipID, proposalID, actorID, transcript string, now time.Time) (bool, error)
 	RetainClip(ctx context.Context, clipID, proposalID string, now time.Time) (bool, error)
+	SaveBackup(ctx context.Context, id, reason string, state []byte, now time.Time) error
+	Backup(ctx context.Context, id string) ([]byte, error)
 }
 
-type Mutation func(*ward.State, AudioTransaction) (map[string]any, error)
+type Mutation func(*ward.State, Tx) (map[string]any, error)
 
 type Store interface {
 	Load(context.Context) (*ward.State, error)

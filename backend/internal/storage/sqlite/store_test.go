@@ -28,7 +28,7 @@ func TestStoreRollbackIdempotencyAndRestart(t *testing.T) {
 	}
 	actor := ward.Actor{ID: "demo-nurse", Initials: "DN", Role: "nurse"}
 	body := []byte(`{"bed":5,"name":"Test"}`)
-	apply := func(state *ward.State, _ service.AudioTransaction) (map[string]any, error) {
+	apply := func(state *ward.State, _ service.Tx) (map[string]any, error) {
 		e, _, err := state.Admit(actor, ward.AdmitInput{Bed: 5, Name: "Test"}, state.Now(time.Now()))
 		return map[string]any{"encounter": e}, err
 	}
@@ -36,7 +36,7 @@ func TestStoreRollbackIdempotencyAndRestart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = s.Command(ctx, actor, "failed", "rollback:", body, func(state *ward.State, _ service.AudioTransaction) (map[string]any, error) {
+	_, err = s.Command(ctx, actor, "failed", "rollback:", body, func(state *ward.State, _ service.Tx) (map[string]any, error) {
 		state.Encounters = nil
 		return nil, fault.Conflict("TEST", "rollback")
 	})
@@ -75,7 +75,7 @@ func TestAudioAndWardCommandRollBackTogether(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = store.Command(ctx, actor, "failed", "voice", []byte(`{}`), func(s *ward.State, audio service.AudioTransaction) (map[string]any, error) {
+	_, err = store.Command(ctx, actor, "failed", "voice", []byte(`{}`), func(s *ward.State, audio service.Tx) (map[string]any, error) {
 		bound, err := audio.BindClip(ctx, clipID, "discarded", actor.ID, transcript, now)
 		if err != nil || !bound {
 			t.Fatalf("initial bind: %t, %v", bound, err)
@@ -83,7 +83,7 @@ func TestAudioAndWardCommandRollBackTogether(t *testing.T) {
 		return nil, fault.Conflict("TEST", "rollback")
 	})
 	requireFault(t, err, "TEST")
-	_, err = store.Command(ctx, actor, "retry", "voice", []byte(`{}`), func(s *ward.State, audio service.AudioTransaction) (map[string]any, error) {
+	_, err = store.Command(ctx, actor, "retry", "voice", []byte(`{}`), func(s *ward.State, audio service.Tx) (map[string]any, error) {
 		bound, err := audio.BindClip(ctx, clipID, "retry-proposal", actor.ID, transcript, now)
 		if err != nil || !bound {
 			t.Fatalf("bind after rollback: %t, %v", bound, err)

@@ -30,10 +30,13 @@ func (actor Actor) RequireWriter() error {
 }
 
 type State struct {
-	Revision     int              `json:"revision"`
-	Name         string           `json:"name"`
-	Timezone     string           `json:"timezone"`
-	DemoNow      *int64           `json:"demoNow"`
+	Revision int    `json:"revision"`
+	Name     string `json:"name"`
+	Timezone string `json:"timezone"`
+	DemoNow  *int64 `json:"demoNow"`
+	// DemoAnchorMS is the wall time at which the simulated clock started
+	// running; nil means the simulated clock is paused.
+	DemoAnchorMS *int64           `json:"demoAnchorMs,omitempty"`
 	Encounters   []*Encounter     `json:"encounters"`
 	Assignments  []*Assignment    `json:"assignments"`
 	Observations []*Observation   `json:"observations"`
@@ -41,6 +44,8 @@ type State struct {
 	Alerts       []*Alert         `json:"alerts"`
 	Deferrals    []Deferral       `json:"deferrals"`
 	Audit        []map[string]any `json:"audit"`
+	Shifts       []*Shift         `json:"shifts"`
+	HandoverAcks []HandoverAck    `json:"handoverAcks"`
 }
 
 func (s *State) audit(actor Actor, event, encounter string, at Instant, details map[string]any) {

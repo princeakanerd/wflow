@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"strings"
 	"time"
 
 	"pehli-saans/backend/internal/fault"
@@ -13,7 +15,7 @@ import (
 
 func (app *Service) Execute(ctx context.Context, actor ward.Actor, key, operation, target string, body []byte) (json.RawMessage, error) {
 	data, err := app.store.Command(ctx, actor, key, operation+":"+target, body,
-		func(s *ward.State, audio AudioTransaction) (map[string]any, error) {
+		func(s *ward.State, audio Tx) (map[string]any, error) {
 			wall := app.clock()
 			return apply(ctx, audio, s, actor, operation, target, body, s.Now(wall), wall)
 		})
@@ -34,7 +36,7 @@ func (app *Service) countCommand(operation string, err error) {
 	app.metrics.Inc("pehli_commands_total", "Commands by operation and outcome code.", "operation", operation, "outcome", outcome)
 }
 
-func apply(ctx context.Context, audio AudioTransaction, s *ward.State, actor ward.Actor, op, target string,
+func apply(ctx context.Context, audio Tx, s *ward.State, actor ward.Actor, op, target string,
 	body []byte, now ward.Instant, wall time.Time) (map[string]any, error) {
 	switch op {
 	case "admit":
@@ -132,9 +134,97 @@ func apply(ctx context.Context, audio AudioTransaction, s *ward.State, actor war
 		}
 		next, alerts, err := s.Advance(in.Minutes, wall)
 		return map[string]any{"asOf": next, "changedAlerts": alerts}, err
+	case "shift-start":
+		in, err := input.Decode[struct {
+			DeviceID string `json:"deviceId"`
+		}](body)
+		if err != nil {
+			return nil, err
+		}
+		shift, err := s.StartShift(actor, in.DeviceID, now)
+		return map[string]any{"shift": shift}, err
+	case "shift-pause", "shift-resume", "shift-end":
+		if _, err := input.Decode[struct{}](body); err != nil {
+			return nil, err
+		}
+		shift, err := s.ChangeShift(actor, target, strings.TrimPrefix(op, "shift-"), now, wall)
+		return map[string]any{"shift": shift}, err
+	case "clock":
+		in, err := input.Decode[struct {
+			Mode string `json:"mode"`
+		}](body)
+		if err != nil {
+			return nil, err
+		}
+		next, alerts, err := s.SetClock(in.Mode, wall)
+		return map[string]any{"asOf": next, "mode": s.ClockMode(), "changedAlerts": alerts}, err
+	case "handover-ack":
+		in, err := input.Decode[ward.HandoverAckInput](body)
+		if err != nil {
+			return nil, err
+		}
+		ack, err := s.AcknowledgeHandover(actor, in, now)
+		return map[string]any{"acknowledgement": ack}, err
+	case "reset", "restore":
+		return replaceWard(ctx, audio, s, actor, op, body, now, wall)
 	default:
 		return nil, fault.Conflict("UNSUPPORTED_SYNC_OPERATION", "This event cannot be synchronized.")
 	}
+}
+
+// replaceWard resets the demo fixtures or restores a stored backup. The
+// current ward is always backed up first, in the same transaction, and any
+// pending proposal is cancelled so no reply context survives the swap
+// [DEM-008, EXP-010, EXP-011].
+func replaceWard(ctx context.Context, audio Tx, s *ward.State, actor ward.Actor, op string, body []byte,
+	now ward.Instant, wall time.Time) (map[string]any, error) {
+	in, err := input.Decode[struct {
+		Confirm  string `json:"confirm"`
+		BackupID string `json:"backupId"`
+	}](body)
+	if err != nil {
+		return nil, err
+	}
+	word := map[string]string{"reset": "RESET", "restore": "RESTORE"}[op]
+	if in.Confirm != word {
+		return nil, fault.Invalid("CONFIRMATION_REQUIRED", fmt.Sprintf(`Send "confirm": %q to replace the ward.`, word))
+	}
+	var next *ward.State
+	if op == "reset" {
+		next = ward.DemoState()
+	} else {
+		if !input.ID(in.BackupID) {
+			return nil, fault.Invalid("INVALID_ID", "Backup ID must be a stable identifier.")
+		}
+		data, err := audio.Backup(ctx, in.BackupID)
+		if err != nil {
+			return nil, err
+		}
+		next = new(ward.State)
+		if err := json.Unmarshal(data, next); err != nil {
+			return nil, fault.Conflict("BACKUP_UNREADABLE", "The backup cannot be read.")
+		}
+		if v := ward.Validate(next); !v.Valid {
+			return nil, fault.Conflict("BACKUP_INVALID", "The backup failed validation: "+strings.Join(v.Problems, "; "))
+		}
+	}
+	cancelled := s.CancelPending("ward "+op, now)
+	snapshot, err := json.Marshal(s)
+	if err != nil {
+		return nil, err
+	}
+	backupID := ward.NewID()
+	if err := audio.SaveBackup(ctx, backupID, "before "+op, snapshot, wall); err != nil {
+		return nil, err
+	}
+	next.Revision = s.Revision
+	*s = *next
+	asOf := s.Now(wall)
+	revived := s.CancelPending("restored from backup", asOf)
+	s.Audit = append(s.Audit, map[string]any{"id": ward.NewID(), "actorId": actor.ID, "actorInitials": actor.Initials,
+		"type": "ward_" + op, "encounterId": "", "at": asOf, "backupId": backupID, "restoredFrom": in.BackupID})
+	return map[string]any{"backupId": backupID, "asOf": asOf, "cancelledProposals": cancelled,
+		"cancelledRestoredProposals": revived}, nil
 }
 
 func recordData(data ward.RecordResult) map[string]any {
@@ -142,7 +232,7 @@ func recordData(data ward.RecordResult) map[string]any {
 		"encounters": data.Encounters, "changedAlerts": data.ChangedAlerts}
 }
 
-func commitResult(ctx context.Context, audio AudioTransaction, s *ward.State, actor ward.Actor, p *ward.Proposal, verified bool,
+func commitResult(ctx context.Context, audio Tx, s *ward.State, actor ward.Actor, p *ward.Proposal, verified bool,
 	now ward.Instant, wall time.Time) (map[string]any, error) {
 	result, err := s.ConfirmProposal(p, actor, verified, now)
 	if err != nil {

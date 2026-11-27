@@ -76,6 +76,7 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 	case "due":
 		data := dueData(state, now)
 		data["intent"] = cmd.Intent
+		data["answer"] = ward.DueSummary(state.View(now))
 		if cmd.Classifier != nil {
 			// The answer was inferred: let the client say "I think you asked…".
 			data["classifier"] = cmd.Classifier
@@ -87,6 +88,11 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 			return nil, err
 		}
 		reply := map[string]any{"intent": cmd.Intent, "snapshot": snapshot}
+		if cmd.Intent == "query" && cmd.Bed != 0 {
+			if answer, err := state.BedSummary(cmd.Bed, now); err == nil {
+				reply["answer"] = answer
+			}
+		}
 		if cmd.Classifier != nil {
 			reply["classifier"] = cmd.Classifier
 		}
@@ -99,7 +105,7 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 			return nil, err
 		}
 		data, err := app.store.Command(ctx, actor, key, operation, fingerprint,
-			func(s *ward.State, audio AudioTransaction) (map[string]any, error) {
+			func(s *ward.State, audio Tx) (map[string]any, error) {
 				wall := app.clock()
 				if err := verifyVoiceAssignments(cmd, in.BedAssignments, state, s, captured); err != nil {
 					return nil, err
@@ -138,7 +144,7 @@ func verifyVoiceAssignments(cmd speech.Command, expected map[int]string, before,
 	return nil
 }
 
-func voiceMutation(ctx context.Context, audio AudioTransaction, s *ward.State, actor ward.Actor, cmd speech.Command, in voiceInput,
+func voiceMutation(ctx context.Context, audio Tx, s *ward.State, actor ward.Actor, cmd speech.Command, in voiceInput,
 	captured, now ward.Instant, wall time.Time) (map[string]any, error) {
 	src := &ward.SourceInput{Kind: in.Kind, Transcript: &in.Transcript,
 		Language: &in.Language, Provider: in.Provider, CapturedAt: &captured}

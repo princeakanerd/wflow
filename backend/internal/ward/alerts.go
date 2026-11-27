@@ -36,6 +36,8 @@ type Alert struct {
 	Version        int          `json:"version"`
 	Actions        []AlertEvent `json:"actions"`
 	Deliveries     []AlertEvent `json:"deliveries"`
+	// MutedUntil pauses audio repeats only; the visual alert stays [ALT-011].
+	MutedUntil *Instant `json:"mutedUntil,omitempty"`
 }
 
 type AlertInput struct {
@@ -45,6 +47,7 @@ type AlertInput struct {
 	Recipient       *string `json:"recipient"`
 	Channel         string  `json:"channel"`
 	Result          string  `json:"result"`
+	Minutes         int     `json:"minutes"`
 }
 
 func (s *State) RefreshAlerts(now Instant) []string {
@@ -143,7 +146,21 @@ func (s *State) RecordAlertEvent(actor Actor, alertID string, in AlertInput, now
 		event := AlertEvent{Type: in.Type, Note: in.Note, ActorID: actor.ID, RecordedAt: now}
 		states := map[string]string{"acknowledge": "acknowledged", "doctor_informed": "action_documented",
 			"reassessment_pending": "reassessment_pending", "resolve": "resolved"}
-		if in.Type == "delivery" {
+		if in.Type == "mute" || in.Type == "unmute" {
+			if !a.Current {
+				return nil, fault.Conflict("ALERT_INACTIVE", "This alert is no longer current.")
+			}
+			if in.Type == "mute" {
+				if in.Minutes < 1 || in.Minutes > 30 {
+					return nil, fault.Invalid("INVALID_NUMBER", "Mute for 1 to 30 minutes; the visual alert stays.")
+				}
+				until := At(now.Add(time.Duration(in.Minutes) * time.Minute))
+				a.MutedUntil = &until
+			} else {
+				a.MutedUntil = nil
+			}
+			a.Actions = append(a.Actions, event)
+		} else if in.Type == "delivery" {
 			if !a.Current || a.Status != "open" {
 				return nil, fault.Conflict("ALERT_INACTIVE", "This alert is no longer awaiting delivery.")
 			}
@@ -195,7 +212,7 @@ func (s *State) Notifications(now Instant) []Notification {
 	out := []Notification{}
 	for _, a := range s.Alerts {
 		assignment := s.liveAssignment(a.EncounterID)
-		if !a.Current || a.Status != "open" || assignment == nil {
+		if !a.Current || a.Status != "open" || assignment == nil || a.MutedUntil != nil && now.Before(a.MutedUntil.Time) {
 			continue
 		}
 		due := a.DetectedAt

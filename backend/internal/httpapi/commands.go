@@ -20,7 +20,7 @@ func (a *api) mutate(operation string) endpoint {
 			return err
 		}
 		status := http.StatusOK
-		if operation == "admit" || operation == "proposal" {
+		if operation == "admit" || operation == "proposal" || operation == "shift-start" || operation == "handover-ack" {
 			status = http.StatusCreated
 		}
 		jsonReply(w, status, result)
