@@ -27,15 +27,19 @@ type Voice struct {
 
 	SarvamKey string
 
-	WhisperURL string // whisper.cpp server base URL
+	WhisperURL   string // whisper.cpp server base URL
+	WhisperModel string // model label reported in diagnostics
+	// WhisperPrompt is "none" or "vocabulary" (numbers-free keyword list).
+	WhisperPrompt string
 
 	OpenAIURL   string // OpenAI-compatible base URL, e.g. https://api.groq.com/openai/v1
 	OpenAIKey   string
 	OpenAIModel string
 
-	PiperURL string // Piper HTTP server base URL
+	PiperURL    string            // Piper HTTP server base URL
+	PiperVoices map[string]string // locale -> Piper voice ID
 
-	EspeakPath string // espeak-ng binary; empty disables the adapter
+	EspeakPath string // espeak-ng binary; empty auto-detects on PATH, "off" disables it
 
 	Timeout time.Duration
 }
@@ -149,12 +153,14 @@ func providerList(text string, known map[string]bool, variable string) ([]string
 
 func voice(getenv func(string) string, or func(string, string) string, authenticated bool) (Voice, error) {
 	v := Voice{
-		WhisperURL:  strings.TrimRight(getenv("PEHLI_WHISPER_URL"), "/"),
-		OpenAIURL:   strings.TrimRight(getenv("PEHLI_OPENAI_STT_URL"), "/"),
-		OpenAIKey:   getenv("PEHLI_OPENAI_STT_KEY"),
-		OpenAIModel: or("PEHLI_OPENAI_STT_MODEL", "whisper-large-v3-turbo"),
-		PiperURL:    strings.TrimRight(getenv("PEHLI_PIPER_URL"), "/"),
-		EspeakPath:  getenv("PEHLI_ESPEAK_PATH"),
+		WhisperURL:    strings.TrimRight(getenv("PEHLI_WHISPER_URL"), "/"),
+		WhisperModel:  or("PEHLI_WHISPER_MODEL", "ggml-large-v3-turbo-q5_0"),
+		WhisperPrompt: or("PEHLI_WHISPER_PROMPT", "none"),
+		OpenAIURL:     strings.TrimRight(getenv("PEHLI_OPENAI_STT_URL"), "/"),
+		OpenAIKey:     getenv("PEHLI_OPENAI_STT_KEY"),
+		OpenAIModel:   or("PEHLI_OPENAI_STT_MODEL", "whisper-large-v3-turbo"),
+		PiperURL:      strings.TrimRight(getenv("PEHLI_PIPER_URL"), "/"),
+		EspeakPath:    getenv("PEHLI_ESPEAK_PATH"),
 	}
 	// A cloud key is only honoured behind authentication so an open loopback
 	// demo cannot spend a paid quota on behalf of anyone who reaches it.
@@ -166,6 +172,12 @@ func voice(getenv func(string) string, or func(string, string) string, authentic
 		return Voice{}, fmt.Errorf("PEHLI_VOICE_TIMEOUT_SECONDS %w", err)
 	}
 	v.Timeout = time.Duration(seconds) * time.Second
+	if v.WhisperPrompt != "none" && v.WhisperPrompt != "vocabulary" {
+		return Voice{}, errors.New("PEHLI_WHISPER_PROMPT must be none or vocabulary")
+	}
+	if v.PiperVoices, err = voiceMap(getenv("PEHLI_PIPER_VOICES")); err != nil {
+		return Voice{}, err
+	}
 	if v.STT, err = providerList(or("PEHLI_STT_PROVIDERS", "whisper,openai,sarvam"), knownSTT, "PEHLI_STT_PROVIDERS"); err != nil {
 		return Voice{}, err
 	}
@@ -180,4 +192,22 @@ func voice(getenv func(string) string, or func(string, string) string, authentic
 		}
 	}
 	return v, nil
+}
+
+// voiceMap parses "hi-IN=hi_IN-pratham-medium,en-IN=en_US-lessac-medium".
+func voiceMap(text string) (map[string]string, error) {
+	out := map[string]string{}
+	for _, pair := range strings.Split(text, ",") {
+		pair = strings.TrimSpace(pair)
+		if pair == "" {
+			continue
+		}
+		locale, voice, ok := strings.Cut(pair, "=")
+		locale, voice = strings.TrimSpace(locale), strings.TrimSpace(voice)
+		if !ok || locale == "" || voice == "" || strings.ContainsAny(voice, "/\\ ") {
+			return nil, fmt.Errorf("PEHLI_PIPER_VOICES must look like hi-IN=hi_IN-pratham-medium")
+		}
+		out[locale] = voice
+	}
+	return out, nil
 }

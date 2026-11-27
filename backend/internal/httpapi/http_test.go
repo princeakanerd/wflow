@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
@@ -335,12 +336,33 @@ func TestConcurrentRetryCreatesOneProposal(t *testing.T) {
 
 type voiceFixture struct{}
 
+// fixtureWAV is one second of 16 kHz mono 16-bit silence.
+var fixtureWAV = silentWAV(16000)
+
+func silentWAV(samples int) []byte {
+	data := samples * 2
+	b := make([]byte, 44+data)
+	copy(b, "RIFF")
+	binary.LittleEndian.PutUint32(b[4:], uint32(36+data))
+	copy(b[8:], "WAVEfmt ")
+	binary.LittleEndian.PutUint32(b[16:], 16)
+	binary.LittleEndian.PutUint16(b[20:], 1)
+	binary.LittleEndian.PutUint16(b[22:], 1)
+	binary.LittleEndian.PutUint32(b[24:], 16000)
+	binary.LittleEndian.PutUint32(b[28:], 32000)
+	binary.LittleEndian.PutUint16(b[32:], 2)
+	binary.LittleEndian.PutUint16(b[34:], 16)
+	copy(b[36:], "data")
+	binary.LittleEndian.PutUint32(b[40:], uint32(data))
+	return b
+}
+
 func (voiceFixture) Status() speech.Status {
 	return speech.Status{Available: true, Provider: "fixture"}
 }
 
 func (voiceFixture) Transcribe(_ context.Context, audio []byte, mime, language string) (speech.Transcription, error) {
-	if mime != "audio/wav" || language != "hi-IN" || string(audio) != "synthetic-audio" {
+	if mime != "audio/wav" || language != "hi-IN" || !bytes.Equal(audio, fixtureWAV) {
 		return speech.Transcription{}, fmt.Errorf("unexpected transcription input")
 	}
 	return speech.Transcription{Transcript: "Bed 3 FHR 140", Language: language, Provider: "sarvam"}, nil
@@ -357,7 +379,7 @@ func TestAudioRetentionThroughHTTP(t *testing.T) {
 	var clockMu sync.Mutex
 	wall := time.Now()
 	a := newTestAPI(t, voiceFixture{}, func() time.Time { clockMu.Lock(); defer clockMu.Unlock(); return wall })
-	voice := a.send(t, "POST", "/voice/transcribe?retain=true", []byte("synthetic-audio"),
+	voice := a.send(t, "POST", "/voice/transcribe?retain=true", fixtureWAV,
 		map[string]string{"Content-Type": "audio/wav"})
 	voice.require(t, 200)
 	decoded := parsed[speech.Transcription](t, voice)
@@ -378,7 +400,7 @@ func TestAudioRetentionThroughHTTP(t *testing.T) {
 	record := a.confirm(t, draft)
 	stored := a.get(t, "/audio/"+decoded.AudioClipID)
 	stored.require(t, 200)
-	if string(stored.body) != "synthetic-audio" || !record.Observations[0].Source.AudioAvailable {
+	if !bytes.Equal(stored.body, fixtureWAV) || !record.Observations[0].Source.AudioAvailable {
 		t.Fatal("wrong retained audio")
 	}
 	clockMu.Lock()

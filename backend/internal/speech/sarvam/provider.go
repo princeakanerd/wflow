@@ -136,3 +136,21 @@ func (p *Sarvam) Synthesize(ctx context.Context, text, language string) ([]byte,
 	}
 	return wav, nil
 }
+
+// STT exposes Sarvam's recogniser as a chain engine.
+func (p *Sarvam) STT() speech.Transcriber { return sttEngine{p} }
+
+// TTS exposes Sarvam's synthesiser as a chain engine.
+func (p *Sarvam) TTS() speech.Synthesizer { return ttsEngine{p} }
+
+type sttEngine struct{ *Sarvam }
+
+func (sttEngine) Name() string      { return "sarvam" }
+func (sttEngine) Model() string     { return sttModel }
+func (sttEngine) Locales() []string { return []string{"hi-IN", "en-IN"} }
+
+type ttsEngine struct{ *Sarvam }
+
+func (ttsEngine) Name() string      { return "sarvam" }
+func (ttsEngine) Model() string     { return ttsModel }
+func (ttsEngine) Locales() []string { return []string{"hi-IN", "en-IN"} }

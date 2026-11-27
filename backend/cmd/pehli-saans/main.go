@@ -18,13 +18,12 @@ import (
 	"pehli-saans/backend/internal/config"
 	"pehli-saans/backend/internal/httpapi"
 	"pehli-saans/backend/internal/service"
-	"pehli-saans/backend/internal/speech/sarvam"
 	"pehli-saans/backend/internal/storage/sqlite"
 	"pehli-saans/backend/internal/telemetry"
 )
 
 // version is overridden at build time with -ldflags "-X main.version=...".
-var version = "0.7.0"
+var version = "0.8.0"
 
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "--version" {
@@ -54,7 +53,7 @@ func run() error {
 	}
 	defer store.Close()
 	metrics := telemetry.New()
-	app := service.New(store, sarvam.New(cfg.Voice.SarvamKey), nil).WithMetrics(metrics)
+	app := service.New(store, buildVoice(cfg.Voice, metrics, defaultLookPath), nil).WithMetrics(metrics)
 	access := make([]httpapi.Credential, len(cfg.Credentials))
 	for i, c := range cfg.Credentials {
 		access[i] = httpapi.Credential{Token: c.Token, Actor: c.Actor}

@@ -29,6 +29,9 @@ func (app *Service) Transcribe(ctx context.Context, actor ward.Actor, payload []
 		return speech.Transcription{}, err
 	}
 	defer release()
+	if err := checkAudio(payload, kind); err != nil {
+		return speech.Transcription{}, err
+	}
 	result, err := app.voice.Transcribe(ctx, payload, kind, locale)
 	if err != nil {
 		return speech.Transcription{}, err
@@ -151,6 +154,28 @@ func retainClips(ctx context.Context, audio AudioTransaction, result ward.Record
 			retained[src.AudioClipID] = ok
 		}
 		src.AudioAvailable = ok
+	}
+	return nil
+}
+
+// MaxUtteranceSeconds bounds one spoken command [AUD-007].
+const MaxUtteranceSeconds = 30
+
+// checkAudio validates WAV uploads before any engine is called. Compressed
+// formats are bounded by the upload size limit instead.
+func checkAudio(payload []byte, mime string) error {
+	if mime != "audio/wav" && mime != "audio/x-wav" && mime != "audio/wave" {
+		return nil
+	}
+	info, err := speech.InspectWAV(payload)
+	if err != nil {
+		return fault.Invalid("INVALID_AUDIO", "The WAV upload is malformed.")
+	}
+	if info.Seconds > MaxUtteranceSeconds {
+		return fault.New(413, "AUDIO_TOO_LONG", "Please repeat in a shorter phrase (30 seconds at most).")
+	}
+	if info.Seconds < 0.2 {
+		return fault.Invalid("NO_SPEECH", "The recording is too short. Please repeat.")
 	}
 	return nil
 }

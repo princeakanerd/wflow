@@ -1,8 +1,10 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"mime"
 	"net/http"
+	"strconv"
 
 	"pehli-saans/backend/internal/fault"
 	"pehli-saans/backend/internal/input"
@@ -77,4 +79,49 @@ func (a *api) audio(w http.ResponseWriter, r *http.Request, _ ward.Actor) error 
 	w.Header().Set("Content-Type", kind)
 	_, err = w.Write(data)
 	return err
+}
+
+func (a *api) voiceProviders(w http.ResponseWriter, r *http.Request, _ ward.Actor) error {
+	jsonReply(w, http.StatusOK, a.app.VoiceProviders(r.Context()))
+	return nil
+}
+
+// voiceCommand accepts raw audio and query options:
+// language, sessionId, retain, capturedAt (UTC ISO) and bedAssignments (JSON
+// object of bed number to assignment ID captured when recording began).
+func (a *api) voiceCommand(w http.ResponseWriter, r *http.Request, actor ward.Actor) error {
+	q := r.URL.Query()
+	in := service.VoiceCommandInput{Language: q.Get("language"), SessionID: q.Get("sessionId"), Retain: q.Get("retain") == "true"}
+	if in.Language == "" {
+		in.Language = "hi-IN"
+	}
+	if !speech.SupportedLocale(in.Language) {
+		return fault.Invalid("INVALID_OPTION", "Language is unsupported.")
+	}
+	if text := q.Get("capturedAt"); text != "" {
+		var at ward.Instant
+		if err := json.Unmarshal([]byte(strconv.Quote(text)), &at); err != nil {
+			return fault.Invalid("INVALID_TIME", "capturedAt must be an ISO UTC time.")
+		}
+		in.CapturedAt = &at
+	}
+	if text := q.Get("bedAssignments"); text != "" {
+		if err := json.Unmarshal([]byte(text), &in.BedAssignments); err != nil {
+			return fault.Invalid("INVALID_FIELDS", "bedAssignments must map bed numbers to assignment IDs.")
+		}
+	}
+	kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if _, ok := speech.AudioExtension(kind); !ok {
+		return fault.New(415, "UNSUPPORTED_AUDIO", "Upload a supported audio format.")
+	}
+	payload, err := requestBody(w, r, 2_000_000)
+	if err != nil {
+		return err
+	}
+	data, err := a.app.VoiceCommand(r.Context(), actor, r.Header.Get("Idempotency-Key"), payload, kind, in)
+	if err != nil {
+		return err
+	}
+	jsonReply(w, http.StatusOK, data)
+	return nil
 }

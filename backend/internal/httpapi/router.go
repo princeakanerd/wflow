@@ -100,6 +100,8 @@ func NewHandler(app *service.Service, config Config) http.Handler {
 	add("POST", "/voice/transcribe", a.transcribe)
 	add("POST", "/voice/speak", a.speak)
 	add("POST", "/voice/interpret", a.interpretVoice)
+	add("POST", "/voice/command", a.voiceCommand)
+	add("GET", "/voice/providers", a.voiceProviders)
 	add("POST", "/sync", a.sync)
 	for path, operation := range map[string]string{
 		"/encounters": "admit", "/encounters/{id}/move": "move", "/encounters/{id}/defer": "defer",

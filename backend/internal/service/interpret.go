@@ -30,6 +30,15 @@ func (app *Service) Interpret(ctx context.Context, actor ward.Actor, key string,
 	if err != nil {
 		return nil, err
 	}
+	return app.interpret(ctx, actor, key, "voice", body, in, nil)
+}
+
+// interpret validates a transcript and turns it into a read-only answer or a
+// proposal. fingerprint is the request representation used for idempotency;
+// extra is merged into a stored mutation response (for example the
+// transcription that produced it) so a replay returns the same content.
+func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operation string, fingerprint []byte,
+	in voiceInput, extra map[string]any) (any, error) {
 	if in.Language == "" {
 		in.Language = "hi-IN"
 	}
@@ -77,13 +86,19 @@ func (app *Service) Interpret(ctx context.Context, actor ward.Actor, key string,
 		if err := actor.RequireWriter(); err != nil {
 			return nil, err
 		}
-		data, err := app.store.Command(ctx, actor, key, "voice", body,
+		data, err := app.store.Command(ctx, actor, key, operation, fingerprint,
 			func(s *ward.State, audio AudioTransaction) (map[string]any, error) {
 				wall := app.clock()
 				if err := verifyVoiceAssignments(cmd, in.BedAssignments, state, s, captured); err != nil {
 					return nil, err
 				}
-				return voiceMutation(ctx, audio, s, actor, cmd, in, captured, s.Now(wall), wall)
+				data, err := voiceMutation(ctx, audio, s, actor, cmd, in, captured, s.Now(wall), wall)
+				for k, v := range extra {
+					if data != nil {
+						data[k] = v
+					}
+				}
+				return data, err
 			})
 		app.countCommand("voice:"+cmd.Intent, err)
 		return data, err

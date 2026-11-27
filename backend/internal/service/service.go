@@ -28,6 +28,7 @@ type Store interface {
 	ClipAvailable(ctx context.Context, id string, now time.Time) (bool, error)
 	Mutate(ctx context.Context, apply func(*ward.State) (bool, error)) error
 	Health(ctx context.Context) (int, error)
+	Replay(ctx context.Context, actor ward.Actor, key, operation string, body []byte) (json.RawMessage, bool, error)
 }
 
 type Service struct {

@@ -32,12 +32,44 @@ Every response carries `X-Request-ID` (a valid incoming value is reused) and err
 | `PEHLI_DB` | SQLite file path. |
 | `PEHLI_API_TOKEN`, `PEHLI_REVIEWER_TOKEN`, `PEHLI_OBSERVER_TOKEN` | Optional distinct bearer tokens of at least 24 characters for synthetic roles. Configure a token for frontend-origin requests or non-loopback binding. |
 | `PEHLI_ORIGIN` | Exact allowed browser origin. Keep unset for CLI-based local testing. |
-| `SARVAM_API_KEY` | Enables the optional server-side voice adapter when bearer authorization is configured. |
+| `SARVAM_API_KEY` | Enables the optional paid Sarvam engines when bearer authorization is configured. |
+| `PEHLI_STT_PROVIDERS` | Recogniser preference order, default `whisper,openai,sarvam`. Only configured engines join. |
+| `PEHLI_TTS_PROVIDERS` | Voice preference order, default `piper,espeak,sarvam`. |
+| `PEHLI_WHISPER_URL`, `PEHLI_WHISPER_MODEL` | whisper.cpp server URL and the model label shown in diagnostics. |
+| `PEHLI_WHISPER_PROMPT` | `none` (default) or `vocabulary` — a numbers-free list of clinical terms sent as Whisper's prompt. |
+| `PEHLI_OPENAI_STT_URL`, `PEHLI_OPENAI_STT_KEY`, `PEHLI_OPENAI_STT_MODEL` | Any OpenAI-compatible transcription API, e.g. Groq's free tier `https://api.groq.com/openai/v1` with `whisper-large-v3-turbo`. |
+| `PEHLI_PIPER_URL`, `PEHLI_PIPER_VOICES` | Piper server URL and `locale=voice` pairs, default `hi-IN=hi_IN-pratham-medium,en-IN=en_US-lessac-medium`. |
+| `PEHLI_ESPEAK_PATH` | eSpeak NG binary. Empty auto-detects `espeak-ng` on `PATH`; `off` disables it. |
+| `PEHLI_VOICE_TIMEOUT_SECONDS` | Per-call engine timeout, default 20. |
 | `PEHLI_LOG_LEVEL` | `debug`, `info` (default), `warn` or `error`. |
 | `PEHLI_RATE_LIMIT` | POST requests per actor per minute, default 240; `0` disables limiting. |
 | `PEHLI_SWEEP_SECONDS` | Interval of the background job that expires lapsed proposals, default 5. |
 
 The demo uses a single ward and SQLite transactions. It stores the ward as a structured snapshot with separate SQLite tables for idempotency receipts and bounded audio clips. The recorder, reviewer, and observer credentials are demonstration identities. Use synthetic data.
+
+## Free voice models
+
+All engines below are free and run on the local machine; no audio leaves it. Each is optional: the server lists what is configured and reachable at `GET /api/v1/voice/providers`, fails over in preference order, and opens a circuit breaker for 30 s after three consecutive engine failures. Typed and manual input always work without any engine.
+
+```sh
+brew install whisper-cpp espeak-ng ffmpeg
+mkdir -p models/piper
+curl -L -o models/ggml-large-v3-turbo-q5_0.bin \
+  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin   # 574 MB
+whisper-server -m models/ggml-large-v3-turbo-q5_0.bin --port 8178 --convert -l hi &
+
+uv tool install "piper-tts[http]"
+for v in hi/hi_IN/pratham/medium/hi_IN-pratham-medium en/en_US/lessac/medium/en_US-lessac-medium; do
+  n=$(basename $v); for ext in onnx onnx.json; do
+    curl -L -o models/piper/$n.$ext https://huggingface.co/rhasspy/piper-voices/resolve/main/$v.$ext; done; done
+~/.local/share/uv/tools/piper-tts/bin/python -m piper.http_server -m hi_IN-pratham-medium --data-dir models/piper --port 5055 &
+
+PEHLI_WHISPER_URL=http://127.0.0.1:8178 PEHLI_PIPER_URL=http://127.0.0.1:5055 make run
+```
+
+`POST /api/v1/voice/command?sessionId=s1&language=hi-IN` accepts raw audio (WAV up to 30 s, or webm/mp3/ogg/flac/m4a when whisper-server runs with `--convert`) and returns the transcription with its provider, confidence scope, attempts and latency, plus the same proposal or read-only answer as `/voice/interpret`. A retry with the same `Idempotency-Key` and audio replays the stored result without transcribing again.
+
+Measured on this machine (Apple M4, synthetic Piper voice), recognition takes about 1.3 s per utterance. Two safety findings shaped the adapters: a prompt containing an example measurement made Whisper copy the prompt and drop the spoken bed number, so prompts never contain numbers; and Piper silently substitutes its default voice for a missing one, so the adapter verifies every configured voice before speaking.
 
 ## Backend layout
 
@@ -51,7 +83,10 @@ The demo uses a single ward and SQLite transactions. It stores the ward as a str
 | `internal/ward` | Bed assignments, encounters, readings, proposals, read-back, review rules, alerts, and reminders |
 | `internal/storage/sqlite` | Schema, ward snapshots, idempotency receipts, and audio retention |
 | `internal/speech` | Hindi and English command grammar and the speech provider contract |
-| `internal/speech/sarvam` | Sarvam transcription and synthesis requests |
+| `internal/speech/chain` | Ordered failover across engines with per-engine circuit breakers and metrics |
+| `internal/speech/whisper` | whisper.cpp server and OpenAI-compatible (Groq free tier, speaches, LocalAI) recognisers |
+| `internal/speech/piper`, `internal/speech/espeak` | Free offline neural (Piper) and formant (eSpeak NG) speech output |
+| `internal/speech/sarvam` | Optional paid Sarvam transcription and synthesis |
 | `internal/input`, `internal/fault` | Shared input validation and errors returned to clients |
 
 The API calls the service, which coordinates ward rules and uses interfaces for SQLite and speech operations. SQLite commits the ward state, idempotency receipt, and any audio changes together. Unit tests live beside the domain, speech, and storage code. The HTTP integration suite exercises these packages through the public routes.
@@ -115,6 +150,7 @@ When transcription opt-in returns an `audioClipId`, pass it together with the un
 | 0.5.0 | HTTP integration, reports, handover, roles, and batch sync |
 | 0.6.0 | Offline observation receipts, source clip retention, concurrent retry coverage, and a database migration smoke test |
 | 0.6.1 | Package separation, API compatibility checks, and regression coverage for atomic audio and ward changes |
+| 0.8.0 | Free voice engines (whisper.cpp, OpenAI-compatible, Piper, eSpeak NG), failover chain with circuit breakers, `/voice/command`, `/voice/providers`, WAV validation |
 | 0.7.0 | Typed configuration, structured logs, request IDs, panic recovery, `/ready`, `/metrics`, per-actor rate limiting, background proposal expiry, Makefile |
 
 The scope is the backend for the synthetic demonstration. The voice adapter uses bounded REST clips and the live provider requires credentials. Provider request/response handling is tested with fixtures. The deployed acoustic performance, continuous browser capture, playback, printing, and browser-side persistence are separate from the backend tests. The interpretation grammar covers the documented Hindi and English command families. Marathi, Bengali, Tamil, and the full Labour Care Guide sections remain future work.

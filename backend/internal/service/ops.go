@@ -16,7 +16,7 @@ type Readiness struct {
 }
 
 func (app *Service) Ready(ctx context.Context) Readiness {
-	r := Readiness{Database: "ok", Voice: app.VoiceStatus()}
+	r := Readiness{Database: "ok", Voice: app.VoiceProviders(ctx)}
 	version, err := app.store.Health(ctx)
 	if err != nil {
 		r.Database = "unavailable"

@@ -76,3 +76,29 @@ func requestHash(operation string, body []byte) (string, error) {
 	hash := sha256.Sum256(bytes.TrimSuffix(out.Bytes(), []byte("\n")))
 	return hex.EncodeToString(hash[:]), nil
 }
+
+// Replay returns a stored response for (actor, key) when the request
+// fingerprint matches. It lets expensive work such as transcription be skipped
+// on a retry. A different payload under the same key is a conflict.
+func (s *Store) Replay(ctx context.Context, actor ward.Actor, key, operation string, body []byte) (json.RawMessage, bool, error) {
+	if !input.ID(key) {
+		return nil, false, fault.Invalid("INVALID_ID", "Idempotency-Key must be a stable identifier.")
+	}
+	fingerprint, err := requestHash(operation, body)
+	if err != nil {
+		return nil, false, err
+	}
+	var previous, response string
+	err = s.db.QueryRowContext(ctx, "SELECT fingerprint,response FROM receipts WHERE actor=? AND key=?", actor.ID, key).
+		Scan(&previous, &response)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	if previous != fingerprint {
+		return nil, false, fault.Conflict("IDEMPOTENCY_CONFLICT", "This key was already used for a different request.")
+	}
+	return json.RawMessage(response), true, nil
+}
