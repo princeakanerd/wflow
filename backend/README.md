@@ -1,6 +1,6 @@
 # Pehli Saans backend
 
-Go 1.24+ and SQLite serve a fictional six-bed labour ward with four seeded encounters. The API is at `/api/v1`. The demonstration starts at 10:40 IST and advances through a dedicated endpoint. Observation dates follow this clock. Confirmation deadlines and audio retention use wall time.
+Go 1.25+ and SQLite serve a fictional six-bed labour ward with four seeded encounters. The API is at `/api/v1`. The demonstration starts at 10:40 IST and advances through a dedicated endpoint. Observation dates follow this clock. Confirmation deadlines and audio retention use wall time.
 
 ## Run and test
 
@@ -13,7 +13,7 @@ make build          # bin/pehli-saans with the git version embedded
 make run
 ```
 
-Requires Go 1.24 or newer (`brew install go`). The functional requirements and version plan are in [docs/FUNCTIONAL_REQUIREMENTS.md](docs/FUNCTIONAL_REQUIREMENTS.md).
+Requires Go 1.25 or newer (`brew install go`). The functional requirements and version plan are in [docs/FUNCTIONAL_REQUIREMENTS.md](docs/FUNCTIONAL_REQUIREMENTS.md).
 
 The default URL is `http://127.0.0.1:8787`. When launched from `backend`, the database defaults to `backend/data/ward.sqlite`. The Go server opens databases written by the previous prototype, including earlier idempotency receipts. Stop the old server before opening the same database with Go. Set `PEHLI_DB` to a fresh path to start a new synthetic ward while retaining the previous database.
 
@@ -52,6 +52,17 @@ The demo uses a single ward and SQLite transactions. It stores the ward as a str
 Marathi, Bengali and Tamil have front-ends (`internal/speech/lang`) that map their numbers (from Unicode CLDR) and a closed keyword vocabulary onto the same grammar and safety rules. They stay disabled until `make eval-languages` passes; today it does not, because the recogniser mishears these languages (see [docs/SPEECH_EVAL_LANGUAGES.md](docs/SPEECH_EVAL_LANGUAGES.md)). The MMS-TTS server in `tools/mms-tts` only makes test audio for that gate.
 
 Real-speech evaluation uses a frozen, consented recording set: see [docs/RECORDING_PROTOCOL.md](docs/RECORDING_PROTOCOL.md) and `go run ./cmd/human-eval prompts|freeze|run`.
+
+## Containers
+
+`compose.yaml` starts the whole stack: a one-shot service downloads the speech models into a volume (each checked against a pinned SHA-256), then whisper.cpp (built from a pinned release), the Piper server and the API (a static binary on a distroless, non-root image) start in order with health checks.
+
+```sh
+cp deploy/env.example .env      # set PEHLI_API_TOKEN (openssl rand -hex 24)
+docker compose up --build       # API on http://127.0.0.1:8787
+```
+
+CI (`.github/workflows/backend.yml`) runs gofmt and vet, race tests, the OpenAPI drift test and validator, `make train` reproducibility, govulncheck, and builds all three images, starting the API image until its health check passes.
 
 ## Free voice models
 
@@ -184,6 +195,7 @@ When transcription opt-in returns an `audioClipId`, pass it together with the un
 | 0.5.0 | HTTP integration, reports, handover, roles, and batch sync |
 | 0.6.0 | Offline observation receipts, source clip retention, concurrent retry coverage, and a database migration smoke test |
 | 0.6.1 | Package separation, API compatibility checks, and regression coverage for atomic audio and ward changes |
+| 1.5.0 | Container images (distroless API, whisper.cpp from a pinned release, Piper), compose stack with hash-checked model download, CI workflow, `--healthcheck`, vulnerable x/text upgraded |
 | 1.4.0 | Frozen held-out human-recording set: manifest with consent and pseudonyms, hash lock with re-freeze history, `human-eval`, recording protocol, trainer refuses held-out transcripts |
 | 1.3.0 | Marathi, Bengali and Tamil front-ends from CLDR numbers and closed vocabularies, release gate with two synthetic voices (all three fail it and stay disabled) |
 | 1.2.0 | Continuous recognition over WebSocket with server-side voice-activity detection, partial and final transcripts, per-utterance idempotent interpretation, stream limits and metrics; `cmd/stream-client` |

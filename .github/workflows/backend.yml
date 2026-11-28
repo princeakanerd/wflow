@@ -1,0 +1,81 @@
+name: backend
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: gofmt and vet
+        run: make lint
+      - name: Tests with the race detector
+        run: make race
+      - name: OpenAPI is current
+        run: make openapi && git diff --exit-code -- docs/openapi.json
+      - name: OpenAPI is valid
+        run: pipx run openapi-spec-validator docs/openapi.json
+      - name: Classifier training is reproducible
+        run: make train && git diff --exit-code -- internal/nlu/model
+      - name: Known vulnerabilities
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: api, context: backend, file: backend/Dockerfile }
+          - { name: piper, context: backend/deploy/piper, file: backend/deploy/piper/Dockerfile }
+          - { name: whisper, context: backend/deploy/whisper, file: backend/deploy/whisper/Dockerfile }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build ${{ matrix.name }}
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: false
+          load: ${{ matrix.name == 'api' }}
+          tags: pehli-saans-${{ matrix.name }}:ci
+          build-args: VERSION=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+      - name: API image starts and reports healthy
+        if: matrix.name == 'api'
+        working-directory: .
+        run: |
+          docker run -d --name api -e PEHLI_API_TOKEN=ci-token-0123456789abcdefghij pehli-saans-api:ci
+          for i in $(seq 1 30); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' api)
+            [ "$status" = healthy ] && exit 0
+            sleep 2
+          done
+          docker logs api
+          exit 1

@@ -242,10 +242,14 @@ v1.2 verification: unit tests drive the VAD with synthetic quiet-room, 15 dB-noi
 
 | ID | Requirement | Status |
 |---|---|---|
-| BFR-OPS-01 | A multi-stage API image: a static binary (pure-Go SQLite, no cgo) on a distroless base, running as non-root with a health check. | Planned |
-| BFR-OPS-02 | Images for whisper.cpp (built from source) and the Piper HTTP server; models are fetched into a named volume by a one-shot init service and checked against SHA-256. | Planned |
-| BFR-OPS-03 | `compose.yaml` starts the model fetcher, whisper, Piper and the API in dependency order with health checks; the API reads its engine URLs from the environment. | Planned |
-| BFR-OPS-04 | A CI workflow runs gofmt and vet, race tests, the OpenAPI drift test and validator, `make train` reproducibility (`git diff --exit-code`), and image builds. | Planned |
+| BFR-OPS-01 | A multi-stage API image: a static binary (pure-Go SQLite, no cgo) on a distroless base, running as non-root with a health check. | Done v1.5 |
+| BFR-OPS-02 | Images for whisper.cpp (built from source) and the Piper HTTP server; models are fetched into a named volume by a one-shot init service and checked against SHA-256. | Done v1.5 |
+| BFR-OPS-03 | `compose.yaml` starts the model fetcher, whisper, Piper and the API in dependency order with health checks; the API reads its engine URLs from the environment. | Done v1.5 |
+| BFR-OPS-04 | A CI workflow runs gofmt and vet, race tests, the OpenAPI drift test and validator, `make train` reproducibility (`git diff --exit-code`), govulncheck, and image builds, and starts the API image until its health check passes. | Done v1.5 |
+| BFR-OPS-05 | The binary has a `--healthcheck` mode, because distroless images have no shell or curl. | Done v1.5 |
+| BFR-OPS-06 | Dependencies carry no known reachable vulnerability. govulncheck found GO-2026-5970 (an infinite loop in golang.org/x/text normalisation, reachable from transcripts through the classifier's feature extraction); x/text moved to v0.41.0 and x/sys to v0.44.0, the Go directive to 1.25, and the retrained model stayed byte-identical. | Done v1.5 |
+
+v1.5 verification: `docker compose config` parses (the token guard refuses an empty `PEHLI_API_TOKEN`), actionlint passes on the workflow, `fetch.sh` passes `sh -n` and its pinned hashes match the models in use, and the Piper `http` extra exists in the pinned release. The images were not built locally because the Docker daemon was not running; CI builds all three.
 
 ### 12.7 Soak test — BFR-NXT-07 (v1.6)
 

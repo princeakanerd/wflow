@@ -23,17 +23,43 @@ import (
 )
 
 // version is overridden at build time with -ldflags "-X main.version=...".
-var version = "1.4.0"
+var version = "1.5.0"
 
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "--version" {
 		fmt.Println(version)
 		return
 	}
+	if len(os.Args) == 2 && os.Args[1] == "--healthcheck" {
+		// Container images have no shell or curl; the binary probes itself.
+		if err := healthcheck(os.Getenv); err != nil {
+			fmt.Fprintln(os.Stderr, "unhealthy:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "pehli-saans:", err)
 		os.Exit(1)
 	}
+}
+
+// healthcheck asks the local server's /health endpoint.
+func healthcheck(getenv func(string) string) error {
+	port := getenv("PEHLI_PORT")
+	if port == "" {
+		port = "8787"
+	}
+	client := http.Client{Timeout: 3 * time.Second}
+	res, err := client.Get("http://127.0.0.1:" + port + "/health")
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("status %d", res.StatusCode)
+	}
+	return nil
 }
 
 func run() error {

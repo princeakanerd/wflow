@@ -1,0 +1,51 @@
+# One-command local stack: model download, whisper.cpp, Piper and the API.
+#   cp deploy/env.example .env   # then set the tokens
+#   docker compose up --build
+name: pehli-saans
+
+services:
+  models:
+    image: alpine:3.20
+    command: ["sh", "-c", "apk add --no-cache curl >/dev/null && /fetch.sh"]
+    volumes:
+      - models:/models
+      - ./deploy/models/fetch.sh:/fetch.sh:ro
+    restart: "no"
+
+  whisper:
+    build: deploy/whisper
+    depends_on:
+      models: { condition: service_completed_successfully }
+    volumes: ["models:/models:ro"]
+    restart: unless-stopped
+
+  piper:
+    build: deploy/piper
+    depends_on:
+      models: { condition: service_completed_successfully }
+    volumes: ["models:/models:ro"]
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      args: { VERSION: "${VERSION:-dev}" }
+    depends_on:
+      whisper: { condition: service_healthy }
+      piper: { condition: service_healthy }
+    environment:
+      PEHLI_API_TOKEN: ${PEHLI_API_TOKEN:?set PEHLI_API_TOKEN in .env}
+      PEHLI_REVIEWER_TOKEN: ${PEHLI_REVIEWER_TOKEN:-}
+      PEHLI_OBSERVER_TOKEN: ${PEHLI_OBSERVER_TOKEN:-}
+      PEHLI_ORIGIN: ${PEHLI_ORIGIN:-}
+      PEHLI_WHISPER_URL: http://whisper:8178
+      PEHLI_PIPER_URL: http://piper:5055
+      PEHLI_ESPEAK_PATH: "off"
+      PEHLI_LOG_LEVEL: ${PEHLI_LOG_LEVEL:-info}
+    ports: ["127.0.0.1:8787:8787"]
+    volumes: ["ward:/data"]
+    restart: unless-stopped
+
+volumes:
+  models:
+  ward:

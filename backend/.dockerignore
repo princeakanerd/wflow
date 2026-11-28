@@ -1,0 +1,8 @@
+models/
+data/
+bin/
+evaldata/recordings/**/*.wav
+*.sqlite*
+.env
+deploy/
+tools/
