@@ -42,7 +42,7 @@ func (app *Service) Transcribe(ctx context.Context, actor ward.Actor, payload []
 			return speech.Transcription{}, err
 		}
 		wall := app.clock()
-		intent := speech.Interpret(result.Transcript, s.Now(wall)).Intent
+		intent := speech.InterpretLocale(result.Transcript, locale, s.Now(wall), speech.Options{}).Intent
 		if slices.Contains([]string{"record", "stage", "correct"}, intent) {
 			result.AudioClipID, err = app.store.StageClip(ctx, actor.ID, result.Transcript, kind, payload, wall)
 			if err != nil {
@@ -65,6 +65,7 @@ func (app *Service) Speak(ctx context.Context, actor ward.Actor, in SpeakInput) 
 	if !speech.SupportedLocale(in.Language) {
 		return nil, fault.Invalid("INVALID_OPTION", "Language is unsupported.")
 	}
+	in.Language = speech.ReadbackLocale(in.Language)
 	var message string
 	if in.AlertID != "" {
 		if in.ProposalID != "" || in.SessionID != "" || in.Version != 0 || in.Bed != 0 {

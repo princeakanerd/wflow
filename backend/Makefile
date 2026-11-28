@@ -1,7 +1,7 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION:v%=%)
 
-.PHONY: all build test race vet fmt lint cover run clean train eval-speech openapi
+.PHONY: all build test race vet fmt lint cover run clean train eval-speech eval-languages openapi
 
 all: lint test build
 
@@ -40,6 +40,12 @@ train:
 # README "Free voice models". It rewrites docs/SPEECH_EVAL.md and .json.
 eval-speech:
 	go run ./cmd/speech-eval
+
+# eval-languages is the release gate for Marathi, Bengali and Tamil. It needs
+# whisper.cpp (:8178), eSpeak NG and the evaluation-only MMS-TTS server
+# (tools/mms-tts, :5056). It rewrites docs/SPEECH_EVAL_LANGUAGES.md and .json.
+eval-languages:
+	go run ./cmd/lang-eval
 
 # openapi regenerates docs/openapi.json from the route table; the httpapi
 # tests fail when the committed file is stale.

@@ -6,12 +6,13 @@ import (
 	"strconv"
 
 	"pehli-saans/backend/internal/fault"
+	"pehli-saans/backend/internal/speech"
 	"pehli-saans/backend/internal/ward"
 )
 
 func (a *api) capabilities(w http.ResponseWriter, _ *http.Request, actor ward.Actor) error {
 	jsonReply(w, 200, map[string]any{"api": "v1", "version": a.config.Version, "actor": actor, "synthetic": true,
-		"interpretation": []string{"en-IN", "hi-IN"}, "voice": a.app.VoiceStatus(), "clock": "simulated",
+		"interpretation": speech.InterpretationLocales(), "voice": a.app.VoiceStatus(), "clock": "simulated",
 		"localPersistence": "sqlite", "maxBeds": ward.BedCount,
 		"sourceAudio": map[string]any{"optIn": true, "retainedHours": 24}})
 	return nil

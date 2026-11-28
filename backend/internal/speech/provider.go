@@ -74,9 +74,6 @@ var audioFormats = map[string]string{
 	"audio/mp4": "m4a", "audio/ogg": "ogg", "audio/flac": "flac",
 }
 
-// SupportedLocale reports whether the command grammar can interpret the locale.
-func SupportedLocale(lang string) bool { return lang == "hi-IN" || lang == "en-IN" }
-
 func AudioExtension(mime string) (string, bool) {
 	ext, ok := audioFormats[mime]
 	return ext, ok

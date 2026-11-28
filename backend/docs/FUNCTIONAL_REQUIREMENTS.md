@@ -222,11 +222,12 @@ v1.2 verification: unit tests drive the VAD with synthetic quiet-room, 15 dB-noi
 
 | ID | Requirement | Status |
 |---|---|---|
-| BFR-LNG-01 | Locales `mr-IN`, `bn-IN` and `ta-IN` are accepted by every endpoint that takes a language. | Planned |
-| BFR-LNG-02 | Number words 0–999 in each language are generated from Unicode CLDR spell-out data, not typed by hand, and the language's native digits are read as digits. | Planned |
-| BFR-LNG-03 | Each language has bed, field, unit, confirm, cancel, due, handover and doctor-informed vocabulary mapped onto the existing grammar, so every safety rule (no fuzzy numbers, bed required, ambiguity hints, speculative guard) applies unchanged. | Planned |
-| BFR-LNG-04 | The utterance classifier was trained on Hindi and English only, so it is not consulted for these locales. | Planned |
-| BFR-LNG-05 | A language is enabled only after the speech harness, using eSpeak NG voices for that language and whisper.cpp, shows zero critical outcomes on its scripted cases. A language that fails stays disabled and its report says why. | Planned |
+| BFR-LNG-01 | Locales `mr-IN`, `bn-IN` and `ta-IN` are accepted by every endpoint that takes a language once enabled; read-backs and answers are spoken in Hindi (Marathi, Bengali) or English (Tamil), the languages with templates. | Done v1.3 (gated off, see BFR-LNG-05) |
+| BFR-LNG-02 | Number words 0–999 come from Unicode CLDR spell-out rules (vendored, evaluated by a small RBNF evaluator checked against the hand-written Hindi lexicon), plus written variants (joined, split hundreds, Bengali শ/শো, Tamil -த்தி); native digits read as digits. All 1,000 numbers round-trip in each language. | Done v1.3 |
+| BFR-LNG-03 | Each language has a closed vocabulary mapped onto the grammar's canonical tokens: bed, fields, units, confirm, cancel, due, status, handover, doctor informed, undo, speculative words, fillers and case endings. Every other native word becomes an inert placeholder, so the Hindi lexicon can never reinterpret it (Marathi "सौ" is an honorific). Keywords are spelling-corrected within one edit, never near a number word; keyword phrases may span commas, number phrases may not. "Okay"-only words (ঠিক আছে, சரி) do not confirm. Vocabulary needs review by native-speaking nurses. | Done v1.3 |
+| BFR-LNG-04 | The utterance classifier, trained on Hindi and English, is not consulted for these locales. | Done v1.3 |
+| BFR-LNG-05 | A language is enabled only when `make eval-languages` records zero critical outcomes across two synthetic voices (MMS-TTS neural, eSpeak NG formant) and four conditions and at least 50% exact; a test refuses an enabled language without a recorded pass. **Result: all three fail and stay disabled** — 0 critical in 672 runs, but 10–13% exact; 587 of 596 misses had a word the recogniser misspelt or hallucinated, so the bottleneck is recognition, not the front-end. | Done v1.3 (gate closed) |
+| BFR-LNG-06 | Put an Indic-tuned recogniser (for example AI4Bharat IndicConformer or a Whisper model fine-tuned on Marathi, Bengali or Tamil) behind the failover chain for these locales and re-run the same gate. | Next |
 
 ### 12.5 Human-recording evaluation — BFR-NXT-05 (v1.4)
 

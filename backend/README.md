@@ -47,6 +47,10 @@ Every response carries `X-Request-ID` (a valid incoming value is reused) and err
 
 The demo uses a single ward and SQLite transactions. It stores the ward as a structured snapshot with separate SQLite tables for idempotency receipts and bounded audio clips. The recorder, reviewer, and observer credentials are demonstration identities. Use synthetic data.
 
+## Other languages and human evaluation
+
+Marathi, Bengali and Tamil have front-ends (`internal/speech/lang`) that map their numbers (from Unicode CLDR) and a closed keyword vocabulary onto the same grammar and safety rules. They stay disabled until `make eval-languages` passes; today it does not, because the recogniser mishears these languages (see [docs/SPEECH_EVAL_LANGUAGES.md](docs/SPEECH_EVAL_LANGUAGES.md)). The MMS-TTS server in `tools/mms-tts` only makes test audio for that gate.
+
 ## Free voice models
 
 All engines below are free and run on the local machine; no audio leaves it. Each is optional: the server lists what is configured and reachable at `GET /api/v1/voice/providers`, fails over in preference order, and opens a circuit breaker for 30 s after three consecutive engine failures. Typed and manual input always work without any engine.
@@ -178,6 +182,7 @@ When transcription opt-in returns an `audioClipId`, pass it together with the un
 | 0.5.0 | HTTP integration, reports, handover, roles, and batch sync |
 | 0.6.0 | Offline observation receipts, source clip retention, concurrent retry coverage, and a database migration smoke test |
 | 0.6.1 | Package separation, API compatibility checks, and regression coverage for atomic audio and ward changes |
+| 1.3.0 | Marathi, Bengali and Tamil front-ends from CLDR numbers and closed vocabularies, release gate with two synthetic voices (all three fail it and stay disabled) |
 | 1.2.0 | Continuous recognition over WebSocket with server-side voice-activity detection, partial and final transcripts, per-utterance idempotent interpretation, stream limits and metrics; `cmd/stream-client` |
 | 1.1.0 | Device ID on every proposal and audit row (`X-Device-ID`), OpenAPI 3.1 contract generated from the route table with drift and routing tests |
 | 1.0.0 | Workflow endpoints: shifts, clock modes, reset/restore with automatic backups, backup export and import preview, encounter list, all-parameter due list, spoken bed/due/handover answers, handover acknowledgements, alert mute, audit filters, de-identified pilot metrics |

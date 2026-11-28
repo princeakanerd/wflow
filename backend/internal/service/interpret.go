@@ -55,7 +55,7 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 	if in.Confidence != nil && (*in.Confidence < 0 || *in.Confidence > 1) {
 		return nil, fault.Invalid("INVALID_NUMBER", "Confidence must be between 0 and 1.")
 	}
-	cmd := speech.InterpretWith(in.Transcript, captured, speech.Options{Speech: in.Kind == "speech", Confidence: in.Confidence})
+	cmd := speech.InterpretLocale(in.Transcript, in.Language, captured, speech.Options{Speech: in.Kind == "speech", Confidence: in.Confidence})
 	app.metrics.Inc("pehli_interpretations_total", "Transcripts interpreted by resulting intent.", "intent", cmd.Intent)
 	switch cmd.Intent {
 	case "due":

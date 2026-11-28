@@ -57,3 +57,22 @@ func TestPercentile(t *testing.T) {
 		t.Fatal("percentile")
 	}
 }
+
+// TestLanguageCasesAreExactWhenHeardPerfectly checks each language's script
+// against its own front-end: a perfect recogniser must score every case
+// exact, or the script and grammar disagree before any audio is involved.
+func TestLanguageCasesAreExactWhenHeardPerfectly(t *testing.T) {
+	now := ward.DemoState().Now(time.Now())
+	for _, locale := range []string{"mr-IN", "bn-IN", "ta-IN"} {
+		cases := LanguageCases(locale)
+		if len(cases) < 25 {
+			t.Fatalf("%s: only %d cases", locale, len(cases))
+		}
+		for _, c := range cases {
+			got, detail := Score(c, speech.InterpretLocale(c.Text, locale, now, speech.Options{}))
+			if got != Exact {
+				t.Errorf("%s %s %q: %s %s", locale, c.ID, c.Text, got, detail)
+			}
+		}
+	}
+}
