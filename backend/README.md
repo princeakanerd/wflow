@@ -51,6 +51,8 @@ The demo uses a single ward and SQLite transactions. It stores the ward as a str
 
 Marathi, Bengali and Tamil have front-ends (`internal/speech/lang`) that map their numbers (from Unicode CLDR) and a closed keyword vocabulary onto the same grammar and safety rules. They stay disabled until `make eval-languages` passes; today it does not, because the recogniser mishears these languages (see [docs/SPEECH_EVAL_LANGUAGES.md](docs/SPEECH_EVAL_LANGUAGES.md)). The MMS-TTS server in `tools/mms-tts` only makes test audio for that gate.
 
+Real-speech evaluation uses a frozen, consented recording set: see [docs/RECORDING_PROTOCOL.md](docs/RECORDING_PROTOCOL.md) and `go run ./cmd/human-eval prompts|freeze|run`.
+
 ## Free voice models
 
 All engines below are free and run on the local machine; no audio leaves it. Each is optional: the server lists what is configured and reachable at `GET /api/v1/voice/providers`, fails over in preference order, and opens a circuit breaker for 30 s after three consecutive engine failures. Typed and manual input always work without any engine.
@@ -182,6 +184,7 @@ When transcription opt-in returns an `audioClipId`, pass it together with the un
 | 0.5.0 | HTTP integration, reports, handover, roles, and batch sync |
 | 0.6.0 | Offline observation receipts, source clip retention, concurrent retry coverage, and a database migration smoke test |
 | 0.6.1 | Package separation, API compatibility checks, and regression coverage for atomic audio and ward changes |
+| 1.4.0 | Frozen held-out human-recording set: manifest with consent and pseudonyms, hash lock with re-freeze history, `human-eval`, recording protocol, trainer refuses held-out transcripts |
 | 1.3.0 | Marathi, Bengali and Tamil front-ends from CLDR numbers and closed vocabularies, release gate with two synthetic voices (all three fail it and stay disabled) |
 | 1.2.0 | Continuous recognition over WebSocket with server-side voice-activity detection, partial and final transcripts, per-utterance idempotent interpretation, stream limits and metrics; `cmd/stream-client` |
 | 1.1.0 | Device ID on every proposal and audit row (`X-Device-ID`), OpenAPI 3.1 contract generated from the route table with drift and routing tests |

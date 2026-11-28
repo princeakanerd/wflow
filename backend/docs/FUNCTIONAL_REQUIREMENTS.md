@@ -233,10 +233,10 @@ v1.2 verification: unit tests drive the VAD with synthetic quiet-room, 15 dB-noi
 
 | ID | Requirement | Status |
 |---|---|---|
-| BFR-HRE-01 | A recording manifest format: clip file, SHA-256, language, scripted case, pseudonymous speaker, consent record ID and scope, and recording environment. No patient identifiers are allowed. | Planned |
-| BFR-HRE-02 | A frozen held-out set: a lock file pins the manifest's hash; evaluation refuses to run on a changed set unless it is re-frozen explicitly, and training refuses any overlap with held-out transcripts. | Planned |
-| BFR-HRE-03 | `speech-eval -recordings <dir>` scores human clips with the same safety outcomes and writes a separate report. | Planned |
-| BFR-HRE-04 | A recording protocol for collectors: consent wording, what to say, room conditions, and de-identification rules. A prompt sheet is generated from the scripted cases. | Planned |
+| BFR-HRE-01 | A recording manifest (`evaldata/recordings/manifest.json`): clip file, SHA-256, language, scripted case, pseudonymous speaker (`spk-…`), consent record ID, scope (must include `evaluation`) and date, and room, noise and device. Unknown fields are refused, so no free-text field can carry a patient identifier; audio is never committed. | Done v1.4 |
+| BFR-HRE-02 | A frozen held-out set: `human-eval freeze` writes a lock pinning the manifest hash; evaluation refuses a changed set until it is re-frozen with a reason, which the lock keeps. `make train` refuses any training example equal to a transcript the recogniser heard from a human clip (scripted command phrases are shared with the grammar by design; copying evaluation transcripts into the corpus is the leak). | Done v1.4 |
+| BFR-HRE-03 | `human-eval run` (`make eval-human`) transcribes every clip, scores it with the same safety outcomes and writes `docs/HUMAN_EVAL.md` and `.json`, reporting synthetic fixture clips apart from human ones. | Done v1.4 |
+| BFR-HRE-04 | `docs/RECORDING_PROTOCOL.md` covers consent wording, retention, withdrawal, rooms and devices, de-identification and freezing; `human-eval prompts -locale …` generates the reading sheet from the scripted cases. No human clips have been collected yet: that is fieldwork, not code. | Done v1.4 (collection pending) |
 
 ### 12.6 Containers and CI — BFR-NXT-06 (v1.5)
 

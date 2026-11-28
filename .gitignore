@@ -7,3 +7,5 @@ backend/bin/
 *.sqlite-shm
 *.sqlite-wal
 .env
+# Human recordings are never committed; only their manifest and lock.
+backend/evaldata/recordings/**/*.wav

@@ -4,6 +4,8 @@
 package main
 
 import (
+	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -13,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"pehli-saans/backend/internal/evaluation"
 	"pehli-saans/backend/internal/nlu"
 	"pehli-saans/backend/internal/nlu/corpus"
 	"pehli-saans/backend/internal/speech"
@@ -79,16 +82,35 @@ func main() {
 	out := flag.String("out", "internal/nlu/model", "model output directory")
 	report := flag.String("report", "docs/INTENT_MODEL.md", "markdown report path")
 	version := flag.String("version", "intent-1", "model version label")
+	heldOut := flag.String("held-out", "docs/HUMAN_EVAL.json", "human-recording results whose transcripts must not be trained on")
 	flag.Parse()
-	if err := run(*seed, *perFamily, *epochs, *buckets, *out, *report, *version); err != nil {
+	if err := run(*seed, *perFamily, *epochs, *buckets, *out, *report, *version, *heldOut); err != nil {
 		fmt.Fprintln(os.Stderr, "train-intent:", err)
 		os.Exit(1)
 	}
 }
 
-func run(seed int64, perFamily, epochs, buckets int, out, report, version string) error {
+func run(seed int64, perFamily, epochs, buckets int, out, report, version, heldOut string) error {
 	started := time.Now()
 	train, test := corpus.Generate(seed, perFamily)
+	// Human recordings are a frozen held-out test [BFR-HRE-02]: training on
+	// what the recogniser heard from them would inflate every later
+	// measurement.
+	if data, err := os.ReadFile(heldOut); err == nil {
+		var results []evaluation.HumanResult
+		if err := json.Unmarshal(data, &results); err != nil {
+			return fmt.Errorf("held-out results: %w", err)
+		}
+		texts := make([]string, 0, len(train))
+		for _, e := range train {
+			texts = append(texts, e.Text)
+		}
+		if clash := evaluation.Overlap(texts, evaluation.HeldOutTranscripts(results)); len(clash) > 0 {
+			return fmt.Errorf("%d training examples equal held-out human transcripts, e.g. %s", len(clash), clash[0])
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("held-out results: %w", err)
+	}
 	cfg := nlu.TrainConfig{Buckets: buckets, Epochs: epochs, LearningRate: 0.5, L2: 1e-6, Seed: seed, Version: version}
 	model := nlu.Train(train, cfg)
 	held := nlu.Evaluate(model, test)

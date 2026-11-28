@@ -1,7 +1,7 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION:v%=%)
 
-.PHONY: all build test race vet fmt lint cover run clean train eval-speech eval-languages openapi
+.PHONY: all build test race vet fmt lint cover run clean train eval-speech eval-languages eval-human openapi
 
 all: lint test build
 
@@ -46,6 +46,10 @@ eval-speech:
 # (tools/mms-tts, :5056). It rewrites docs/SPEECH_EVAL_LANGUAGES.md and .json.
 eval-languages:
 	go run ./cmd/lang-eval
+
+# eval-human scores the frozen human-recording set (docs/RECORDING_PROTOCOL.md).
+eval-human:
+	go run ./cmd/human-eval run -dir evaldata/recordings
 
 # openapi regenerates docs/openapi.json from the route table; the httpapi
 # tests fail when the committed file is stale.
