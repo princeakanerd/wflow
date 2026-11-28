@@ -1,6 +1,86 @@
 {
   "components": {
     "schemas": {
+      "ABHAInput": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "remove": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "ABHALink": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "linkedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "linkedBy": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "linkedAt",
+          "linkedBy",
+          "method",
+          "verified"
+        ],
+        "type": "object"
+      },
+      "ASHA": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "village": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "ASHARequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "village": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AdmitInput": {
         "additionalProperties": false,
         "properties": {
@@ -400,6 +480,12 @@
               }
             ]
           },
+          "insights": {
+            "items": {
+              "$ref": "#/components/schemas/Insight"
+            },
+            "type": "array"
+          },
           "latest": {
             "additionalProperties": {
               "oneOf": [
@@ -441,6 +527,7 @@
           "bed",
           "conflictingFields",
           "encounter",
+          "insights",
           "latest",
           "progress",
           "reminders"
@@ -487,6 +574,99 @@
         },
         "type": "object"
       },
+      "CheckIn": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/CheckInAnswer"
+            },
+            "type": "array"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "current": {
+            "type": "integer"
+          },
+          "dangerSigns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "lastActivityAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "reminded": {
+            "type": "boolean"
+          },
+          "replied": {
+            "type": "boolean"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unclear": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answers",
+          "current",
+          "dangerSigns",
+          "dueAt",
+          "id",
+          "label",
+          "reminded",
+          "replied",
+          "status",
+          "unclear"
+        ],
+        "type": "object"
+      },
+      "CheckInAnswer": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "messageId": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer",
+          "at",
+          "messageId",
+          "question"
+        ],
+        "type": "object"
+      },
       "Chunk": {
         "properties": {
           "bed": {
@@ -516,6 +696,82 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "CommunityTask": {
+        "properties": {
+          "asha": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ASHA"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "checkInId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dangerSigns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "encounterId": {
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/TaskEvent"
+            },
+            "type": "array"
+          },
+          "followUpId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "motherName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "checkInId",
+          "createdAt",
+          "dangerSigns",
+          "encounterId",
+          "events",
+          "followUpId",
+          "id",
+          "kind",
+          "motherName",
+          "phone",
+          "priority",
+          "status",
+          "version"
+        ],
         "type": "object"
       },
       "ConfirmationRequest": {
@@ -694,6 +950,16 @@
       },
       "Encounter": {
         "properties": {
+          "abha": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ABHALink"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "admittedAt": {
             "format": "date-time",
             "type": "string"
@@ -1012,6 +1278,199 @@
         ],
         "type": "object"
       },
+      "FollowUp": {
+        "properties": {
+          "asha": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ASHA"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "channel": {
+            "type": "string"
+          },
+          "checkIns": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/CheckIn"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "consentAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dischargedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "emergencyNumber": {
+            "type": "string"
+          },
+          "encounterId": {
+            "type": "string"
+          },
+          "enrolledBy": {
+            "type": "string"
+          },
+          "facility": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/FollowUpMessage"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "motherName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "stopReason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel",
+          "checkIns",
+          "consentAt",
+          "dischargedAt",
+          "emergencyNumber",
+          "encounterId",
+          "enrolledBy",
+          "facility",
+          "id",
+          "language",
+          "messages",
+          "motherName",
+          "phone",
+          "status"
+        ],
+        "type": "object"
+      },
+      "FollowUpInput": {
+        "additionalProperties": false,
+        "properties": {
+          "asha": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ASHARequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consent": {
+            "type": "boolean"
+          },
+          "language": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FollowUpMessage": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "buttons": {
+            "items": {
+              "$ref": "#/components/schemas/ReplyButton"
+            },
+            "type": "array"
+          },
+          "checkInId": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "leaseUntilMs": {
+            "type": "integer"
+          },
+          "nextAttemptMs": {
+            "type": "integer"
+          },
+          "providerId": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "sentAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "template": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "direction",
+          "id",
+          "kind",
+          "language",
+          "status",
+          "text"
+        ],
+        "type": "object"
+      },
       "HandoverAck": {
         "properties": {
           "actorId": {
@@ -1081,6 +1540,61 @@
         },
         "type": "object"
       },
+      "Insight": {
+        "properties": {
+          "alertIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "bed": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "elapsedMinutes": {
+            "type": "number"
+          },
+          "encounterId": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "messages": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "remainingMinutes": {
+            "type": "number"
+          },
+          "source": {
+            "type": "string"
+          },
+          "thresholdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "thresholdMinutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bed",
+          "code",
+          "encounterId",
+          "level",
+          "messages"
+        ],
+        "type": "object"
+      },
       "LanguageInput": {
         "additionalProperties": false,
         "properties": {
@@ -1094,6 +1608,12 @@
         "properties": {
           "catalogueReviewed": {
             "type": "boolean"
+          },
+          "examples": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
           },
           "grammar": {
             "type": "string"
@@ -1128,6 +1648,9 @@
           "script": {
             "type": "string"
           },
+          "spokenValidated": {
+            "type": "boolean"
+          },
           "voices": {
             "items": {
               "type": "string"
@@ -1147,6 +1670,7 @@
           "recognisers",
           "rtl",
           "script",
+          "spokenValidated",
           "voices"
         ],
         "type": "object"
@@ -2043,6 +2567,36 @@
         },
         "type": "object"
       },
+      "ReplyButton": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "type": "object"
+      },
+      "ReplyInput": {
+        "additionalProperties": false,
+        "properties": {
+          "buttonId": {
+            "type": "string"
+          },
+          "providerId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "RevisionInput": {
         "additionalProperties": false,
         "properties": {
@@ -2431,6 +2985,19 @@
             },
             "type": "array"
           },
+          "communityTasks": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/CommunityTask"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
           "deferrals": {
             "items": {
               "$ref": "#/components/schemas/Deferral"
@@ -2454,6 +3021,19 @@
               "oneOf": [
                 {
                   "$ref": "#/components/schemas/Encounter"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "followUps": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/FollowUp"
                 },
                 {
                   "type": "null"
@@ -2547,6 +3127,15 @@
         ],
         "type": "object"
       },
+      "StopInput": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SyncEventRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2573,6 +3162,44 @@
               "$ref": "#/components/schemas/SyncEventRequest"
             },
             "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "TaskEvent": {
+        "properties": {
+          "actorId": {
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "actorId",
+          "at",
+          "type"
+        ],
+        "type": "object"
+      },
+      "TaskEventInput": {
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer"
+          },
+          "note": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -2700,6 +3327,9 @@
               "null"
             ]
           },
+          "fallbackLanguage": {
+            "type": "string"
+          },
           "kind": {
             "type": "string"
           },
@@ -2781,7 +3411,7 @@
       "name": "Proprietary (hackathon prototype)"
     },
     "title": "Pehli Saans labour-room API",
-    "version": "2.0.0"
+    "version": "2.1.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -3147,6 +3777,86 @@
         "summary": "What this server supports and who the caller is.",
         "tags": [
           "platform"
+        ]
+      }
+    },
+    "/api/v1/community-tasks/{id}/events": {
+      "post": {
+        "operationId": "recordTaskEvent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskEventInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "task": {
+                      "$ref": "#/components/schemas/CommunityTask"
+                    }
+                  },
+                  "required": [
+                    "task"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Acknowledge an ASHA task, record a visit or referral, or close it.",
+        "tags": [
+          "followup"
         ]
       }
     },
@@ -3936,6 +4646,86 @@
         ]
       }
     },
+    "/api/v1/encounters/{id}/abha": {
+      "post": {
+        "operationId": "linkABHA",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ABHAInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "encounter": {
+                      "$ref": "#/components/schemas/Encounter"
+                    }
+                  },
+                  "required": [
+                    "encounter"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Link or remove the mother's ABHA (self-declared until ABDM verification).",
+        "tags": [
+          "interop"
+        ]
+      }
+    },
     "/api/v1/encounters/{id}/counselling": {
       "post": {
         "operationId": "giveCounselling",
@@ -4085,6 +4875,139 @@
         "summary": "Defer a due reminder with a reason.",
         "tags": [
           "encounters"
+        ]
+      }
+    },
+    "/api/v1/encounters/{id}/fhir": {
+      "get": {
+        "operationId": "exportFHIR",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "contentMediaType": "application/fhir+json",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "The encounter as an HL7 FHIR R4 document Bundle: mother, newborn, observations and review flags.",
+        "tags": [
+          "interop"
+        ]
+      }
+    },
+    "/api/v1/encounters/{id}/followup": {
+      "post": {
+        "operationId": "enrollFollowUp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "followUp": {
+                      "$ref": "#/components/schemas/FollowUp"
+                    }
+                  },
+                  "required": [
+                    "followUp"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Enrol a mother in postpartum follow-up after birth (consent required).",
+        "tags": [
+          "followup"
         ]
       }
     },
@@ -4591,6 +5514,328 @@
         ]
       }
     },
+    "/api/v1/followups": {
+      "get": {
+        "operationId": "listFollowUps",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "channel": {
+                      "type": "string"
+                    },
+                    "followUps": {
+                      "items": {
+                        "$ref": "#/components/schemas/FollowUp"
+                      },
+                      "type": "array"
+                    },
+                    "questions": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "tasks": {
+                      "items": {
+                        "$ref": "#/components/schemas/CommunityTask"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "asOf",
+                    "channel",
+                    "followUps",
+                    "questions",
+                    "tasks"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Postpartum follow-ups with their conversations, and ASHA tasks.",
+        "tags": [
+          "followup"
+        ]
+      }
+    },
+    "/api/v1/followups/{id}/replies": {
+      "post": {
+        "operationId": "replyFollowUp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "followUp": {
+                      "$ref": "#/components/schemas/FollowUp"
+                    }
+                  },
+                  "required": [
+                    "followUp"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Apply the mother's reply: a tapped button or typed text in her language.",
+        "tags": [
+          "followup"
+        ]
+      }
+    },
+    "/api/v1/followups/{id}/replies/audio": {
+      "post": {
+        "operationId": "voiceReplyFollowUp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "audio/wav": {
+              "schema": {
+                "contentMediaType": "audio/wav",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "followUp": {
+                      "$ref": "#/components/schemas/FollowUp"
+                    },
+                    "heard": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "followUp",
+                    "heard"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Transcribe and apply the mother's spoken reply.",
+        "tags": [
+          "followup"
+        ]
+      }
+    },
+    "/api/v1/followups/{id}/stop": {
+      "post": {
+        "operationId": "stopFollowUp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "followUp": {
+                      "$ref": "#/components/schemas/FollowUp"
+                    }
+                  },
+                  "required": [
+                    "followUp"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Stop follow-up and cancel unsent messages.",
+        "tags": [
+          "followup"
+        ]
+      }
+    },
     "/api/v1/handover": {
       "get": {
         "operationId": "getHandover",
@@ -4885,6 +6130,65 @@
         "summary": "Validate a backup file without importing it (8 MB limit).",
         "tags": [
           "backup"
+        ]
+      }
+    },
+    "/api/v1/insights": {
+      "get": {
+        "operationId": "getInsights",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "insights": {
+                      "items": {
+                        "$ref": "#/components/schemas/Insight"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "asOf",
+                    "insights"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Labour Sentinel: countdowns to WHO review thresholds and prepared referral packets.",
+        "tags": [
+          "sentinel"
         ]
       }
     },
@@ -6881,6 +8185,112 @@
           "platform"
         ]
       }
+    },
+    "/webhooks/whatsapp": {
+      "get": {
+        "operationId": "verifyWhatsAppWebhook",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "contentMediaType": "text/plain",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "security": [],
+        "summary": "Answer Meta's webhook subscription challenge (hub.mode, hub.verify_token, hub.challenge).",
+        "tags": [
+          "followup"
+        ]
+      },
+      "post": {
+        "description": "Requires a valid `X-Hub-Signature-256` HMAC of the body with the app secret.",
+        "operationId": "whatsAppWebhook",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "entry": {
+                    "items": {
+                      "additionalProperties": {},
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "object": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "entry",
+                  "object"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "receipts": {
+                      "type": "integer"
+                    },
+                    "replies": {
+                      "type": "integer"
+                    },
+                    "unmatched": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "receipts",
+                    "replies",
+                    "unmatched"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "security": [],
+        "summary": "WhatsApp Cloud API webhook: the mother's replies and delivery receipts.",
+        "tags": [
+          "followup"
+        ]
+      }
     }
   },
   "security": [
@@ -6917,7 +8327,13 @@
       "name": "encounters"
     },
     {
+      "name": "followup"
+    },
+    {
       "name": "handover"
+    },
+    {
+      "name": "interop"
     },
     {
       "name": "notes"
@@ -6927,6 +8343,9 @@
     },
     {
       "name": "proposals"
+    },
+    {
+      "name": "sentinel"
     },
     {
       "name": "shifts"

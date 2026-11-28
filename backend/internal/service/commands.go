@@ -128,6 +128,10 @@ func apply(ctx context.Context, audio Tx, s *ward.State, actor ward.Actor, op, t
 			return nil, err
 		}
 		next, alerts, err := s.Advance(in.Minutes, wall)
+		if err == nil {
+			// Start any check-in the jump made due, without waiting for the sweeper.
+			s.FollowUpWork(next)
+		}
 		return map[string]any{"asOf": next, "changedAlerts": alerts}, err
 	case "shift-start":
 		in, err := input.Decode[ShiftStartInput](body)
@@ -166,6 +170,9 @@ func apply(ctx context.Context, audio Tx, s *ward.State, actor ward.Actor, op, t
 	case "reset", "restore":
 		return replaceWard(ctx, audio, s, actor, op, body, now, wall)
 	default:
+		if data, ok, err := careOperation(s, actor, op, target, body, now); ok {
+			return data, err
+		}
 		return nil, fault.Conflict("UNSUPPORTED_SYNC_OPERATION", "This event cannot be synchronized.")
 	}
 }

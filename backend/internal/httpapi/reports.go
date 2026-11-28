@@ -11,7 +11,7 @@ import (
 )
 
 func (a *api) capabilities(w http.ResponseWriter, _ *http.Request, actor ward.Actor) error {
-	jsonReply(w, 200, map[string]any{"api": "v1", "version": a.config.Version, "actor": actor, "synthetic": true,
+	jsonReply(w, 200, map[string]any{"api": "v1", "version": a.config.Version, "actor": actor, "synthetic": true, "openDemo": a.config.OpenDemo,
 		"interpretation": speech.InterpretationLocales(), "voice": a.app.VoiceStatus(), "clock": "simulated",
 		"localPersistence": "sqlite", "maxBeds": ward.BedCount,
 		"sourceAudio": map[string]any{"optIn": true, "retainedHours": 24}})

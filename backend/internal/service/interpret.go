@@ -37,7 +37,11 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 	}
 	detection := langid.Result{}
 	if in.Language == speech.Auto {
-		in.Language, detection = speech.ResolveLanguage(speech.Auto, "", in.Transcript, "hi-IN")
+		fallback := "hi-IN"
+		if speech.TextLocale(in.FallbackLanguage) {
+			fallback = in.FallbackLanguage
+		}
+		in.Language, detection = speech.ResolveLanguage(speech.Auto, "", in.Transcript, fallback)
 	}
 	// tag records how the language was chosen on every reply.
 	tag := func(m map[string]any) map[string]any {
@@ -53,7 +57,7 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 		}
 		extra = merged
 	}
-	if !speech.SupportedLocale(in.Language) || !slices.Contains([]string{"typed", "speech", "fixture"}, in.Kind) {
+	if !speech.TextLocale(in.Language) || !slices.Contains([]string{"typed", "speech", "dictation", "fixture"}, in.Kind) {
 		return nil, fault.Invalid("INVALID_OPTION", "Language or source is unsupported.")
 	}
 	if !input.Label(in.Transcript, 1200) {
@@ -76,7 +80,16 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 	if in.Confidence != nil && (*in.Confidence < 0 || *in.Confidence > 1) {
 		return nil, fault.Invalid("INVALID_NUMBER", "Confidence must be between 0 and 1.")
 	}
-	cmd := speech.InterpretLocale(in.Transcript, in.Language, captured, speech.Options{Speech: in.Kind == "speech", Confidence: in.Confidence})
+	if in.Kind == "dictation" {
+		// Text a dictation app (Wispr Flow, a keyboard microphone) typed into
+		// the box: speech, through a recogniser whose confidence we never
+		// see. It is read back as unverified, whatever the client claims
+		// [BFR-LNG-17].
+		in.Confidence = nil
+	}
+	cmd := speech.InterpretLocale(in.Transcript, in.Language, captured, speech.Options{
+		Speech: in.Kind == "speech" || in.Kind == "dictation", Confidence: in.Confidence,
+		Unvalidated: in.Kind == "speech" && !speech.SupportedLocale(in.Language)})
 	app.metrics.Inc("pehli_interpretations_total", "Transcripts interpreted by resulting intent.", "intent", cmd.Intent)
 	switch cmd.Intent {
 	case "due":

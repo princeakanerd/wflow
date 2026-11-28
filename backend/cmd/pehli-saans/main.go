@@ -17,6 +17,7 @@ import (
 
 	"pehli-saans/backend/internal/config"
 	"pehli-saans/backend/internal/httpapi"
+	"pehli-saans/backend/internal/messaging"
 	"pehli-saans/backend/internal/service"
 	"pehli-saans/backend/internal/storage/sqlite"
 	"pehli-saans/backend/internal/telemetry"
@@ -24,7 +25,7 @@ import (
 )
 
 // version is overridden at build time with -ldflags "-X main.version=...".
-var version = "2.0.0"
+var version = "2.1.0"
 
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "--version" {
@@ -43,6 +44,17 @@ func main() {
 		fmt.Fprintln(os.Stderr, "pehli-saans:", err)
 		os.Exit(1)
 	}
+}
+
+// followUpConfig builds the follow-up messaging channel from configuration.
+func followUpConfig(c config.FollowUp) service.FollowUpConfig {
+	out := service.FollowUpConfig{Channel: messaging.Simulator{}, Facility: c.Facility, EmergencyNumber: c.EmergencyNumber}
+	if c.Channel == "whatsapp" {
+		w := c.WhatsApp
+		out.Channel = &messaging.WhatsApp{API: w.API, PhoneNumberID: w.PhoneNumberID, Token: w.Token, Template: w.Template}
+		out.WebhookSecret, out.VerifyToken = w.AppSecret, w.VerifyToken
+	}
+	return out
 }
 
 // healthcheck asks the local server's /health endpoint.
@@ -84,12 +96,16 @@ func run() error {
 	if cfg.Voice.TranslateURL != "" {
 		app = app.WithTranslator(translate.NewHTTP(cfg.Voice.TranslateURL, cfg.Voice.Timeout))
 	}
+	app = app.WithFollowUps(followUpConfig(cfg.FollowUp))
 	access := make([]httpapi.Credential, len(cfg.Credentials))
 	for i, c := range cfg.Credentials {
 		access[i] = httpapi.Credential{Token: c.Token, Actor: c.Actor}
 	}
 	handler := httpapi.NewHandler(app, httpapi.Config{Access: access, Origin: cfg.Origin, Version: version,
-		Logger: logger, Metrics: metrics, RateLimitPerMinute: cfg.RateLimitPerMinute})
+		Logger: logger, Metrics: metrics, RateLimitPerMinute: cfg.RateLimitPerMinute, WebDir: cfg.WebDir, OpenDemo: cfg.OpenDemo})
+	if cfg.OpenDemo {
+		logger.Warn("open demo: no sign-in, every visitor is the demo nurse; synthetic data only")
+	}
 	server := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 20 * time.Second,
 		WriteTimeout: 60 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 64 << 10,
 		ErrorLog: slog.NewLogLogger(logger.Handler(), slog.LevelWarn)}
@@ -104,12 +120,13 @@ func run() error {
 	go func() {
 		defer workers.Done()
 		app.RunSweeper(ctx, cfg.SweepInterval, func(err error) {
-			logger.Error("proposal sweep failed", "type", fmt.Sprintf("%T", err))
+			logger.Error("background sweep failed", "type", fmt.Sprintf("%T", err))
 		})
 	}()
 	done := make(chan error, 1)
 	go func() { done <- server.Serve(listener) }()
-	logger.Info("listening", "version", version, "address", listener.Addr().String(), "synthetic", true)
+	logger.Info("listening", "version", version, "address", listener.Addr().String(), "synthetic", true,
+		"web", cfg.WebDir != "", "followUpChannel", cfg.FollowUp.Channel)
 	var serveErr error
 	select {
 	case serveErr = <-done:

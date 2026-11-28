@@ -57,8 +57,13 @@ type SyncEvent struct {
 
 // VoiceInput is a typed or recognised transcript to interpret.
 type VoiceInput struct {
-	Transcript      string         `json:"transcript"`
-	Language        string         `json:"language,omitempty"`
+	Transcript string `json:"transcript"`
+	Language   string `json:"language,omitempty"`
+	// FallbackLanguage is used with language "auto" when detection is
+	// unsure, normally the nurse's own language.
+	FallbackLanguage string `json:"fallbackLanguage,omitempty"`
+	// Kind is "typed", "speech" (our recogniser), "dictation" (text a
+	// dictation app such as Wispr Flow typed into the box) or "fixture".
 	Kind            string         `json:"kind,omitempty"`
 	Provider        *string        `json:"provider,omitempty"`
 	CapturedAt      *ward.Instant  `json:"capturedAt,omitempty"`
@@ -67,7 +72,8 @@ type VoiceInput struct {
 	ProposalVersion int            `json:"proposalVersion,omitempty"`
 	AudioClipID     string         `json:"audioClipId,omitempty"`
 	BedAssignments  map[int]string `json:"bedAssignments,omitempty"`
-	// Confidence is the recogniser's score for kind "speech", if known.
+	// Confidence is the recogniser's score for kind "speech", if known; it
+	// is ignored for "dictation".
 	Confidence *float64 `json:"confidence,omitempty"`
 }
 

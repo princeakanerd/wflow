@@ -31,7 +31,26 @@ func (a *api) authorize(r *http.Request) (ward.Actor, error) {
 	return actor, nil
 }
 
+// rateKey limits each actor; in the open demo everyone is the same demo
+// nurse, so each visitor (client address) gets their own allowance.
+func (a *api) rateKey(r *http.Request, actor ward.Actor) string {
+	if !a.config.OpenDemo {
+		return actor.ID
+	}
+	client := r.RemoteAddr
+	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" {
+		// Behind the hosting platform's proxy: its first entry is the visitor.
+		client, _, _ = strings.Cut(fwd, ",")
+	} else if h, _, err := net.SplitHostPort(client); err == nil {
+		client = h
+	}
+	return actor.ID + "|" + strings.TrimSpace(client)
+}
+
 func (a *api) clinician(r *http.Request) (ward.Actor, error) {
+	if len(a.credentials) == 0 && a.config.OpenDemo {
+		return ward.Actor{ID: "demo-nurse", Initials: "DN", Role: "nurse"}, nil
+	}
 	if len(a.credentials) == 0 {
 		host := r.Host
 		if h, _, err := net.SplitHostPort(host); err == nil {

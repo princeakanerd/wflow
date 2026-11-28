@@ -36,6 +36,12 @@ type Config struct {
 	// RateLimitPerMinute bounds POST requests per actor; zero disables it.
 	RateLimitPerMinute int
 	Clock              func() time.Time
+	// WebDir serves the built web app (frontend/dist) at /; empty serves
+	// the API only.
+	WebDir string
+	// OpenDemo accepts any host name without a token (public synthetic
+	// demo); rate limits then apply per visitor rather than per actor.
+	OpenDemo bool
 }
 
 type api struct {
@@ -56,7 +62,7 @@ func (a *api) guard(method string, handler endpoint) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		actor, err := a.authorize(r)
 		if err == nil && method == http.MethodPost {
-			if ok, wait := a.limit.allow(actor.ID); !ok {
+			if ok, wait := a.limit.allow(a.rateKey(r, actor)); !ok {
 				w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
 				err = fault.New(429, "RATE_LIMITED", "Too many requests. Wait briefly and retry.")
 			}
@@ -123,13 +129,18 @@ func NewHandler(app *service.Service, config Config) http.Handler {
 		}
 		mux.HandleFunc(pattern, a.guard(rt.doc.Method, rt.handle))
 	}
-	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
-		a.respondError(w, fault.New(404, "NOT_FOUND", "Route not found."))
-	})
+	var web http.HandlerFunc
+	if config.WebDir != "" {
+		web = webApp(config.WebDir)
+	}
+	mux.HandleFunc("/", a.fallback(web))
 	cors := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		origin := r.Header.Get("Origin")
+		if origin != "" && sameOrigin(origin, r.Host) {
+			origin = "" // the served web app itself, not a cross-origin caller
+		}
 		if origin != "" && origin != config.Origin {
 			a.respondError(w, fault.New(403, "ORIGIN_NOT_ALLOWED", "This browser origin is not allowed."))
 			return

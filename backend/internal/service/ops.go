@@ -40,7 +40,10 @@ func (app *Service) ExpireProposals(ctx context.Context) (int, error) {
 	return count, err
 }
 
-// RunSweeper expires proposals on an interval until ctx is cancelled.
+// RunSweeper runs the background work on an interval until ctx is
+// cancelled: it expires lapsed proposals and advances postpartum follow-up
+// (starting check-ins, sending queued messages). One failing job does not
+// stop the other.
 func (app *Service) RunSweeper(ctx context.Context, interval time.Duration, report func(error)) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
@@ -49,8 +52,13 @@ func (app *Service) RunSweeper(ctx context.Context, interval time.Duration, repo
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			if _, err := app.ExpireProposals(ctx); err != nil && ctx.Err() == nil && report != nil {
-				report(err)
+			for _, job := range []func(context.Context) error{
+				func(ctx context.Context) error { _, err := app.ExpireProposals(ctx); return err },
+				app.RunFollowUps,
+			} {
+				if err := job(ctx); err != nil && ctx.Err() == nil && report != nil {
+					report(err)
+				}
 			}
 		}
 	}

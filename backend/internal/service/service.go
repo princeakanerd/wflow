@@ -43,6 +43,7 @@ type Service struct {
 	metrics    *telemetry.Registry
 	translator translate.Translator
 	narrations narrations
+	followUps  FollowUpConfig
 }
 
 // WithTranslator attaches a machine translator for notes; nil disables it.

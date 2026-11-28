@@ -71,7 +71,7 @@ func (app *Service) VoiceCommand(ctx context.Context, actor ward.Actor, key stri
 		language, det = speech.ResolveLanguage(speech.Auto, t.Language, t.Transcript, "hi-IN")
 		extra["language"], extra["languageDetection"] = language, det
 	}
-	if !speech.SupportedLocale(t.Language) {
+	if !speech.TextLocale(t.Language) {
 		// The engine heard another language: interpret with the requested
 		// grammar but keep the detected language visible in the response.
 		t.Language = language

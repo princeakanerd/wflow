@@ -63,6 +63,6 @@ func buildVoice(cfg config.Voice, metrics *telemetry.Registry, lookPath func(str
 }
 
 // indicLocales are served by the AI4Bharat engines when configured.
-var indicLocales = []string{"hi-IN", "bn-IN", "mr-IN", "ta-IN", "te-IN", "gu-IN", "kn-IN", "ml-IN", "pa-IN", "or-IN", "as-IN", "ur-IN"}
+var indicLocales = []string{"hi-IN", "bn-IN", "mr-IN", "ta-IN", "te-IN", "gu-IN", "kn-IN", "ml-IN", "pa-IN", "or-IN", "as-IN", "ur-IN", "ne-IN", "sd-IN"}
 
 var defaultLookPath = exec.LookPath

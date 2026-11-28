@@ -3,6 +3,7 @@ package httpapi
 import (
 	"net/http"
 
+	"pehli-saans/backend/internal/fhir"
 	"pehli-saans/backend/internal/openapi"
 	"pehli-saans/backend/internal/service"
 	"pehli-saans/backend/internal/speech"
@@ -11,7 +12,7 @@ import (
 
 // ContractVersion is the version of the documented API contract. It moves
 // with the release whenever a route, parameter or schema changes.
-const ContractVersion = "2.0.0"
+const ContractVersion = "2.1.0"
 
 // route binds one documented operation to its handler. Exactly one of
 // handle (authenticated, under /api/v1) and raw (served as-is) is set.
@@ -119,6 +120,26 @@ func (a *api) routes() []route {
 		lenient(withBody(v1("POST", "/import/preview", "previewImport", "Validate a backup file without importing it (8 MB limit).", "backup", a.importPreview,
 			obj{"validation": ward.Validation{}, "generatedAt": ward.Instant{}, "serverVersion": "", "changesApplied": false}), ward.Backup{})),
 		withBody(v1("POST", "/sync", "sync", "Replay up to 50 queued offline events.", "sync", a.sync, obj{"results": []map[string]any{}}), service.SyncInput{}),
+
+		// Care continuity (v2.1): Labour Sentinel, FHIR/ABDM, postpartum follow-up.
+		v1("GET", "/insights", "getInsights", "Labour Sentinel: countdowns to WHO review thresholds and prepared referral packets.", "sentinel",
+			query(app.Insights), obj{"asOf": ward.Instant{}, "insights": []ward.Insight{}}),
+		replyAs(v1("GET", "/encounters/{id}/fhir", "exportFHIR", "The encounter as an HL7 FHIR R4 document Bundle: mother, newborn, observations and review flags.", "interop",
+			a.fhirExport, fhir.Bundle{}), fhir.MediaType),
+		v1("GET", "/followups", "listFollowUps", "Postpartum follow-ups with their conversations, and ASHA tasks.", "followup",
+			query(app.FollowUps), obj{"asOf": ward.Instant{}, "channel": "", "followUps": []ward.FollowUp{}, "tasks": []ward.CommunityTask{}, "questions": []string{}}),
+		created(withBody(v1("POST", "/encounters/{id}/followup", "enrollFollowUp", "Enrol a mother in postpartum follow-up after birth (consent required).", "followup",
+			a.enrollFollowUp, obj{"followUp": ward.FollowUp{}}), ward.FollowUpInput{})),
+		withBody(v1("POST", "/followups/{id}/replies", "replyFollowUp", "Apply the mother's reply: a tapped button or typed text in her language.", "followup",
+			a.followUpReply, obj{"followUp": ward.FollowUp{}}), ward.ReplyInput{}),
+		rawBody(v1("POST", "/followups/{id}/replies/audio", "voiceReplyFollowUp", "Transcribe and apply the mother's spoken reply.", "followup",
+			a.followUpVoiceReply, obj{"followUp": ward.FollowUp{}, "heard": ""}), audioBody),
+		{doc: openapi.Op{Method: "GET", Path: "/webhooks/whatsapp", ID: "verifyWhatsAppWebhook", Tag: "followup", Public: true, ResponseMedia: "text/plain",
+			Summary: "Answer Meta's webhook subscription challenge (hub.mode, hub.verify_token, hub.challenge)."}, raw: a.whatsAppVerify},
+		{doc: openapi.Op{Method: "POST", Path: "/webhooks/whatsapp", ID: "whatsAppWebhook", Tag: "followup", Public: true,
+			Summary:     "WhatsApp Cloud API webhook: the mother's replies and delivery receipts.",
+			Description: "Requires a valid `X-Hub-Signature-256` HMAC of the body with the app secret.", LenientBody: true,
+			Body: obj{"object": "", "entry": []map[string]any{}}, Response: obj{"replies": 0, "unmatched": 0, "receipts": 0}}, raw: a.whatsAppWebhook},
 	}
 	type mutation struct {
 		path, id, summary, tag, operation string
@@ -148,6 +169,9 @@ func (a *api) routes() []route {
 		{"/shifts/{id}/end", "endShift", "End a shift; refused while a proposal is pending.", "shifts", "shift-end", service.Empty{}, obj{"shift": ward.Shift{}}},
 		{"/encounters/{id}/language", "setLanguage", "Set the mother's preferred language.", "communication", "set-language", service.LanguageInput{}, obj{"encounter": ward.Encounter{}}},
 		{"/handover/acknowledgements", "acknowledgeHandover", "Acknowledge a handover at a ward revision.", "handover", "handover-ack", ward.HandoverAckInput{}, obj{"acknowledgement": ward.HandoverAck{}}},
+		{"/encounters/{id}/abha", "linkABHA", "Link or remove the mother's ABHA (self-declared until ABDM verification).", "interop", "link-abha", ward.ABHAInput{}, obj{"encounter": ward.Encounter{}}},
+		{"/followups/{id}/stop", "stopFollowUp", "Stop follow-up and cancel unsent messages.", "followup", "followup-stop", ward.StopInput{}, obj{"followUp": ward.FollowUp{}}},
+		{"/community-tasks/{id}/events", "recordTaskEvent", "Acknowledge an ASHA task, record a visit or referral, or close it.", "followup", "task-event", ward.TaskEventInput{}, obj{"task": ward.CommunityTask{}}},
 	} {
 		rt := withBody(v1("POST", m.path, m.id, m.summary, m.tag, a.mutate(m.operation), m.out), m.in)
 		rt.doc.Status = mutationStatus(m.operation)
@@ -166,6 +190,11 @@ func mutationStatus(operation string) int {
 
 func v1(method, path, id, summary, tag string, handle endpoint, response any) route {
 	return route{doc: openapi.Op{Method: method, Path: "/api/v1" + path, ID: id, Summary: summary, Tag: tag, Response: response}, handle: handle}
+}
+
+func created(r route) route {
+	r.doc.Status = http.StatusCreated
+	return r
 }
 
 func withQuery(r route, params ...openapi.Param) route {

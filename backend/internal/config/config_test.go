@@ -22,6 +22,43 @@ func TestDefaults(t *testing.T) {
 	}
 }
 
+func TestFollowUpChannel(t *testing.T) {
+	c, err := Load(env(nil))
+	if err != nil || c.FollowUp.Channel != "simulator" || c.FollowUp.EmergencyNumber != "108" || c.WebDir != "" {
+		t.Fatalf("follow-up defaults: %+v %v", c.FollowUp, err)
+	}
+	whatsapp := map[string]string{"PEHLI_FOLLOWUP_CHANNEL": "whatsapp", "PEHLI_WHATSAPP_PHONE_ID": "1065",
+		"PEHLI_WHATSAPP_TOKEN": "tok", "PEHLI_WHATSAPP_APP_SECRET": "secret", "PEHLI_WHATSAPP_VERIFY_TOKEN": "verify"}
+	if c, err = Load(env(whatsapp)); err != nil || c.FollowUp.WhatsApp.API != "https://graph.facebook.com/v27.0" {
+		t.Fatalf("whatsapp: %+v %v", c.FollowUp, err)
+	}
+	delete(whatsapp, "PEHLI_WHATSAPP_APP_SECRET")
+	if _, err = Load(env(whatsapp)); err == nil {
+		t.Fatal("whatsapp without an app secret cannot verify webhooks")
+	}
+	for key, bad := range map[string]string{"PEHLI_FOLLOWUP_CHANNEL": "sms", "PEHLI_EMERGENCY_NUMBER": "1-0-8"} {
+		if _, err = Load(env(map[string]string{key: bad})); err == nil {
+			t.Fatalf("accepted %s=%s", key, bad)
+		}
+	}
+}
+
+func TestOpenDemoAndHostingPort(t *testing.T) {
+	if _, err := Load(env(map[string]string{"PEHLI_HOST": "0.0.0.0"})); err == nil {
+		t.Fatal("a public interface without tokens must be refused unless the open demo is chosen")
+	}
+	c, err := Load(env(map[string]string{"PEHLI_HOST": "0.0.0.0", "PEHLI_DEMO_OPEN": "true", "PORT": "10000"}))
+	if err != nil || !c.OpenDemo || c.Port != "10000" {
+		t.Fatalf("open demo on a hosting platform: %+v %v", c, err)
+	}
+	if c, _ = Load(env(map[string]string{"PEHLI_PORT": "9000", "PORT": "10000"})); c.Port != "9000" {
+		t.Fatal("PEHLI_PORT wins over PORT")
+	}
+	if _, err = Load(env(map[string]string{"PEHLI_DEMO_OPEN": "yes please"})); err == nil {
+		t.Fatal("PEHLI_DEMO_OPEN must be a boolean")
+	}
+}
+
 func TestCredentials(t *testing.T) {
 	values := map[string]string{
 		"PEHLI_API_TOKEN":      strings.Repeat("n", 24),

@@ -59,6 +59,27 @@ type Config struct {
 	RateLimitPerMinute int
 	SweepInterval      time.Duration
 	Voice              Voice
+	// WebDir is the built web app served at / (frontend/dist); empty
+	// serves the API only.
+	WebDir   string
+	FollowUp FollowUp
+	// OpenDemo serves the synthetic demonstration publicly without sign-in:
+	// any host name, any network interface, every visitor acting as the demo
+	// nurse. For a public demo link only; never with real data.
+	OpenDemo bool
+}
+
+// FollowUp configures postpartum follow-up messaging [BFR-FUP].
+type FollowUp struct {
+	Channel         string // simulator (default) or whatsapp
+	Facility        string // name in greetings; defaults to the ward name
+	EmergencyNumber string // in danger advice; 108 by default
+	WhatsApp        WhatsApp
+}
+
+// WhatsApp holds WhatsApp Business Cloud API settings.
+type WhatsApp struct {
+	API, PhoneNumberID, Token, Template, AppSecret, VerifyToken string
 }
 
 // Loopback reports whether the server binds only to the local machine.
@@ -74,8 +95,9 @@ func Load(getenv func(string) string) (Config, error) {
 		return fallback
 	}
 	c := Config{
-		Host:   or("PEHLI_HOST", "127.0.0.1"),
-		Port:   or("PEHLI_PORT", "8787"),
+		Host: or("PEHLI_HOST", "127.0.0.1"),
+		// PORT is what hosting platforms (Render, Railway, Cloud Run) set.
+		Port:   or("PEHLI_PORT", or("PORT", "8787")),
 		DB:     or("PEHLI_DB", "data/ward.sqlite"),
 		Origin: getenv("PEHLI_ORIGIN"),
 	}
@@ -97,13 +119,52 @@ func Load(getenv func(string) string) (Config, error) {
 	if c.Credentials, err = credentials(getenv); err != nil {
 		return Config{}, err
 	}
-	if len(c.Credentials) == 0 && (!c.Loopback() || c.Origin != "") {
-		return Config{}, errors.New("configure a bearer token for browser-origin requests or non-loopback binding")
+	switch v := strings.ToLower(strings.TrimSpace(getenv("PEHLI_DEMO_OPEN"))); v {
+	case "", "false", "0":
+	case "true", "1":
+		c.OpenDemo = true
+	default:
+		return Config{}, errors.New("PEHLI_DEMO_OPEN must be true or false")
+	}
+	if len(c.Credentials) == 0 && !c.OpenDemo && (!c.Loopback() || c.Origin != "") {
+		return Config{}, errors.New("configure a bearer token for browser-origin requests or non-loopback binding (or PEHLI_DEMO_OPEN=true for a public synthetic demo)")
 	}
 	if c.Voice, err = voice(getenv, or, len(c.Credentials) > 0); err != nil {
 		return Config{}, err
 	}
+	c.WebDir = strings.TrimSpace(getenv("PEHLI_WEB_DIR"))
+	if c.FollowUp, err = followUp(getenv, or); err != nil {
+		return Config{}, err
+	}
 	return c, nil
+}
+
+func followUp(getenv func(string) string, or func(string, string) string) (FollowUp, error) {
+	f := FollowUp{Channel: or("PEHLI_FOLLOWUP_CHANNEL", "simulator"), Facility: strings.TrimSpace(getenv("PEHLI_FACILITY_NAME")),
+		EmergencyNumber: or("PEHLI_EMERGENCY_NUMBER", "108"),
+		WhatsApp: WhatsApp{API: or("PEHLI_WHATSAPP_API", "https://graph.facebook.com/v27.0"),
+			PhoneNumberID: getenv("PEHLI_WHATSAPP_PHONE_ID"), Token: getenv("PEHLI_WHATSAPP_TOKEN"),
+			Template: getenv("PEHLI_WHATSAPP_TEMPLATE"), AppSecret: getenv("PEHLI_WHATSAPP_APP_SECRET"),
+			VerifyToken: getenv("PEHLI_WHATSAPP_VERIFY_TOKEN")}}
+	for _, r := range f.EmergencyNumber {
+		if r < '0' || r > '9' {
+			return FollowUp{}, errors.New("PEHLI_EMERGENCY_NUMBER must be digits, e.g. 108")
+		}
+	}
+	switch f.Channel {
+	case "simulator":
+	case "whatsapp":
+		w := f.WhatsApp
+		if w.PhoneNumberID == "" || w.Token == "" || w.AppSecret == "" || w.VerifyToken == "" {
+			return FollowUp{}, errors.New("the whatsapp follow-up channel needs PEHLI_WHATSAPP_PHONE_ID, _TOKEN, _APP_SECRET and _VERIFY_TOKEN")
+		}
+		if !strings.HasPrefix(w.API, "https://") {
+			return FollowUp{}, errors.New("PEHLI_WHATSAPP_API must be an https URL")
+		}
+	default:
+		return FollowUp{}, errors.New("PEHLI_FOLLOWUP_CHANNEL must be simulator or whatsapp")
+	}
+	return f, nil
 }
 
 func intIn(text string, lo, hi int) (int, error) {
