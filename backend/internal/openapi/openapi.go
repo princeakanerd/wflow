@@ -7,6 +7,7 @@ import (
 	"encoding"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"reflect"
 	"regexp"
 	"sort"
@@ -45,6 +46,8 @@ type Op struct {
 	// whose shape is described in Description.
 	Response      any
 	ResponseMedia string
+	// NoBody marks a success response without content (e.g. 101).
+	NoBody bool
 }
 
 // Info is the document header.
@@ -195,8 +198,12 @@ func (g *generator) operation(op Op) map[string]any {
 	default:
 		schema = g.value(reflect.ValueOf(op.Response), false)
 	}
+	success := map[string]any{"description": "Success.", "content": map[string]any{media: map[string]any{"schema": schema}}}
+	if op.NoBody {
+		success = map[string]any{"description": http.StatusText(status) + "."}
+	}
 	o["responses"] = map[string]any{
-		fmt.Sprint(status): map[string]any{"description": "Success.", "content": map[string]any{media: map[string]any{"schema": schema}}},
+		fmt.Sprint(status): success,
 		"default": map[string]any{"description": "A structured error.", "content": map[string]any{
 			"application/json": map[string]any{"schema": map[string]any{"$ref": "#/components/schemas/Error"}}}},
 	}

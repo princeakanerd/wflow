@@ -86,6 +86,16 @@ func (r *Registry) Add(name, help string, delta float64, labels ...string) {
 	s.sum += delta
 }
 
+// Gauge moves a gauge up or down by delta.
+func (r *Registry) Gauge(name, help string, delta float64, labels ...string) {
+	if r == nil {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.get(name, "gauge", help, labels).sum += delta
+}
+
 func (r *Registry) Inc(name, help string, labels ...string) { r.Add(name, help, 1, labels...) }
 
 // Observe records one latency sample in seconds.
@@ -170,7 +180,7 @@ func (r *Registry) Write(w io.Writer) error {
 		sort.Strings(keys)
 		for _, key := range keys {
 			s := f.series[key]
-			if f.kind == "counter" {
+			if f.kind == "counter" || f.kind == "gauge" {
 				fmt.Fprintf(&b, "%s%s %s\n", name, braces(s.labels, ""), number(s.sum))
 				continue
 			}

@@ -11,7 +11,7 @@ import (
 
 // ContractVersion is the version of the documented API contract. It moves
 // with the release whenever a route, parameter or schema changes.
-const ContractVersion = "1.1.0"
+const ContractVersion = "1.2.0"
 
 // route binds one documented operation to its handler. Exactly one of
 // handle (authenticated, under /api/v1) and raw (served as-is) is set.
@@ -41,6 +41,14 @@ func (a *api) routes() []route {
 		{doc: openapi.Op{Method: "GET", Path: "/ready", ID: "ready", Summary: "Readiness: database schema and voice engines.", Tag: "platform", Public: true,
 			Description: "503 when the database is unavailable.", Response: obj{"version": "", "readiness": service.Readiness{}}}, raw: a.ready},
 		{doc: openapi.Op{Method: "GET", Path: "/openapi.json", ID: "openapi", Summary: "This OpenAPI description.", Tag: "platform", Public: true}, raw: a.openapi},
+		{doc: openapi.Op{Method: "GET", Path: "/api/v1/voice/stream", ID: "voiceStream", Tag: "voice", Status: http.StatusSwitchingProtocols,
+			Summary: "Continuous recognition over a WebSocket with server-side voice-activity detection.",
+			Description: "Upgrade with subprotocol `pehli-saans.v1`; browsers may send the token as the extra subprotocol `bearer.<token>`. " +
+				"Send `{\"type\":\"start\",\"language\":\"hi-IN\",\"sampleRate\":16000,\"sessionId\":\"…\",\"interpret\":true}`, then binary " +
+				"16-bit little-endian mono PCM frames (≤64 KB each), then `{\"type\":\"stop\"}`. Server events: `ready`, `speech_start`, " +
+				"`speech_end`, `partial` (never actionable), `final`, `interpretation` (idempotency key `<sessionId>-u<n>`), `error`, `stopped`. " +
+				"Limits: 10 min per session, 30 s idle, two streams per clinician.",
+			NoBody: true}, raw: a.voiceStream},
 		{doc: openapi.Op{Method: "GET", Path: "/metrics", ID: "metrics", Summary: "Prometheus text metrics.", Tag: "platform", ResponseMedia: "text/plain"}, raw: a.metrics},
 
 		v1("GET", "/capabilities", "capabilities", "What this server supports and who the caller is.", "platform", a.capabilities, nil),

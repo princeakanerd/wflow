@@ -99,6 +99,14 @@ The machine-readable contract is [docs/openapi.json](docs/openapi.json) (OpenAPI
 
 Send `X-Device-ID: <device>` on requests from a recording device. Proposals and every audit row record it separately from the clinician; without the header the clinician's open shift supplies it.
 
+### Continuous listening (WebSocket)
+
+`GET /api/v1/voice/stream` upgrades to a WebSocket with subprotocol `pehli-saans.v1` (a browser sends its token as a second subprotocol, `bearer.<token>`). Send `{"type":"start","language":"hi-IN","sampleRate":16000,"sessionId":"s1","interpret":true}`, then binary 16-bit little-endian mono PCM frames, then `{"type":"stop"}`. The server detects speech itself (adaptive noise floor, 700 ms end-of-speech silence, 15 s cap, clicks under 300 ms dropped) and sends `speech_start`, `speech_end`, `partial` (display only, never acted on), `final`, `interpretation` (same result as `/voice/command`, idempotency key `<sessionId>-u<n>`), `error` and `stopped`. Sessions last at most 10 minutes, close after 30 s without audio, and each clinician may hold two.
+
+```sh
+go run ./cmd/stream-client -server ws://127.0.0.1:8787 recording.wav   # streams a WAV at real-time pace
+```
+
 JSON mutations use `Content-Type: application/json` and a unique `Idempotency-Key` per distinct action. A retry sends the same key and payload. When configured, send `Authorization: Bearer <token>`. Error bodies use `{ "error": { "code": "...", "message": "..." } }`. A `409` means a conflict or an expired context. Refresh the applicable data before proposing another write.
 
 | Method and path under `/api/v1` | Result |
@@ -170,6 +178,7 @@ When transcription opt-in returns an `audioClipId`, pass it together with the un
 | 0.5.0 | HTTP integration, reports, handover, roles, and batch sync |
 | 0.6.0 | Offline observation receipts, source clip retention, concurrent retry coverage, and a database migration smoke test |
 | 0.6.1 | Package separation, API compatibility checks, and regression coverage for atomic audio and ward changes |
+| 1.2.0 | Continuous recognition over WebSocket with server-side voice-activity detection, partial and final transcripts, per-utterance idempotent interpretation, stream limits and metrics; `cmd/stream-client` |
 | 1.1.0 | Device ID on every proposal and audit row (`X-Device-ID`), OpenAPI 3.1 contract generated from the route table with drift and routing tests |
 | 1.0.0 | Workflow endpoints: shifts, clock modes, reset/restore with automatic backups, backup export and import preview, encounter list, all-parameter due list, spoken bed/due/handover answers, handover acknowledgements, alert mute, audit filters, de-identified pilot metrics |
 | 0.11.0 | Speech evaluation harness (`make eval-speech`, `docs/SPEECH_EVAL.md`) and the fixes it found: longer confirmations, "hand over", leading BID, more bed spellings, split तापमान |

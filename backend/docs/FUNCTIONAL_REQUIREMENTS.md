@@ -209,12 +209,14 @@ The v1.0 review found seven gaps (BFR-NXT-01–07). Each is broken down below in
 
 | ID | Requirement | Status |
 |---|---|---|
-| BFR-STR-01 | `GET /api/v1/voice/stream` upgrades to a WebSocket. Browsers cannot set headers on a WebSocket, so the token may also be sent as the subprotocol `bearer.<token>` next to `pehli-saans.v1` (never in the URL, which is logged). The configured browser origin is enforced. | Planned |
-| BFR-STR-02 | Protocol: the client sends a JSON `start` message (language, sample rate, session ID, optional bed assignments, whether to interpret), then binary frames of 16-bit little-endian mono PCM, then `stop`. The server answers `ready`, then events. | Planned |
-| BFR-STR-03 | Server-side voice-activity detection on 20 ms frames: an adaptive noise floor, speech start after sustained energy above it, end after 700 ms of silence, 300 ms of pre-roll kept, segments shorter than 300 ms dropped as clicks, and a forced cut at 15 s. | Planned |
-| BFR-STR-04 | Events: `speech_start`; `partial` (re-transcription of the growing segment at most every 1.5 s, labelled non-actionable and never interpreted); `final` (transcript, utterance number, timings); and, when requested, `interpretation` through the same idempotent path as `/voice/interpret` with key `<sessionId>-u<n>`. | Planned |
-| BFR-STR-05 | Limits: binary frames ≤ 64 KB, sessions ≤ 10 min, 30 s idle timeout, one transcription in flight per stream (partials are skipped rather than queued), at most two streams per clinician. Violations close the stream with a JSON `error` event and a close code. | Planned |
-| BFR-STR-06 | Metrics: active streams, utterances finalised, segments dropped as noise, partials skipped as busy. | Planned |
+| BFR-STR-01 | `GET /api/v1/voice/stream` upgrades to a WebSocket. Browsers cannot set headers on a WebSocket, so the token may also be sent as the subprotocol `bearer.<token>` next to `pehli-saans.v1` (never in the URL, which is logged). The configured browser origin is enforced. | Done v1.2 |
+| BFR-STR-02 | Protocol: the client sends a JSON `start` message (language, sample rate, session ID, optional bed assignments, whether to interpret), then binary frames of 16-bit little-endian mono PCM, then `stop`. The server answers `ready`, then events. | Done v1.2 |
+| BFR-STR-03 | Server-side voice-activity detection on 20 ms frames: an adaptive noise floor, speech start after sustained energy above it, end after 700 ms of silence, 300 ms of pre-roll kept, segments shorter than 300 ms dropped as clicks, and a forced cut at 15 s. | Done v1.2 |
+| BFR-STR-04 | Events: `speech_start`; `partial` (re-transcription of the growing segment at most every 1.5 s, labelled non-actionable and never interpreted); `final` (transcript, utterance number, timings); and, when requested, `interpretation` through the same idempotent path as `/voice/interpret` with key `<sessionId>-u<n>`. | Done v1.2 |
+| BFR-STR-05 | Limits: binary frames ≤ 64 KB, sessions ≤ 10 min, 30 s idle timeout, one transcription in flight per stream (partials are skipped rather than queued), at most two streams per clinician. Violations close the stream with a JSON `error` event and a close code. | Done v1.2 |
+| BFR-STR-06 | Metrics: active streams, utterances finalised, segments dropped as noise, partials skipped as busy. | Done v1.2 |
+
+v1.2 verification: unit tests drive the VAD with synthetic quiet-room, 15 dB-noise, click and 32-second signals; session tests cover ordering, busy retries, partial staleness, bad starts and idle timeout; an HTTP test streams over a real WebSocket. A manual run streamed two Piper Hindi utterances at real-time pace through whisper.cpp: two segments, one non-actionable partial, a Bed 3 FHR 140 proposal with confusable-number hints, then the spoken due list, each final about 1.3 s after speech ended. `cmd/stream-client` is the reference client.
 
 ### 12.4 Marathi, Bengali and Tamil — BFR-NXT-04 (v1.3)
 

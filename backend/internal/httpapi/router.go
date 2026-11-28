@@ -12,6 +12,7 @@ import (
 	"pehli-saans/backend/internal/fault"
 	"pehli-saans/backend/internal/openapi"
 	"pehli-saans/backend/internal/service"
+	"pehli-saans/backend/internal/stream"
 	"pehli-saans/backend/internal/telemetry"
 	"pehli-saans/backend/internal/ward"
 )
@@ -30,6 +31,8 @@ type Config struct {
 	Logger *slog.Logger
 	// Metrics may be nil; every recording call is then a no-op.
 	Metrics *telemetry.Registry
+	// StreamLimits overrides the recognition stream limits; zero uses defaults.
+	StreamLimits stream.Limits
 	// RateLimitPerMinute bounds POST requests per actor; zero disables it.
 	RateLimitPerMinute int
 	Clock              func() time.Time
@@ -41,6 +44,9 @@ type api struct {
 	credentials [][32]byte
 	limit       *limiter
 	spec        []byte
+	streams     streams
+	// streamLimits bound recognition streams; tests shorten them.
+	streamLimits stream.Limits
 }
 
 type endpoint func(http.ResponseWriter, *http.Request, ward.Actor) error
@@ -98,6 +104,10 @@ func NewHandler(app *service.Service, config Config) http.Handler {
 	a := &api{app: app, config: config, limit: newLimiter(config.RateLimitPerMinute, config.Clock)}
 	for _, item := range config.Access {
 		a.credentials = append(a.credentials, sha256.Sum256([]byte(item.Token)))
+	}
+	a.streamLimits = config.StreamLimits
+	if a.streamLimits == (stream.Limits{}) {
+		a.streamLimits = stream.DefaultLimits()
 	}
 	spec, err := openapi.Marshal(a.document())
 	if err != nil {

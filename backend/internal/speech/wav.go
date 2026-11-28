@@ -72,3 +72,52 @@ func RepairWAVSizes(b []byte) []byte {
 	}
 	return b
 }
+
+// EncodeWAV wraps 16-bit mono PCM samples in a canonical 44-byte WAV header.
+func EncodeWAV(samples []int16, rate int) []byte {
+	data := len(samples) * 2
+	b := make([]byte, 44+data)
+	copy(b[0:], "RIFF")
+	binary.LittleEndian.PutUint32(b[4:], uint32(36+data))
+	copy(b[8:], "WAVEfmt ")
+	binary.LittleEndian.PutUint32(b[16:], 16)
+	binary.LittleEndian.PutUint16(b[20:], 1) // PCM
+	binary.LittleEndian.PutUint16(b[22:], 1) // mono
+	binary.LittleEndian.PutUint32(b[24:], uint32(rate))
+	binary.LittleEndian.PutUint32(b[28:], uint32(rate*2))
+	binary.LittleEndian.PutUint16(b[32:], 2)
+	binary.LittleEndian.PutUint16(b[34:], 16)
+	copy(b[36:], "data")
+	binary.LittleEndian.PutUint32(b[40:], uint32(data))
+	for i, s := range samples {
+		binary.LittleEndian.PutUint16(b[44+2*i:], uint16(s))
+	}
+	return b
+}
+
+// DecodePCM16 reads a WAV payload's 16-bit mono samples and sample rate.
+func DecodePCM16(b []byte) ([]int16, int, error) {
+	info, err := InspectWAV(b)
+	if err != nil {
+		return nil, 0, err
+	}
+	if info.Bits != 16 || info.Channels != 1 {
+		return nil, 0, errors.New("want 16-bit mono PCM")
+	}
+	for pos := 12; pos+8 <= len(b); {
+		size := int(binary.LittleEndian.Uint32(b[pos+4 : pos+8]))
+		body := pos + 8
+		if size > len(b)-body || size < 0 {
+			size = len(b) - body
+		}
+		if string(b[pos:pos+4]) == "data" {
+			out := make([]int16, size/2)
+			for i := range out {
+				out[i] = int16(binary.LittleEndian.Uint16(b[body+2*i:]))
+			}
+			return out, info.SampleRate, nil
+		}
+		pos = body + size + size%2
+	}
+	return nil, 0, errors.New("no data chunk")
+}
