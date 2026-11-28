@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/url"
 	"path/filepath"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -24,7 +25,13 @@ func Open(path string) (*Store, error) {
 		if err != nil {
 			return nil, err
 		}
-		dsn = (&url.URL{Scheme: "file", Path: absolute, RawQuery: "_txlock=immediate"}).String()
+		// SQLite URIs need forward slashes and a leading "/" before a Windows
+		// drive letter (file:///C:/...); otherwise "C:" is parsed as a host.
+		uriPath := filepath.ToSlash(absolute)
+		if !strings.HasPrefix(uriPath, "/") {
+			uriPath = "/" + uriPath
+		}
+		dsn = (&url.URL{Scheme: "file", Path: uriPath, RawQuery: "_txlock=immediate"}).String()
 	}
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {

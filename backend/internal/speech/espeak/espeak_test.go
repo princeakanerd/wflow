@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"runtime"
 	"testing"
 	"time"
 
@@ -42,6 +43,9 @@ func TestHelperProcess(t *testing.T) {
 
 func helperScript(t *testing.T) string {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("the espeak-ng stand-in is a POSIX shell script; CI runs this on Linux")
+	}
 	exe, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
