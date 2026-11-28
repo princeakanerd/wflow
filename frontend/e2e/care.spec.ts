@@ -1,0 +1,96 @@
+import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { advance, resetWard, watchConsole } from './helpers';
+
+test.beforeEach(async ({ request, page }) => {
+  await resetWard(request);
+  await page.addInitScript(() => localStorage.setItem('pehli.language', 'en-IN'));
+});
+
+test('birth → consent → WhatsApp-style check-in → danger sign → ASHA task', async ({ page, request }) => {
+  const errors = watchConsole(page);
+  await page.goto('/app/bed/1');
+  await expect(page.getByRole('heading', { name: 'Sunita' })).toBeVisible();
+
+  // Record the birth through read-back and confirmation.
+  await page.getByRole('button', { name: 'Record birth' }).click();
+  const birth = page.getByRole('dialog', { name: 'Record birth' });
+  await birth.getByRole('button', { name: 'Girl' }).click();
+  await birth.getByRole('button', { name: 'Read back' }).click();
+  await birth.getByRole('button', { name: /Haan/ }).click();
+  await expect(birth.getByText('Saved for bed 1, Sunita.')).toBeVisible();
+  await birth.getByRole('button', { name: 'Done' }).click();
+
+  // Enrol with consent.
+  await page.getByRole('button', { name: 'Enrol' }).click();
+  const enrol = page.getByRole('dialog', { name: 'Postpartum follow-up' });
+  await enrol.getByLabel("Mother's mobile").fill('98765 43210');
+  await enrol.getByLabel('Her language').selectOption('hi-IN');
+  await enrol.getByLabel('ASHA name').fill('Kamla');
+  await expect(enrol.getByRole('button', { name: 'Enrol' })).toBeDisabled(); // consent first
+  await enrol.getByRole('checkbox').check();
+  await enrol.getByRole('button', { name: 'Enrol' }).click();
+  await expect(enrol.getByText('Sunita is enrolled.')).toBeVisible();
+  await enrol.getByRole('link', { name: 'Open the follow-up console' }).click();
+
+  // 24 hours later the opening template goes out in Hindi.
+  await expect(page.getByRole('heading', { name: 'Postpartum follow-up' })).toBeVisible();
+  await advance(request, 24 * 60);
+  const phone = page.getByRole('region', { name: 'Conversation with Sunita' });
+  await expect(phone.getByText(/नमस्ते Sunita/)).toBeVisible({ timeout: 15_000 });
+  await expect(phone.getByText(/· sent/).first()).toBeVisible({ timeout: 15_000 });
+
+  // She taps हाँ for heavy bleeding.
+  await phone.getByRole('button', { name: 'हाँ' }).click();
+  await expect(phone.getByText(/108/)).toBeVisible();
+  const tasks = page.getByRole('region', { name: 'ASHA tasks' });
+  await expect(tasks.getByText('Urgent')).toBeVisible();
+  await expect(tasks).toContainText('Heavy bleeding');
+  await tasks.getByRole('button', { name: 'Acknowledge' }).click();
+  await expect(tasks.getByText('Acknowledged · 1')).toBeVisible();
+
+  // The next question is asked as an interactive message (no template).
+  await expect(phone.getByText(/क्या आपको बुखार/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('ABHA linking, FHIR export and the referral packet', async ({ page }) => {
+  await page.goto('/app/bed/3');
+  const care = page.getByRole('region', { name: 'Care continuity' });
+  await care.getByRole('button', { name: 'Link ABHA' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Link ABHA' });
+  await dialog.getByLabel('ABHA number').fill('1234');
+  await dialog.getByRole('button', { name: 'Link' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('14 digits');
+  await dialog.getByLabel('ABHA number').fill('91 2345 6789 0123');
+  await dialog.getByLabel('ABHA address').fill('Meena.Devi@abdm');
+  await dialog.getByRole('button', { name: 'Link' }).click();
+  await expect(care).toContainText('••-••••-••••-0123');
+  await expect(page.getByText('ABHA linked')).toBeVisible();
+
+  const download = page.waitForEvent('download');
+  await care.getByRole('button', { name: 'Download' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/\.fhir\.json$/);
+  const bundle = JSON.parse(await readFile(await file.path(), 'utf8'));
+  expect(bundle.resourceType).toBe('Bundle');
+  expect(bundle.type).toBe('document');
+  expect(JSON.stringify(bundle)).toContain('https://healthid.ndhm.gov.in');
+
+  await care.getByRole('button', { name: 'Open' }).click();
+  const referral = page.getByRole('dialog', { name: 'Referral packet' });
+  await expect(referral.getByText('For the receiving team')).toBeVisible();
+  await expect(referral.getByText(/not a recommendation/)).toBeVisible();
+});
+
+test('handover reads every bed in the chosen language and can be acknowledged', async ({ page }) => {
+  await page.goto('/app/handover');
+  await page.getByLabel('Language', { exact: true }).selectOption('ta-IN');
+  await expect(page.getByText(/படுக்கை|பெட்/).first()).toBeVisible();
+  await page.getByLabel('Language', { exact: true }).selectOption('en-IN');
+  await expect(page.getByText(/^Bed 4, Pooja/)).toBeVisible();
+  await page.getByPlaceholder('Outgoing nurse').fill('Asha');
+  await page.getByPlaceholder('Incoming nurse').fill('Rani');
+  await page.getByRole('button', { name: 'Acknowledge' }).click();
+  await expect(page.getByText('Handover acknowledged.')).toBeVisible();
+});
