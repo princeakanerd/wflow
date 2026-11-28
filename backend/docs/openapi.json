@@ -1,0 +1,5565 @@
+{
+  "components": {
+    "schemas": {
+      "AdmitInput": {
+        "additionalProperties": false,
+        "properties": {
+          "admittedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "age": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "bed": {
+            "type": "integer"
+          },
+          "labourOnset": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "membraneRuptureAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parity": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "registrationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "riskNotes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stage": {
+            "type": "string"
+          },
+          "stageStartedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdvanceInput": {
+        "additionalProperties": false,
+        "properties": {
+          "minutes": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Alert": {
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/AlertEvent"
+            },
+            "type": "array"
+          },
+          "bedAtDetection": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "deliveries": {
+            "items": {
+              "$ref": "#/components/schemas/AlertEvent"
+            },
+            "type": "array"
+          },
+          "detectedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "encounterId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "mutedUntil": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "profileId": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Finding"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "actions",
+          "bedAtDetection",
+          "code",
+          "current",
+          "deliveries",
+          "detectedAt",
+          "encounterId",
+          "id",
+          "profileId",
+          "source",
+          "status",
+          "version"
+        ],
+        "type": "object"
+      },
+      "AlertEvent": {
+        "properties": {
+          "actorId": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recipient": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "actorId",
+          "note",
+          "recordedAt",
+          "type"
+        ],
+        "type": "object"
+      },
+      "AlertInput": {
+        "additionalProperties": false,
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "expectedVersion": {
+            "type": "integer"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recipient": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "result": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Ambiguity": {
+        "properties": {
+          "alternatives": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "bed": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "heard": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bed",
+          "code"
+        ],
+        "type": "object"
+      },
+      "AmbiguityRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "alternatives": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "bed": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "heard": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Answer": {
+        "properties": {
+          "en-IN": {
+            "type": "string"
+          },
+          "hi-IN": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "en-IN",
+          "hi-IN"
+        ],
+        "type": "object"
+      },
+      "Assignment": {
+        "properties": {
+          "bed": {
+            "type": "integer"
+          },
+          "encounterId": {
+            "type": "string"
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bed",
+          "encounterId",
+          "endedAt",
+          "id",
+          "startedAt"
+        ],
+        "type": "object"
+      },
+      "Attempt": {
+        "properties": {
+          "latencyMs": {
+            "type": "integer"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "latencyMs",
+          "outcome",
+          "provider"
+        ],
+        "type": "object"
+      },
+      "Backup": {
+        "properties": {
+          "clockMode": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "schema": {
+            "type": "string"
+          },
+          "schemaVersion": {
+            "type": "integer"
+          },
+          "serverVersion": {
+            "type": "string"
+          },
+          "state": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/State"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "synthetic": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "clockMode",
+          "generatedAt",
+          "schema",
+          "schemaVersion",
+          "serverVersion",
+          "state",
+          "synthetic"
+        ],
+        "type": "object"
+      },
+      "BedView": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Alert"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "assignmentId": {
+            "type": "string"
+          },
+          "bed": {
+            "type": "integer"
+          },
+          "conflictingFields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "encounter": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Encounter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latest": {
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Observation"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object"
+          },
+          "pendingCount": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "progress": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Progress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reminders": {
+            "items": {
+              "$ref": "#/components/schemas/Reminder"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "alerts",
+          "bed",
+          "conflictingFields",
+          "encounter",
+          "latest",
+          "progress",
+          "reminders"
+        ],
+        "type": "object"
+      },
+      "Birth": {
+        "properties": {
+          "cry": {
+            "type": "string"
+          },
+          "mode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sex": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cry",
+          "mode",
+          "sex"
+        ],
+        "type": "object"
+      },
+      "BirthRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "cry": {
+            "type": "string"
+          },
+          "mode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sex": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ClockInput": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ConfirmationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "verifiedExceptions": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DeferInput": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Deferral": {
+        "properties": {
+          "actorId": {
+            "type": "string"
+          },
+          "encounterId": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "lastObservationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "stageStartedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actorId",
+          "encounterId",
+          "field",
+          "lastObservationId",
+          "reason",
+          "recordedAt",
+          "stageStartedAt",
+          "until"
+        ],
+        "type": "object"
+      },
+      "Distribution": {
+        "properties": {
+          "median": {
+            "type": "number"
+          },
+          "n": {
+            "type": "integer"
+          },
+          "p90": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "median",
+          "n",
+          "p90"
+        ],
+        "type": "object"
+      },
+      "DueTask": {
+        "properties": {
+          "ageMinutes": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "bed": {
+            "type": "integer"
+          },
+          "deferral": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Deferral"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "intervalMinutes": {
+            "type": "integer"
+          },
+          "lastObservationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastObservedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "overdueMinutes": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ageMinutes",
+          "bed",
+          "deferral",
+          "dueAt",
+          "field",
+          "intervalMinutes",
+          "lastObservationId",
+          "lastObservedAt",
+          "overdueMinutes",
+          "status"
+        ],
+        "type": "object"
+      },
+      "EmptyRequest": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "Encounter": {
+        "properties": {
+          "admittedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "age": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "labourOnset": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "membraneRuptureAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parity": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "pushingStartedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "recorderId": {
+            "type": "string"
+          },
+          "registrationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "riskNotes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stage": {
+            "type": "string"
+          },
+          "stageHistory": {
+            "items": {
+              "$ref": "#/components/schemas/StageEvent"
+            },
+            "type": "array"
+          },
+          "stageStartedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "admittedAt",
+          "age",
+          "id",
+          "labourOnset",
+          "membraneRuptureAt",
+          "name",
+          "parity",
+          "recorderId",
+          "registrationId",
+          "revision",
+          "riskNotes",
+          "stage",
+          "stageHistory",
+          "stageStartedAt"
+        ],
+        "type": "object"
+      },
+      "EncounterCompleteness": {
+        "properties": {
+          "bed": {
+            "type": "integer"
+          },
+          "completeness": {
+            "type": "number"
+          },
+          "fhrCovered": {
+            "type": "integer"
+          },
+          "fhrSlots": {
+            "type": "integer"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "completeness",
+          "fhrCovered",
+          "fhrSlots",
+          "ref",
+          "stage"
+        ],
+        "type": "object"
+      },
+      "EncounterReport": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Alert"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "asOf": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "assignments": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Assignment"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "audit": {
+            "items": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "coverage": {
+            "type": "string"
+          },
+          "encounter": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Encounter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observations": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Observation"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "profileId": {
+            "type": "string"
+          },
+          "revisions": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Observation"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "synthetic": {
+            "type": "boolean"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "wardRevision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "alerts",
+          "asOf",
+          "assignments",
+          "audit",
+          "coverage",
+          "encounter",
+          "observations",
+          "profileId",
+          "revisions",
+          "synthetic",
+          "timezone",
+          "wardRevision"
+        ],
+        "type": "object"
+      },
+      "EntryInput": {
+        "additionalProperties": false,
+        "properties": {
+          "bed": {
+            "type": "integer"
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationInput"
+            },
+            "type": "array"
+          },
+          "observedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Error": {
+        "properties": {
+          "error": {
+            "properties": {
+              "code": {
+                "description": "Stable machine-readable code.",
+                "type": "string"
+              },
+              "message": {
+                "description": "Plain-language explanation.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "type": "object"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "Finding": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "firstAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "observationId": {
+            "type": "string"
+          },
+          "observedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "thresholdMinutes": {
+            "type": "integer"
+          },
+          "value": {}
+        },
+        "required": [
+          "code",
+          "field",
+          "observationId",
+          "observedAt",
+          "value"
+        ],
+        "type": "object"
+      },
+      "HandoverAck": {
+        "properties": {
+          "actorId": {
+            "type": "string"
+          },
+          "bed": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "incoming": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "outgoing": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "wardRevision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "actorId",
+          "id",
+          "incoming",
+          "outgoing",
+          "recordedAt",
+          "stale",
+          "wardRevision"
+        ],
+        "type": "object"
+      },
+      "HandoverAckInput": {
+        "additionalProperties": false,
+        "properties": {
+          "bed": {
+            "type": "integer"
+          },
+          "incoming": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "outgoing": {
+            "type": "string"
+          },
+          "wardRevision": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MoveInput": {
+        "additionalProperties": false,
+        "properties": {
+          "bed": {
+            "type": "integer"
+          },
+          "expectedRevision": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Observation": {
+        "properties": {
+          "actorId": {
+            "type": "string"
+          },
+          "bed": {
+            "type": "integer"
+          },
+          "capturedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "encounterId": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "field": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "observedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "originalUnit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "originalValue": {},
+          "previousId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "proposalId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "requiresRepeat": {
+            "type": "boolean"
+          },
+          "retrospective": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "revisionSource": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Source"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rootId": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {}
+        },
+        "required": [
+          "actorId",
+          "bed",
+          "encounterId",
+          "field",
+          "id",
+          "observedAt",
+          "originalUnit",
+          "previousId",
+          "recordedAt",
+          "requiresRepeat",
+          "retrospective",
+          "revision",
+          "rootId",
+          "source",
+          "status",
+          "unit",
+          "value"
+        ],
+        "type": "object"
+      },
+      "ObservationInput": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "field": {
+            "type": "string"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {}
+        },
+        "type": "object"
+      },
+      "PilotMetrics": {
+        "properties": {
+          "alertResponseMinutes": {
+            "$ref": "#/components/schemas/Distribution"
+          },
+          "alertsUnanswered": {
+            "type": "integer"
+          },
+          "asOf": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "encounters": {
+            "items": {
+              "$ref": "#/components/schemas/EncounterCompleteness"
+            },
+            "type": "array"
+          },
+          "entriesBySource": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "entryDelayMinutes": {
+            "$ref": "#/components/schemas/Distribution"
+          },
+          "proposals": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "retrospectiveShare": {
+            "type": "number"
+          },
+          "wardFhrCompleteness": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "alertResponseMinutes",
+          "alertsUnanswered",
+          "asOf",
+          "definitions",
+          "encounters",
+          "entriesBySource",
+          "entryDelayMinutes",
+          "proposals",
+          "retrospectiveShare",
+          "wardFhrCompleteness"
+        ],
+        "type": "object"
+      },
+      "Progress": {
+        "properties": {
+          "conflicting": {
+            "type": "boolean"
+          },
+          "elapsedMinutes": {
+            "type": "number"
+          },
+          "firstAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "latestAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "observationId": {
+            "type": "string"
+          },
+          "reassessmentDue": {
+            "type": "boolean"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "conflicting",
+          "elapsedMinutes",
+          "firstAt",
+          "latestAt",
+          "observationId",
+          "reassessmentDue",
+          "value"
+        ],
+        "type": "object"
+      },
+      "Proposal": {
+        "properties": {
+          "actorId": {
+            "type": "string"
+          },
+          "ambiguities": {
+            "items": {
+              "$ref": "#/components/schemas/Ambiguity"
+            },
+            "type": "array"
+          },
+          "armed": {
+            "type": "boolean"
+          },
+          "capturedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "confirmedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalEntry"
+            },
+            "type": "array"
+          },
+          "expiresAtMs": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "status": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "actorId",
+          "ambiguities",
+          "armed",
+          "capturedAt",
+          "createdAt",
+          "deviceId",
+          "entries",
+          "expiresAtMs",
+          "id",
+          "kind",
+          "sessionId",
+          "source",
+          "status",
+          "version"
+        ],
+        "type": "object"
+      },
+      "ProposalEntry": {
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "bed": {
+            "type": "integer"
+          },
+          "encounterId": {
+            "type": "string"
+          },
+          "encounterRevision": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "observedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "originalId": {
+            "type": "string"
+          },
+          "originalReading": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Reading"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reading": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Reading"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "readings": {
+            "items": {
+              "$ref": "#/components/schemas/Reading"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requiresRepeat": {
+            "type": "boolean"
+          },
+          "retrospective": {
+            "type": "boolean"
+          },
+          "transition": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StageTransition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "bed",
+          "encounterId",
+          "encounterRevision",
+          "name",
+          "requiresRepeat",
+          "retrospective"
+        ],
+        "type": "object"
+      },
+      "ProposalInput": {
+        "additionalProperties": false,
+        "properties": {
+          "ambiguities": {
+            "items": {
+              "$ref": "#/components/schemas/AmbiguityRequest"
+            },
+            "type": "array"
+          },
+          "bed": {
+            "type": "integer"
+          },
+          "encounterId": {
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntryInput"
+            },
+            "type": "array"
+          },
+          "expectedRevision": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "observationId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "source": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SourceInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stageChange": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StageInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {}
+        },
+        "type": "object"
+      },
+      "ProposalRefRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ReadbackLine": {
+        "properties": {
+          "bed": {
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bed",
+          "text"
+        ],
+        "type": "object"
+      },
+      "Readiness": {
+        "properties": {
+          "database": {
+            "type": "string"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "schemaVersion": {
+            "type": "integer"
+          },
+          "voice": {}
+        },
+        "required": [
+          "database",
+          "ready",
+          "schemaVersion",
+          "voice"
+        ],
+        "type": "object"
+      },
+      "Reading": {
+        "properties": {
+          "evidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "field": {
+            "type": "string"
+          },
+          "originalUnit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "originalValue": {},
+          "requiresRepeat": {
+            "type": "boolean"
+          },
+          "revisionSource": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Source"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {}
+        },
+        "required": [
+          "field",
+          "originalUnit",
+          "requiresRepeat",
+          "unit",
+          "value"
+        ],
+        "type": "object"
+      },
+      "Reminder": {
+        "properties": {
+          "ageMinutes": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "deferral": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Deferral"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "intervalMinutes": {
+            "type": "integer"
+          },
+          "lastObservationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastObservedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "overdueMinutes": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ageMinutes",
+          "deferral",
+          "dueAt",
+          "field",
+          "intervalMinutes",
+          "lastObservationId",
+          "lastObservedAt",
+          "overdueMinutes",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ReplaceInput": {
+        "additionalProperties": false,
+        "properties": {
+          "backupId": {
+            "type": "string"
+          },
+          "confirm": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RevisionInput": {
+        "additionalProperties": false,
+        "properties": {
+          "bed": {
+            "type": "integer"
+          },
+          "field": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "source": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SourceInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {},
+          "version": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Shift": {
+        "properties": {
+          "actorId": {
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/ShiftEvent"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "actorId",
+          "deviceId",
+          "events",
+          "id",
+          "startedAt",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ShiftEvent": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "type"
+        ],
+        "type": "object"
+      },
+      "ShiftStartInput": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Source": {
+        "properties": {
+          "audioAvailable": {
+            "type": "boolean"
+          },
+          "audioClipId": {
+            "type": "string"
+          },
+          "clientConfirmedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "transcript": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "audioAvailable",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "SourceInput": {
+        "additionalProperties": false,
+        "properties": {
+          "capturedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "transcript": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "SpeakInput": {
+        "additionalProperties": false,
+        "properties": {
+          "alertId": {
+            "type": "string"
+          },
+          "bed": {
+            "type": "integer"
+          },
+          "language": {
+            "type": "string"
+          },
+          "proposalId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "StageEvent": {
+        "properties": {
+          "actorId": {
+            "type": "string"
+          },
+          "birth": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Birth"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "destination": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "effectiveAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "pushing": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "actorId",
+          "birth",
+          "destination",
+          "effectiveAt",
+          "pushing",
+          "reason",
+          "recordedAt",
+          "stage"
+        ],
+        "type": "object"
+      },
+      "StageInput": {
+        "additionalProperties": false,
+        "properties": {
+          "birth": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BirthRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "destination": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "effectiveAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "pushing": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stage": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StageTransition": {
+        "properties": {
+          "birth": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Birth"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "destination": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "effectiveAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "integer"
+          },
+          "pushing": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "birth",
+          "destination",
+          "effectiveAt",
+          "expectedRevision",
+          "pushing",
+          "reason",
+          "stage"
+        ],
+        "type": "object"
+      },
+      "State": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Alert"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "assignments": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Assignment"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "audit": {
+            "items": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "deferrals": {
+            "items": {
+              "$ref": "#/components/schemas/Deferral"
+            },
+            "type": "array"
+          },
+          "demoAnchorMs": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "demoNow": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "encounters": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Encounter"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "handoverAcks": {
+            "items": {
+              "$ref": "#/components/schemas/HandoverAck"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "observations": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Observation"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "proposals": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Proposal"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "shifts": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Shift"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "timezone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "alerts",
+          "assignments",
+          "audit",
+          "deferrals",
+          "demoNow",
+          "encounters",
+          "handoverAcks",
+          "name",
+          "observations",
+          "proposals",
+          "revision",
+          "shifts",
+          "timezone"
+        ],
+        "type": "object"
+      },
+      "SyncEventRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "description": "Any JSON value."
+          },
+          "key": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SyncInput": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/SyncEventRequest"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "Transcription": {
+        "properties": {
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/Attempt"
+            },
+            "type": "array"
+          },
+          "audioClipId": {
+            "type": "string"
+          },
+          "audioSeconds": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "confidenceScope": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "latencyMs": {
+            "type": "integer"
+          },
+          "model": {
+            "type": "string"
+          },
+          "noSpeechProbability": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "provider": {
+            "type": "string"
+          },
+          "transcript": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "confidence",
+          "language",
+          "latencyMs",
+          "model",
+          "provider",
+          "transcript"
+        ],
+        "type": "object"
+      },
+      "Validation": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "counts",
+          "problems",
+          "valid"
+        ],
+        "type": "object"
+      },
+      "VoiceInput": {
+        "additionalProperties": false,
+        "properties": {
+          "audioClipId": {
+            "type": "string"
+          },
+          "bedAssignments": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "pattern": "^[0-9]+$"
+            },
+            "type": "object"
+          },
+          "capturedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "proposalId": {
+            "type": "string"
+          },
+          "proposalVersion": {
+            "type": "integer"
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "transcript": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WardView": {
+        "properties": {
+          "asOf": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "beds": {
+            "items": {
+              "$ref": "#/components/schemas/BedView"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "profileId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "simulated": {
+            "type": "boolean"
+          },
+          "timezone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "asOf",
+          "beds",
+          "name",
+          "profileId",
+          "revision",
+          "simulated",
+          "timezone"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "description": "Per-clinician token from PEHLI_*_TOKEN. Loopback demo mode needs none.",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Hands-free voice charting for the WHO Labour Care Guide. Every write is a proposal that is read back and confirmed by voice before it is committed. Synthetic demo data only.",
+    "license": {
+      "name": "Proprietary (hackathon prototype)"
+    },
+    "title": "Pehli Saans labour-room API",
+    "version": "1.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/alerts/{id}/events": {
+      "post": {
+        "operationId": "recordAlertEvent",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "alert": {
+                      "$ref": "#/components/schemas/Alert"
+                    }
+                  },
+                  "required": [
+                    "alert"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Acknowledge, escalate, resolve, mute or unmute an alert.",
+        "tags": [
+          "alerts"
+        ]
+      }
+    },
+    "/api/v1/audio/{id}": {
+      "get": {
+        "operationId": "getAudioClip",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "audio/*": {
+                "schema": {
+                  "contentMediaType": "audio/*",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "A retained source-audio clip.",
+        "tags": [
+          "voice"
+        ]
+      }
+    },
+    "/api/v1/audit": {
+      "get": {
+        "operationId": "queryAudit",
+        "parameters": [
+          {
+            "description": "Only rows for this encounter.",
+            "in": "query",
+            "name": "encounterId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows by this clinician.",
+            "in": "query",
+            "name": "actorId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows from this device.",
+            "in": "query",
+            "name": "deviceId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows of this event type.",
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Earliest time, ISO UTC.",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Latest time, ISO UTC.",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "1–1000, default 200.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "count": {
+                      "type": "integer"
+                    },
+                    "events": {
+                      "items": {
+                        "additionalProperties": {},
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "count",
+                    "events"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Audit rows, newest first.",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/v1/capabilities": {
+      "get": {
+        "operationId": "capabilities",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "What this server supports and who the caller is.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/config": {
+      "get": {
+        "operationId": "getConfig",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Ward profile, clock mode and alert settings.",
+        "tags": [
+          "ward"
+        ]
+      }
+    },
+    "/api/v1/demo/advance": {
+      "post": {
+        "operationId": "advanceClock",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdvanceInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "changedAlerts": {
+                      "items": {
+                        "$ref": "#/components/schemas/Alert"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "asOf",
+                    "changedAlerts"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Advance the simulated clock.",
+        "tags": [
+          "demo"
+        ]
+      }
+    },
+    "/api/v1/demo/backups": {
+      "get": {
+        "operationId": "listBackups",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Automatic backups taken before reset and restore.",
+        "tags": [
+          "backup"
+        ]
+      }
+    },
+    "/api/v1/demo/clock": {
+      "post": {
+        "operationId": "setClock",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClockInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "changedAlerts": {
+                      "items": {
+                        "$ref": "#/components/schemas/Alert"
+                      },
+                      "type": "array"
+                    },
+                    "mode": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "asOf",
+                    "changedAlerts",
+                    "mode"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Pause, run or use the real clock.",
+        "tags": [
+          "demo"
+        ]
+      }
+    },
+    "/api/v1/demo/reset": {
+      "post": {
+        "operationId": "resetWard",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "backupId": {
+                      "type": "string"
+                    },
+                    "cancelledProposals": {
+                      "type": "integer"
+                    },
+                    "cancelledRestoredProposals": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "asOf",
+                    "backupId",
+                    "cancelledProposals",
+                    "cancelledRestoredProposals"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Back up, then reset the demo ward.",
+        "tags": [
+          "demo"
+        ]
+      }
+    },
+    "/api/v1/demo/restore": {
+      "post": {
+        "operationId": "restoreWard",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "backupId": {
+                      "type": "string"
+                    },
+                    "cancelledProposals": {
+                      "type": "integer"
+                    },
+                    "cancelledRestoredProposals": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "asOf",
+                    "backupId",
+                    "cancelledProposals",
+                    "cancelledRestoredProposals"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Back up, then restore a stored backup.",
+        "tags": [
+          "demo"
+        ]
+      }
+    },
+    "/api/v1/due": {
+      "get": {
+        "operationId": "getDue",
+        "parameters": [
+          {
+            "description": "fhr (default) or all.",
+            "in": "query",
+            "name": "fields",
+            "required": false,
+            "schema": {
+              "enum": [
+                "fhr",
+                "all"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "answer": {
+                      "$ref": "#/components/schemas/Answer"
+                    },
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "tasks": {
+                      "items": {
+                        "$ref": "#/components/schemas/DueTask"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "answer",
+                    "asOf",
+                    "tasks"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Who is due, with a spoken answer in Hindi and English.",
+        "tags": [
+          "ward"
+        ]
+      }
+    },
+    "/api/v1/encounters": {
+      "get": {
+        "operationId": "listEncounters",
+        "parameters": [
+          {
+            "description": "active, closed or all.",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "closed",
+                "all"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Encounters with bed and stage.",
+        "tags": [
+          "encounters"
+        ]
+      },
+      "post": {
+        "operationId": "admitEncounter",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdmitInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "assignment": {
+                      "$ref": "#/components/schemas/Assignment"
+                    },
+                    "encounter": {
+                      "$ref": "#/components/schemas/Encounter"
+                    }
+                  },
+                  "required": [
+                    "assignment",
+                    "encounter"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Admit a woman to a bed.",
+        "tags": [
+          "encounters"
+        ]
+      }
+    },
+    "/api/v1/encounters/{id}": {
+      "get": {
+        "operationId": "getEncounter",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncounterReport"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "One encounter's report.",
+        "tags": [
+          "encounters"
+        ]
+      }
+    },
+    "/api/v1/encounters/{id}/defer": {
+      "post": {
+        "operationId": "deferReminder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeferInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "deferral": {
+                      "$ref": "#/components/schemas/Deferral"
+                    }
+                  },
+                  "required": [
+                    "deferral"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Defer a due reminder with a reason.",
+        "tags": [
+          "encounters"
+        ]
+      }
+    },
+    "/api/v1/encounters/{id}/move": {
+      "post": {
+        "operationId": "moveEncounter",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "assignment": {
+                      "$ref": "#/components/schemas/Assignment"
+                    },
+                    "encounter": {
+                      "$ref": "#/components/schemas/Encounter"
+                    }
+                  },
+                  "required": [
+                    "assignment",
+                    "encounter"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Move an encounter to another bed.",
+        "tags": [
+          "encounters"
+        ]
+      }
+    },
+    "/api/v1/encounters/{id}/observations.csv": {
+      "get": {
+        "operationId": "exportObservationsCSV",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "contentMediaType": "text/csv",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Observations as CSV.",
+        "tags": [
+          "encounters"
+        ]
+      }
+    },
+    "/api/v1/encounters/{id}/report": {
+      "get": {
+        "operationId": "getEncounterReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncounterReport"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "One encounter's report (alias).",
+        "tags": [
+          "encounters"
+        ]
+      }
+    },
+    "/api/v1/export/backup": {
+      "get": {
+        "operationId": "exportBackup",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Backup"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Full ward backup as a JSON download.",
+        "tags": [
+          "backup"
+        ]
+      }
+    },
+    "/api/v1/handover": {
+      "get": {
+        "operationId": "getHandover",
+        "parameters": [
+          {
+            "description": "Bed number 1–6.",
+            "in": "query",
+            "name": "bed",
+            "required": false,
+            "schema": {
+              "maximum": 6,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Structured handover for the ward or one bed.",
+        "tags": [
+          "handover"
+        ]
+      }
+    },
+    "/api/v1/handover/acknowledgements": {
+      "post": {
+        "operationId": "acknowledgeHandover",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverAckInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "acknowledgement": {
+                      "$ref": "#/components/schemas/HandoverAck"
+                    }
+                  },
+                  "required": [
+                    "acknowledgement"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Acknowledge a handover at a ward revision.",
+        "tags": [
+          "handover"
+        ]
+      }
+    },
+    "/api/v1/handover/speech": {
+      "get": {
+        "operationId": "getHandoverSpeech",
+        "parameters": [
+          {
+            "description": "Bed number 1–6.",
+            "in": "query",
+            "name": "bed",
+            "required": false,
+            "schema": {
+              "maximum": 6,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "hi-IN (default) or en-IN.",
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi-IN",
+                "en-IN"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "asOf": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "chunks": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "language": {
+                      "type": "string"
+                    },
+                    "wardRevision": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "asOf",
+                    "chunks",
+                    "language",
+                    "wardRevision"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Handover as short spoken chunks.",
+        "tags": [
+          "handover"
+        ]
+      }
+    },
+    "/api/v1/import/preview": {
+      "post": {
+        "operationId": "previewImport",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Backup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "changesApplied": {
+                      "type": "boolean"
+                    },
+                    "generatedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "serverVersion": {
+                      "type": "string"
+                    },
+                    "validation": {
+                      "$ref": "#/components/schemas/Validation"
+                    }
+                  },
+                  "required": [
+                    "changesApplied",
+                    "generatedAt",
+                    "serverVersion",
+                    "validation"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Validate a backup file without importing it (8 MB limit).",
+        "tags": [
+          "backup"
+        ]
+      }
+    },
+    "/api/v1/metrics/pilot": {
+      "get": {
+        "operationId": "getPilotMetrics",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PilotMetrics"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "De-identified pilot metrics with definitions.",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "operationId": "getNotifications",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Unmuted alert notifications and reminders.",
+        "tags": [
+          "alerts"
+        ]
+      }
+    },
+    "/api/v1/proposals": {
+      "post": {
+        "operationId": "createProposal",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "language": {
+                      "type": "string"
+                    },
+                    "proposal": {
+                      "$ref": "#/components/schemas/Proposal"
+                    },
+                    "readback": {
+                      "additionalProperties": {
+                        "items": {
+                          "$ref": "#/components/schemas/ReadbackLine"
+                        },
+                        "type": "array"
+                      },
+                      "type": "object"
+                    },
+                    "warnings": {
+                      "items": {
+                        "additionalProperties": {},
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "language",
+                    "proposal",
+                    "readback",
+                    "warnings"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Create a proposal and its read-back.",
+        "tags": [
+          "proposals"
+        ]
+      }
+    },
+    "/api/v1/proposals/{id}/arm": {
+      "post": {
+        "operationId": "armProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalRefRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "proposal": {
+                      "$ref": "#/components/schemas/Proposal"
+                    }
+                  },
+                  "required": [
+                    "proposal"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Arm a proposal after its read-back was spoken (15 s reply window).",
+        "tags": [
+          "proposals"
+        ]
+      }
+    },
+    "/api/v1/proposals/{id}/cancel": {
+      "post": {
+        "operationId": "cancelProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalRefRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "proposal": {
+                      "$ref": "#/components/schemas/Proposal"
+                    }
+                  },
+                  "required": [
+                    "proposal"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Cancel a pending proposal.",
+        "tags": [
+          "proposals"
+        ]
+      }
+    },
+    "/api/v1/proposals/{id}/confirm": {
+      "post": {
+        "operationId": "confirmProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "changedAlerts": {
+                      "items": {
+                        "$ref": "#/components/schemas/Alert"
+                      },
+                      "type": "array"
+                    },
+                    "encounters": {
+                      "items": {
+                        "$ref": "#/components/schemas/Encounter"
+                      },
+                      "type": "array"
+                    },
+                    "observations": {
+                      "items": {
+                        "$ref": "#/components/schemas/Observation"
+                      },
+                      "type": "array"
+                    },
+                    "proposal": {
+                      "$ref": "#/components/schemas/Proposal"
+                    }
+                  },
+                  "required": [
+                    "changedAlerts",
+                    "encounters",
+                    "observations",
+                    "proposal"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Confirm an armed proposal and commit every entry atomically.",
+        "tags": [
+          "proposals"
+        ]
+      }
+    },
+    "/api/v1/proposals/{id}/revise": {
+      "post": {
+        "operationId": "reviseProposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "language": {
+                      "type": "string"
+                    },
+                    "proposal": {
+                      "$ref": "#/components/schemas/Proposal"
+                    },
+                    "readback": {
+                      "additionalProperties": {
+                        "items": {
+                          "$ref": "#/components/schemas/ReadbackLine"
+                        },
+                        "type": "array"
+                      },
+                      "type": "object"
+                    },
+                    "warnings": {
+                      "items": {
+                        "additionalProperties": {},
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "language",
+                    "proposal",
+                    "readback",
+                    "warnings"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Replace a pending proposal's values; returns a new version.",
+        "tags": [
+          "proposals"
+        ]
+      }
+    },
+    "/api/v1/shifts": {
+      "post": {
+        "operationId": "startShift",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftStartInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "shift": {
+                      "$ref": "#/components/schemas/Shift"
+                    }
+                  },
+                  "required": [
+                    "shift"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Start a shift on a device.",
+        "tags": [
+          "shifts"
+        ]
+      }
+    },
+    "/api/v1/shifts/current": {
+      "get": {
+        "operationId": "getCurrentShift",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "shift": {
+                      "$ref": "#/components/schemas/Shift"
+                    }
+                  },
+                  "required": [
+                    "shift"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "The caller's open shift; 404 when none.",
+        "tags": [
+          "shifts"
+        ]
+      }
+    },
+    "/api/v1/shifts/{id}/end": {
+      "post": {
+        "operationId": "endShift",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "shift": {
+                      "$ref": "#/components/schemas/Shift"
+                    }
+                  },
+                  "required": [
+                    "shift"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "End a shift; refused while a proposal is pending.",
+        "tags": [
+          "shifts"
+        ]
+      }
+    },
+    "/api/v1/shifts/{id}/pause": {
+      "post": {
+        "operationId": "pauseShift",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "shift": {
+                      "$ref": "#/components/schemas/Shift"
+                    }
+                  },
+                  "required": [
+                    "shift"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Pause a shift.",
+        "tags": [
+          "shifts"
+        ]
+      }
+    },
+    "/api/v1/shifts/{id}/resume": {
+      "post": {
+        "operationId": "resumeShift",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "shift": {
+                      "$ref": "#/components/schemas/Shift"
+                    }
+                  },
+                  "required": [
+                    "shift"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Resume a shift.",
+        "tags": [
+          "shifts"
+        ]
+      }
+    },
+    "/api/v1/sync": {
+      "post": {
+        "operationId": "sync",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "results": {
+                      "items": {
+                        "additionalProperties": {},
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "results"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Replay up to 50 queued offline events.",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/v1/voice/command": {
+      "post": {
+        "operationId": "voiceCommand",
+        "parameters": [
+          {
+            "description": "hi-IN (default) or en-IN.",
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi-IN",
+                "en-IN"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Client session for this utterance.",
+            "in": "query",
+            "name": "sessionId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "true to keep the clip for 24 h.",
+            "in": "query",
+            "name": "retain",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "When recording began, ISO UTC.",
+            "in": "query",
+            "name": "capturedAt",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "JSON object of bed number to assignment ID captured when recording began.",
+            "in": "query",
+            "name": "bedAssignments",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "audio/wav": {
+              "schema": {
+                "contentMediaType": "audio/wav",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Audio in, interpretation out: transcribe then interpret in one idempotent call.",
+        "tags": [
+          "voice"
+        ]
+      }
+    },
+    "/api/v1/voice/interpret": {
+      "post": {
+        "operationId": "interpret",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Interpret a transcript into an answer, a clarifying question or a proposal.",
+        "tags": [
+          "voice"
+        ]
+      }
+    },
+    "/api/v1/voice/providers": {
+      "get": {
+        "operationId": "getVoiceProviders",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Configured speech engines and their circuit-breaker state.",
+        "tags": [
+          "voice"
+        ]
+      }
+    },
+    "/api/v1/voice/speak": {
+      "post": {
+        "operationId": "speak",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeakInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "contentMediaType": "audio/wav",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Speak a proposal read-back, alert or due answer as WAV.",
+        "tags": [
+          "voice"
+        ]
+      }
+    },
+    "/api/v1/voice/transcribe": {
+      "post": {
+        "operationId": "transcribe",
+        "parameters": [
+          {
+            "description": "hi-IN (default) or en-IN.",
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hi-IN",
+                "en-IN"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "true to keep the clip for 24 h.",
+            "in": "query",
+            "name": "retain",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "audio/wav": {
+              "schema": {
+                "contentMediaType": "audio/wav",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transcription"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Transcribe a WAV clip with the failover chain.",
+        "tags": [
+          "voice"
+        ]
+      }
+    },
+    "/api/v1/ward": {
+      "get": {
+        "operationId": "getWard",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WardView"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Ward board: beds, latest readings, alerts and due items.",
+        "tags": [
+          "ward"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "api": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "synthetic": {
+                      "type": "boolean"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "api",
+                    "status",
+                    "synthetic",
+                    "version"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "security": [],
+        "summary": "Liveness and build version.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/metrics": {
+      "get": {
+        "operationId": "metrics",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "contentMediaType": "text/plain",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Prometheus text metrics.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "operationId": "openapi",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "security": [],
+        "summary": "This OpenAPI description.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/ready": {
+      "get": {
+        "description": "503 when the database is unavailable.",
+        "operationId": "ready",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "readiness": {
+                      "$ref": "#/components/schemas/Readiness"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "readiness",
+                    "version"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "security": [],
+        "summary": "Readiness: database schema and voice engines.",
+        "tags": [
+          "platform"
+        ]
+      }
+    }
+  },
+  "security": [
+    {
+      "bearer": []
+    }
+  ],
+  "servers": [
+    {
+      "description": "Local demo",
+      "url": "http://127.0.0.1:8787"
+    }
+  ],
+  "tags": [
+    {
+      "name": "alerts"
+    },
+    {
+      "name": "audit"
+    },
+    {
+      "name": "backup"
+    },
+    {
+      "name": "demo"
+    },
+    {
+      "name": "encounters"
+    },
+    {
+      "name": "handover"
+    },
+    {
+      "name": "platform"
+    },
+    {
+      "name": "proposals"
+    },
+    {
+      "name": "shifts"
+    },
+    {
+      "name": "sync"
+    },
+    {
+      "name": "voice"
+    },
+    {
+      "name": "ward"
+    }
+  ]
+}

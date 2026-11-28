@@ -52,7 +52,7 @@ type AlertInput struct {
 
 func (s *State) RefreshAlerts(now Instant) []string {
 	changed := []string{}
-	system := Actor{"system", "SYS", "system"}
+	system := systemActor
 	for _, e := range s.Encounters {
 		rows := s.currentObservations(e.ID, now)
 		active := map[string]bool{}

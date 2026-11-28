@@ -10,7 +10,7 @@ func DemoState() *State {
 	s := &State{Timezone: "Asia/Kolkata", Name: "District Hospital Sitapur · demo", DemoNow: &ms,
 		Encounters: []*Encounter{}, Assignments: []*Assignment{}, Observations: []*Observation{},
 		Proposals: []*Proposal{}, Alerts: []*Alert{}, Deferrals: []Deferral{}, Audit: []map[string]any{}}
-	seed := Actor{"seed", "DEMO", "seed"}
+	seed := Actor{ID: "seed", Initials: "DEMO", Role: "seed", DeviceID: "seed"}
 	fixtures := []struct {
 		name                             string
 		age, bed, cm, since, fhr, ageFHR int

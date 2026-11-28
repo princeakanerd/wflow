@@ -81,7 +81,7 @@ func (s *State) SetClock(mode string, wall time.Time) (Instant, []string, error)
 		return now, nil, fault.Invalid("INVALID_OPTION", "Clock mode must be paused, running or real.")
 	}
 	next := s.Now(wall)
-	s.audit(Actor{"system", "SYS", "system"}, "clock_"+mode, "", next, nil)
+	s.audit(systemActor, "clock_"+mode, "", next, nil)
 	return next, s.RefreshAlerts(next), nil
 }
 

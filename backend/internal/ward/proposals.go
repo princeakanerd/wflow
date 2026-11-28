@@ -59,6 +59,7 @@ type Proposal struct {
 	Status      string          `json:"status"`
 	ActorID     string          `json:"actorId"`
 	SessionID   string          `json:"sessionId"`
+	DeviceID    string          `json:"deviceId"`
 	Source      Source          `json:"source"`
 	CapturedAt  Instant         `json:"capturedAt"`
 	CreatedAt   Instant         `json:"createdAt"`
@@ -294,8 +295,9 @@ func (s *State) Propose(actor Actor, in ProposalInput, now Instant, wall time.Ti
 	if in.Ambiguities == nil {
 		in.Ambiguities = []Ambiguity{}
 	}
+	device, _ := s.device(actor)
 	p := &Proposal{ID: NewID(), Version: 1, Kind: in.Kind, Status: "pending", ActorID: actor.ID,
-		SessionID: in.SessionID, Source: src, CapturedAt: captured, CreatedAt: now, Entries: entries,
+		SessionID: in.SessionID, DeviceID: device, Source: src, CapturedAt: captured, CreatedAt: now, Entries: entries,
 		ExpiresAtMS: wall.Add(2 * time.Minute).UnixMilli(), Ambiguities: in.Ambiguities}
 	s.Proposals = append(s.Proposals, p)
 	return p, nil
@@ -466,7 +468,7 @@ func (s *State) PrepareVoiceUndo(actor Actor, bed int, now Instant, in *Proposal
 // revised or confirmed. It returns the IDs that changed.
 func (s *State) ExpireProposals(now Instant, wall time.Time) []string {
 	changed := []string{}
-	system := Actor{"system", "SYS", "system"}
+	system := systemActor
 	for _, p := range s.Proposals {
 		if p.Status != "pending" || p.ExpiresAtMS >= wall.UnixMilli() {
 			continue

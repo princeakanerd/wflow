@@ -98,7 +98,8 @@ func (a *api) importPreview(w http.ResponseWriter, r *http.Request, _ ward.Actor
 
 func (a *api) audit(w http.ResponseWriter, r *http.Request, _ ward.Actor) error {
 	q := r.URL.Query()
-	f := ward.AuditFilter{EncounterID: q.Get("encounterId"), ActorID: q.Get("actorId"), Type: q.Get("type")}
+	f := ward.AuditFilter{EncounterID: q.Get("encounterId"), ActorID: q.Get("actorId"),
+		DeviceID: q.Get("deviceId"), Type: q.Get("type")}
 	for name, target := range map[string]**ward.Instant{"from": &f.From, "to": &f.To} {
 		if text := q.Get(name); text != "" {
 			var at ward.Instant

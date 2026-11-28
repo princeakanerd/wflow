@@ -95,6 +95,10 @@ The API calls the service, which coordinates ward rules and uses interfaces for 
 
 ## API contract
 
+The machine-readable contract is [docs/openapi.json](docs/openapi.json) (OpenAPI 3.1), also served at `GET /openapi.json`. It is generated from the router's own route table and the Go request types, and a test fails if the committed file is stale: run `make openapi` after changing a route or type.
+
+Send `X-Device-ID: <device>` on requests from a recording device. Proposals and every audit row record it separately from the clinician; without the header the clinician's open shift supplies it.
+
 JSON mutations use `Content-Type: application/json` and a unique `Idempotency-Key` per distinct action. A retry sends the same key and payload. When configured, send `Authorization: Bearer <token>`. Error bodies use `{ "error": { "code": "...", "message": "..." } }`. A `409` means a conflict or an expired context. Refresh the applicable data before proposing another write.
 
 | Method and path under `/api/v1` | Result |
@@ -131,7 +135,7 @@ JSON mutations use `Content-Type: application/json` and a unique `Idempotency-Ke
 | POST `/shifts`, `/shifts/{id}/pause\|resume\|end`; GET `/shifts/current` | Recorder shifts with device ID. Pausing or ending is refused while that recorder has an unconfirmed proposal. |
 | POST `/alerts/{id}/events` with `type: "mute"` | Silence audio repeats for 1–30 `minutes`; the visual alert stays and the mute is audited. |
 | GET `/export/backup`; POST `/import/preview` | Schema-versioned JSON backup (no audio); preview validates duplicates, references and bed overlaps without changing anything. |
-| GET `/audit?encounterId=&actorId=&type=&from=&to=&limit=` | Filtered audit history, newest first. |
+| GET `/audit?encounterId=&actorId=&deviceId=&type=&from=&to=&limit=` | Filtered audit history, newest first. |
 | GET `/metrics/pilot` | De-identified pilot metrics with their definitions: FHR slot completeness, entry delay, alert response, proposal outcomes, entries by source. |
 | POST `/voice/command`, GET `/voice/providers` | See "Free voice models". |
 
@@ -166,6 +170,7 @@ When transcription opt-in returns an `audioClipId`, pass it together with the un
 | 0.5.0 | HTTP integration, reports, handover, roles, and batch sync |
 | 0.6.0 | Offline observation receipts, source clip retention, concurrent retry coverage, and a database migration smoke test |
 | 0.6.1 | Package separation, API compatibility checks, and regression coverage for atomic audio and ward changes |
+| 1.1.0 | Device ID on every proposal and audit row (`X-Device-ID`), OpenAPI 3.1 contract generated from the route table with drift and routing tests |
 | 1.0.0 | Workflow endpoints: shifts, clock modes, reset/restore with automatic backups, backup export and import preview, encounter list, all-parameter due list, spoken bed/due/handover answers, handover acknowledgements, alert mute, audit filters, de-identified pilot metrics |
 | 0.11.0 | Speech evaluation harness (`make eval-speech`, `docs/SPEECH_EVAL.md`) and the fixes it found: longer confirmations, "hand over", leading BID, more bed spellings, split तापमान |
 | 0.10.0 | Trained utterance classifier (pure Go, embedded, deterministic) deciding silence vs "please repeat" vs read-only answer when the grammar cannot parse; speculative-question and handover rules; see `docs/INTENT_MODEL.md` |

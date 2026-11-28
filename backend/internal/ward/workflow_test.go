@@ -43,7 +43,7 @@ func TestShiftLifecycle(t *testing.T) {
 	}
 	_, err = s.StartShift(nurse, "tablet-2", now)
 	requireFault(t, err, "SHIFT_ACTIVE")
-	_, err = s.ChangeShift(Actor{"other", "OT", "nurse"}, sh.ID, "end", now, wall)
+	_, err = s.ChangeShift(Actor{ID: "other", Initials: "OT", Role: "nurse"}, sh.ID, "end", now, wall)
 	requireFault(t, err, "SHIFT_NOT_OWNED")
 	if _, err := s.Propose(nurse, ProposalInput{Kind: "record", SessionID: "sh", Entries: []EntryInput{
 		{Bed: 1, Observations: []ObservationInput{{Field: "fhr", Value: 140.0}}}}}, now, wall); err != nil {

@@ -9,7 +9,7 @@ import (
 	"pehli-saans/backend/internal/fault"
 )
 
-var nurse = Actor{"demo-nurse", "DN", "nurse"}
+var nurse = Actor{ID: "demo-nurse", Initials: "DN", Role: "nurse"}
 
 func requireFault(t *testing.T, err error, code string) {
 	t.Helper()

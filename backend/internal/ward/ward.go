@@ -20,6 +20,27 @@ type Actor struct {
 	ID       string `json:"id"`
 	Initials string `json:"initials"`
 	Role     string `json:"role"`
+	// DeviceID is the recording device or session, kept separate from the
+	// clinician [USR-002]. Empty when the client did not identify itself.
+	DeviceID string `json:"deviceId,omitempty"`
+}
+
+// systemActor performs automatic actions such as expiry and escalation.
+var systemActor = Actor{ID: "system", Initials: "SYS", Role: "system", DeviceID: "server"}
+
+// device returns the device to record for an action and where it came from:
+// the request's own device header, else the actor's open shift, else none.
+func (s *State) device(actor Actor) (id, source string) {
+	if actor.Role == "system" || actor.Role == "seed" {
+		return actor.DeviceID, "server"
+	}
+	if actor.DeviceID != "" {
+		return actor.DeviceID, "request"
+	}
+	if sh := s.CurrentShift(actor.ID); sh != nil {
+		return sh.DeviceID, "shift"
+	}
+	return "", "none"
 }
 
 func (actor Actor) RequireWriter() error {
@@ -48,9 +69,15 @@ type State struct {
 	HandoverAcks []HandoverAck    `json:"handoverAcks"`
 }
 
+// Record appends an audit row for an action taken outside this package.
+func (s *State) Record(actor Actor, event, encounter string, at Instant, details map[string]any) {
+	s.audit(actor, event, encounter, at, details)
+}
+
 func (s *State) audit(actor Actor, event, encounter string, at Instant, details map[string]any) {
+	device, source := s.device(actor)
 	row := map[string]any{"id": NewID(), "actorId": actor.ID, "actorInitials": actor.Initials,
-		"type": event, "encounterId": encounter, "at": at}
+		"type": event, "encounterId": encounter, "at": at, "deviceId": device, "deviceSource": source}
 	for k, v := range details {
 		row[k] = v
 	}

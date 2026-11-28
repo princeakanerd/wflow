@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"pehli-saans/backend/internal/fault"
+	"pehli-saans/backend/internal/openapi"
 	"pehli-saans/backend/internal/service"
 	"pehli-saans/backend/internal/telemetry"
 	"pehli-saans/backend/internal/ward"
@@ -39,9 +40,56 @@ type api struct {
 	config      Config
 	credentials [][32]byte
 	limit       *limiter
+	spec        []byte
 }
 
 type endpoint func(http.ResponseWriter, *http.Request, ward.Actor) error
+
+// guard authenticates, rate-limits writes, and renders errors.
+func (a *api) guard(method string, handler endpoint) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		actor, err := a.authorize(r)
+		if err == nil && method == http.MethodPost {
+			if ok, wait := a.limit.allow(actor.ID); !ok {
+				w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
+				err = fault.New(429, "RATE_LIMITED", "Too many requests. Wait briefly and retry.")
+			}
+		}
+		if err == nil {
+			err = handler(w, r, actor)
+		}
+		if err != nil {
+			a.respondError(w, err)
+		}
+	}
+}
+
+func (a *api) health(w http.ResponseWriter, _ *http.Request) {
+	jsonReply(w, 200, map[string]any{"status": "ok", "api": "v1", "version": a.config.Version, "synthetic": true})
+}
+
+func (a *api) ready(w http.ResponseWriter, r *http.Request) {
+	ready := a.app.Ready(r.Context())
+	status := http.StatusOK
+	if !ready.Ready {
+		status = http.StatusServiceUnavailable
+	}
+	jsonReply(w, status, map[string]any{"version": a.config.Version, "readiness": ready})
+}
+
+func (a *api) metrics(w http.ResponseWriter, r *http.Request) {
+	if _, err := a.authorize(r); err != nil {
+		a.respondError(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+	_ = a.config.Metrics.Write(w)
+}
+
+func (a *api) openapi(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	_, _ = w.Write(a.spec)
+}
 
 func NewHandler(app *service.Service, config Config) http.Handler {
 	if config.Version == "" {
@@ -51,77 +99,19 @@ func NewHandler(app *service.Service, config Config) http.Handler {
 	for _, item := range config.Access {
 		a.credentials = append(a.credentials, sha256.Sum256([]byte(item.Token)))
 	}
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
-		jsonReply(w, 200, map[string]any{"status": "ok", "api": "v1", "version": config.Version, "synthetic": true})
-	})
-	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, r *http.Request) {
-		ready := app.Ready(r.Context())
-		status := http.StatusOK
-		if !ready.Ready {
-			status = http.StatusServiceUnavailable
-		}
-		jsonReply(w, status, map[string]any{"version": config.Version, "readiness": ready})
-	})
-	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
-		if _, err := a.authorize(r); err != nil {
-			a.respondError(w, err)
-			return
-		}
-		w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
-		_ = config.Metrics.Write(w)
-	})
-	add := func(method, path string, handler endpoint) {
-		mux.HandleFunc(method+" /api/v1"+path, func(w http.ResponseWriter, r *http.Request) {
-			actor, err := a.authorize(r)
-			if err == nil && method == http.MethodPost {
-				if ok, wait := a.limit.allow(actor.ID); !ok {
-					w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
-					err = fault.New(429, "RATE_LIMITED", "Too many requests. Wait briefly and retry.")
-				}
-			}
-			if err == nil {
-				err = handler(w, r, actor)
-			}
-			if err != nil {
-				a.respondError(w, err)
-			}
-		})
+	spec, err := openapi.Marshal(a.document())
+	if err != nil {
+		panic(err) // built from static Go values; a failure is a programming error
 	}
-	add("GET", "/capabilities", a.capabilities)
-	add("GET", "/ward", query(app.Ward))
-	add("GET", "/due", a.due)
-	add("GET", "/config", query(app.Config))
-	add("GET", "/encounters", a.encounters)
-	add("GET", "/handover/speech", a.handoverSpeech)
-	add("GET", "/shifts/current", a.currentShift)
-	add("GET", "/export/backup", a.exportBackup)
-	add("POST", "/import/preview", a.importPreview)
-	add("GET", "/audit", a.audit)
-	add("GET", "/metrics/pilot", query(app.Pilot))
-	add("GET", "/demo/backups", query(app.Backups))
-	add("GET", "/notifications", query(app.Notifications))
-	add("GET", "/handover", a.handover)
-	add("GET", "/encounters/{id}", a.encounterReport(false))
-	add("GET", "/encounters/{id}/report", a.encounterReport(false))
-	add("GET", "/encounters/{id}/observations.csv", a.encounterReport(true))
-	add("GET", "/audio/{id}", a.audio)
-	add("POST", "/voice/transcribe", a.transcribe)
-	add("POST", "/voice/speak", a.speak)
-	add("POST", "/voice/interpret", a.interpretVoice)
-	add("POST", "/voice/command", a.voiceCommand)
-	add("GET", "/voice/providers", a.voiceProviders)
-	add("POST", "/sync", a.sync)
-	for path, operation := range map[string]string{
-		"/encounters": "admit", "/encounters/{id}/move": "move", "/encounters/{id}/defer": "defer",
-		"/proposals": "proposal", "/proposals/{id}/arm": "arm", "/proposals/{id}/cancel": "cancel",
-		"/proposals/{id}/revise": "revise", "/proposals/{id}/confirm": "confirm",
-		"/alerts/{id}/events": "alert-event", "/demo/advance": "advance",
-		"/shifts": "shift-start", "/shifts/{id}/pause": "shift-pause", "/shifts/{id}/resume": "shift-resume",
-		"/shifts/{id}/end": "shift-end", "/demo/clock": "clock", "/demo/reset": "reset", "/demo/restore": "restore",
-		"/handover/acknowledgements": "handover-ack",
-	} {
-		add("POST", path, a.mutate(operation))
+	a.spec = spec
+	mux := http.NewServeMux()
+	for _, rt := range a.routes() {
+		pattern := rt.doc.Method + " " + rt.doc.Path
+		if rt.raw != nil {
+			mux.HandleFunc(pattern, rt.raw)
+			continue
+		}
+		mux.HandleFunc(pattern, a.guard(rt.doc.Method, rt.handle))
 	}
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		a.respondError(w, fault.New(404, "NOT_FOUND", "Route not found."))
@@ -145,7 +135,7 @@ func NewHandler(app *service.Service, config Config) http.Handler {
 				return
 			}
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, X-Request-ID")
+			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, X-Request-ID, X-Device-ID")
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}

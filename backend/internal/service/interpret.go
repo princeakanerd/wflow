@@ -12,23 +12,8 @@ import (
 	"pehli-saans/backend/internal/ward"
 )
 
-type voiceInput struct {
-	Transcript      string         `json:"transcript"`
-	Language        string         `json:"language"`
-	Kind            string         `json:"kind"`
-	Provider        *string        `json:"provider"`
-	CapturedAt      *ward.Instant  `json:"capturedAt"`
-	SessionID       string         `json:"sessionId"`
-	ProposalID      string         `json:"proposalId"`
-	ProposalVersion int            `json:"proposalVersion"`
-	AudioClipID     string         `json:"audioClipId"`
-	BedAssignments  map[int]string `json:"bedAssignments"`
-	// Confidence is the recogniser's score for kind "speech", if known.
-	Confidence *float64 `json:"confidence"`
-}
-
 func (app *Service) Interpret(ctx context.Context, actor ward.Actor, key string, body []byte) (any, error) {
-	in, err := input.Decode[voiceInput](body)
+	in, err := input.Decode[VoiceInput](body)
 	if err != nil {
 		return nil, err
 	}
@@ -40,7 +25,7 @@ func (app *Service) Interpret(ctx context.Context, actor ward.Actor, key string,
 // extra is merged into a stored mutation response (for example the
 // transcription that produced it) so a replay returns the same content.
 func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operation string, fingerprint []byte,
-	in voiceInput, extra map[string]any) (any, error) {
+	in VoiceInput, extra map[string]any) (any, error) {
 	if in.Language == "" {
 		in.Language = "hi-IN"
 	}
@@ -144,7 +129,7 @@ func verifyVoiceAssignments(cmd speech.Command, expected map[int]string, before,
 	return nil
 }
 
-func voiceMutation(ctx context.Context, audio Tx, s *ward.State, actor ward.Actor, cmd speech.Command, in voiceInput,
+func voiceMutation(ctx context.Context, audio Tx, s *ward.State, actor ward.Actor, cmd speech.Command, in VoiceInput,
 	captured, now ward.Instant, wall time.Time) (map[string]any, error) {
 	src := &ward.SourceInput{Kind: in.Kind, Transcript: &in.Transcript,
 		Language: &in.Language, Provider: in.Provider, CapturedAt: &captured}

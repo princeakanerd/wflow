@@ -47,10 +47,7 @@ func apply(ctx context.Context, audio Tx, s *ward.State, actor ward.Actor, op, t
 		e, assignment, err := s.Admit(actor, in, now)
 		return map[string]any{"encounter": e, "assignment": assignment}, err
 	case "move":
-		in, err := input.Decode[struct {
-			Bed              int `json:"bed"`
-			ExpectedRevision int `json:"expectedRevision"`
-		}](body)
+		in, err := input.Decode[MoveInput](body)
 		if err != nil {
 			return nil, err
 		}
@@ -126,33 +123,27 @@ func apply(ctx context.Context, audio Tx, s *ward.State, actor ward.Actor, op, t
 		alert, err := s.RecordAlertEvent(actor, target, in, now)
 		return map[string]any{"alert": alert}, err
 	case "advance":
-		in, err := input.Decode[struct {
-			Minutes int `json:"minutes"`
-		}](body)
+		in, err := input.Decode[AdvanceInput](body)
 		if err != nil {
 			return nil, err
 		}
 		next, alerts, err := s.Advance(in.Minutes, wall)
 		return map[string]any{"asOf": next, "changedAlerts": alerts}, err
 	case "shift-start":
-		in, err := input.Decode[struct {
-			DeviceID string `json:"deviceId"`
-		}](body)
+		in, err := input.Decode[ShiftStartInput](body)
 		if err != nil {
 			return nil, err
 		}
 		shift, err := s.StartShift(actor, in.DeviceID, now)
 		return map[string]any{"shift": shift}, err
 	case "shift-pause", "shift-resume", "shift-end":
-		if _, err := input.Decode[struct{}](body); err != nil {
+		if _, err := input.Decode[Empty](body); err != nil {
 			return nil, err
 		}
 		shift, err := s.ChangeShift(actor, target, strings.TrimPrefix(op, "shift-"), now, wall)
 		return map[string]any{"shift": shift}, err
 	case "clock":
-		in, err := input.Decode[struct {
-			Mode string `json:"mode"`
-		}](body)
+		in, err := input.Decode[ClockInput](body)
 		if err != nil {
 			return nil, err
 		}
@@ -178,10 +169,7 @@ func apply(ctx context.Context, audio Tx, s *ward.State, actor ward.Actor, op, t
 // [DEM-008, EXP-010, EXP-011].
 func replaceWard(ctx context.Context, audio Tx, s *ward.State, actor ward.Actor, op string, body []byte,
 	now ward.Instant, wall time.Time) (map[string]any, error) {
-	in, err := input.Decode[struct {
-		Confirm  string `json:"confirm"`
-		BackupID string `json:"backupId"`
-	}](body)
+	in, err := input.Decode[ReplaceInput](body)
 	if err != nil {
 		return nil, err
 	}
@@ -221,8 +209,7 @@ func replaceWard(ctx context.Context, audio Tx, s *ward.State, actor ward.Actor,
 	*s = *next
 	asOf := s.Now(wall)
 	revived := s.CancelPending("restored from backup", asOf)
-	s.Audit = append(s.Audit, map[string]any{"id": ward.NewID(), "actorId": actor.ID, "actorInitials": actor.Initials,
-		"type": "ward_" + op, "encounterId": "", "at": asOf, "backupId": backupID, "restoredFrom": in.BackupID})
+	s.Record(actor, "ward_"+op, "", asOf, map[string]any{"backupId": backupID, "restoredFrom": in.BackupID})
 	return map[string]any{"backupId": backupID, "asOf": asOf, "cancelledProposals": cancelled,
 		"cancelledRestoredProposals": revived}, nil
 }

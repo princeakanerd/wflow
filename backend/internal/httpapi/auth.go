@@ -9,12 +9,29 @@ import (
 	"strings"
 
 	"pehli-saans/backend/internal/fault"
+	"pehli-saans/backend/internal/input"
 	"pehli-saans/backend/internal/ward"
 )
 
 var bearer = regexp.MustCompile(`(?i)^bearer ([^\s]+)$`)
 
+// authorize identifies the clinician from the bearer token and the device
+// from the optional X-Device-ID header [USR-002].
 func (a *api) authorize(r *http.Request) (ward.Actor, error) {
+	actor, err := a.clinician(r)
+	if err != nil {
+		return actor, err
+	}
+	if device := r.Header.Get("X-Device-ID"); device != "" {
+		if !input.ID(device) {
+			return ward.Actor{}, fault.Invalid("INVALID_DEVICE_ID", "X-Device-ID must be letters, digits, '.', '_', ':' or '-', at most 100 characters.")
+		}
+		actor.DeviceID = device
+	}
+	return actor, nil
+}
+
+func (a *api) clinician(r *http.Request) (ward.Actor, error) {
 	if len(a.credentials) == 0 {
 		host := r.Host
 		if h, _, err := net.SplitHostPort(host); err == nil {

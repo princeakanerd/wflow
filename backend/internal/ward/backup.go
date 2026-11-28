@@ -121,7 +121,7 @@ func (s *State) CancelPending(reason string, now Instant) int {
 		if p.Status == "pending" {
 			p.Status = "cancelled"
 			n++
-			s.audit(Actor{"system", "SYS", "system"}, "proposal_cancelled", "", now, map[string]any{"proposalId": p.ID, "reason": reason})
+			s.audit(systemActor, "proposal_cancelled", "", now, map[string]any{"proposalId": p.ID, "reason": reason})
 		}
 	}
 	return n
@@ -129,9 +129,9 @@ func (s *State) CancelPending(reason string, now Instant) int {
 
 // AuditFilter selects audit rows [COR-010].
 type AuditFilter struct {
-	EncounterID, ActorID, Type string
-	From, To                   *Instant
-	Limit                      int
+	EncounterID, ActorID, DeviceID, Type string
+	From, To                             *Instant
+	Limit                                int
 }
 
 // AuditQuery returns matching rows, newest first.
@@ -146,7 +146,7 @@ func (s *State) AuditQuery(f AuditFilter) ([]map[string]any, error) {
 	for i := len(s.Audit) - 1; i >= 0 && len(out) < f.Limit; i-- {
 		row := s.Audit[i]
 		if f.EncounterID != "" && row["encounterId"] != f.EncounterID || f.ActorID != "" && row["actorId"] != f.ActorID ||
-			f.Type != "" && row["type"] != f.Type {
+			f.Type != "" && row["type"] != f.Type || f.DeviceID != "" && row["deviceId"] != f.DeviceID {
 			continue
 		}
 		if f.From != nil || f.To != nil {

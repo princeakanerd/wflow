@@ -12,12 +12,7 @@ import (
 )
 
 func (app *Service) Sync(ctx context.Context, actor ward.Actor, body []byte) ([]map[string]any, error) {
-	type event struct {
-		Key       string          `json:"key"`
-		Operation string          `json:"operation"`
-		Target    string          `json:"target"`
-		Body      json.RawMessage `json:"body"`
-	}
+	// Events are decoded one by one so a malformed event is rejected alone.
 	in, err := input.Decode[struct {
 		Events []json.RawMessage `json:"events"`
 	}](body)
@@ -30,7 +25,7 @@ func (app *Service) Sync(ctx context.Context, actor ward.Actor, body []byte) ([]
 	results := []map[string]any{}
 	for _, raw := range in.Events {
 		var data json.RawMessage
-		e, err := input.Decode[event](raw)
+		e, err := input.Decode[SyncEvent](raw)
 		if err == nil {
 			switch {
 			case !slices.Contains([]string{"admit", "move", "defer", "alert-event", "offline-record"}, e.Operation):

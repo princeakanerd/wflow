@@ -69,7 +69,7 @@ func (app *Service) VoiceCommand(ctx context.Context, actor ward.Actor, key stri
 		t.Language = language
 	}
 	provider := t.Provider + ":" + t.Model
-	vi := voiceInput{Transcript: t.Transcript, Language: language, Kind: "speech", Provider: &provider,
+	vi := VoiceInput{Transcript: t.Transcript, Language: language, Kind: "speech", Provider: &provider,
 		CapturedAt: in.CapturedAt, SessionID: in.SessionID, AudioClipID: t.AudioClipID, BedAssignments: in.BedAssignments,
 		Confidence: t.Confidence}
 	result, err := app.interpret(ctx, actor, key, "voice-command", fingerprint, vi, map[string]any{"transcription": t})

@@ -44,6 +44,12 @@ func (s *State) pendingFor(actorID string, wall time.Time) bool {
 }
 
 func (s *State) StartShift(actor Actor, deviceID string, now Instant) (*Shift, error) {
+	switch {
+	case deviceID == "":
+		deviceID = actor.DeviceID
+	case actor.DeviceID != "" && actor.DeviceID != deviceID:
+		return nil, fault.Invalid("DEVICE_MISMATCH", "The shift's device ID differs from this request's X-Device-ID.")
+	}
 	if !input.ID(deviceID) {
 		return nil, fault.Invalid("INVALID_ID", "Device ID must be a stable identifier.")
 	}

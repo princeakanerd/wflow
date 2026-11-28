@@ -32,7 +32,7 @@ All data is synthetic. Nothing here authorises use with real patients.
 | BFR-USR-02 | Observer mutation attempts are rejected at the service boundary with `403 READ_ONLY` [AC-009]. | Done |
 | BFR-USR-03 | Shift lifecycle: `POST /api/v1/shifts` start, `POST /shifts/{id}/pause|resume|end`, `GET /shifts/current`. Ending a shift never closes encounters, alerts or timers [USR-005, USR-006]. | Done v1.0 |
 | BFR-USR-04 | A shift cannot end and an actor switch is refused while that actor has a pending, unexpired proposal (`409 CONFIRMATION_PENDING`) [USR-007, AC-008]. | Done v1.0 |
-| BFR-USR-05 | Device/session ID is recorded separately from the clinician on every proposal and audit row [USR-002]. | Partial v1.0 — shifts record the device ID; per-audit-row device ID remains P1 |
+| BFR-USR-05 | Device/session ID is recorded separately from the clinician on every proposal and audit row [USR-002]. | Done v1.1 (see BFR-DEV-01–06) |
 
 ## 3. Ward configuration and the demo clock
 
@@ -170,19 +170,85 @@ Measured by synthesising Hindi commands with Piper (`hi_IN-pratham-medium`) and 
 | 0.10.0 | Trained utterance classifier | BFR-NLP-04–05, BFR-NLP-16 |
 | 0.11.0 | Speech evaluation harness and the fixes it found | BFR-ASR-13–14, BFR-NLP-20–23 |
 | 1.0.0 | Remaining workflow endpoints | BFR-USR-03–05, BFR-SET-01–03, BFR-PAT-05, BFR-CLN-04, BFR-CLN-06, BFR-NLP-07, BFR-QRY-02–03, BFR-EXP-01–03, BFR-MET-01 |
+| 1.1.0 | Device on every audit row; OpenAPI contract | BFR-DEV-01–06, BFR-DOC-01–06 |
+| 1.2.0 | Streaming recognition | BFR-STR-01–06 |
+| 1.3.0 | Marathi, Bengali, Tamil | BFR-LNG-01–05 |
+| 1.4.0 | Human-recording evaluation | BFR-HRE-01–04 |
+| 1.5.0 | Containers and CI | BFR-OPS-01–04 |
+| 1.6.0 | Soak test | BFR-SOAK-01–04 |
 
 Each version: implement → unit and HTTP tests (`go test -race`) → `go vet` and gofmt → manual smoke test against a running server → commit and annotated tag → review for gaps and extend this table.
 
-## 12. Next iteration (gaps found in the v1.0 review)
+## 12. Version 1.x iteration (gaps found in the v1.0 review)
 
-These are not implemented. They are listed so no reader mistakes the current scope for completeness.
+The v1.0 review found seven gaps (BFR-NXT-01–07). Each is broken down below into testable requirements and assigned a version.
 
-| ID | Requirement | Why |
+### 12.1 Device on every audit row — BFR-NXT-01 (v1.1)
+
+| ID | Requirement | Status |
 |---|---|---|
-| BFR-NXT-01 | Record the device/session ID on every audit row, not only on shifts [USR-002]. | Completes BFR-USR-05. |
-| BFR-NXT-02 | OpenAPI 3 description of every route, checked in CI against the router so the two cannot drift. | The frontend needs a machine-readable contract. |
-| BFR-NXT-03 | Streaming recognition: a WebSocket endpoint that accepts audio frames with server-side voice-activity detection and returns partial and final transcripts [AUD-006, API-001]. | Continuous listening without uploading a file per utterance. |
-| BFR-NXT-04 | Marathi, Bengali and Tamil grammars, each released only after the speech harness passes for that language [ASR-002, ASR-003]. | Whisper already transcribes them; the grammar does not interpret them. |
-| BFR-NXT-05 | Speech evaluation with consented human recordings from labour rooms, kept as a frozen held-out set [MOD-007]. | Synthetic Piper speech is cleaner than real rooms; current numbers are an upper bound. |
-| BFR-NXT-06 | Container images and a compose file for the API, whisper.cpp and Piper, plus a CI workflow running lint, race tests and `make train` reproducibility. | One-command setup and regression protection. |
-| BFR-NXT-07 | Soak test: an hour of scripted commands, interruptions and engine failures with checks for duplicate writes, runaway retries and memory growth [NFR-008]. | Evidence for reliability claims. |
+| BFR-DEV-01 | Any authenticated request may carry `X-Device-ID` (a stable identifier: letters, digits, `._:-`, at most 100 characters). An invalid value is refused with 422 `INVALID_DEVICE_ID`; CORS allows the header. | Done v1.1 |
+| BFR-DEV-02 | Every audit row carries `deviceId` and `deviceSource`: `request` (the header), `shift` (the clinician's open shift when no header was sent), `server` (system and seed actions) or `none`. | Done v1.1 |
+| BFR-DEV-03 | Every proposal stores the device it was created from, so a confirmation can be traced to the device that heard it. | Done v1.1 |
+| BFR-DEV-04 | `POST /shifts` takes the device from the header when the body omits it; a body that names a different device than the header is refused with 422 `DEVICE_MISMATCH`. | Done v1.1 |
+| BFR-DEV-05 | `GET /audit?deviceId=` filters by device. | Done v1.1 |
+| BFR-DEV-06 | Ward reset and restore rows are written through the same audit path, so they too carry the device. | Done v1.1 |
+
+### 12.2 Machine-readable contract — BFR-NXT-02 (v1.1)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-DOC-01 | One route table drives both HTTP registration and documentation; a route cannot be served without being documented. | Done v1.1 |
+| BFR-DOC-02 | Request schemas are generated by reflection from the Go types the handlers decode (`additionalProperties: false` where unknown fields are refused); response schemas from the domain types or by property example. Anonymous request structs were named for this. | Done v1.1 |
+| BFR-DOC-03 | `GET /openapi.json` serves the OpenAPI 3.1 description without authentication. | Done v1.1 |
+| BFR-DOC-04 | `docs/openapi.json` is committed; a test fails when it differs from the generated description (`make openapi` regenerates it). Another test calls every documented route and fails if the router answers with its not-found fallback. | Done v1.1 |
+| BFR-DOC-05 | Every operation has a unique `operationId`, a `default` structured error response, bearer security unless public, and the `X-Device-ID` and (for writes) `Idempotency-Key` header parameters. | Done v1.1 |
+| BFR-DOC-06 | The document passes `openapi-spec-validator`; CI runs it. | Done v1.1 (CI in v1.5) |
+
+### 12.3 Streaming recognition — BFR-NXT-03 (v1.2)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-STR-01 | `GET /api/v1/voice/stream` upgrades to a WebSocket. Browsers cannot set headers on a WebSocket, so the token may also be sent as the subprotocol `bearer.<token>` next to `pehli-saans.v1` (never in the URL, which is logged). The configured browser origin is enforced. | Planned |
+| BFR-STR-02 | Protocol: the client sends a JSON `start` message (language, sample rate, session ID, optional bed assignments, whether to interpret), then binary frames of 16-bit little-endian mono PCM, then `stop`. The server answers `ready`, then events. | Planned |
+| BFR-STR-03 | Server-side voice-activity detection on 20 ms frames: an adaptive noise floor, speech start after sustained energy above it, end after 700 ms of silence, 300 ms of pre-roll kept, segments shorter than 300 ms dropped as clicks, and a forced cut at 15 s. | Planned |
+| BFR-STR-04 | Events: `speech_start`; `partial` (re-transcription of the growing segment at most every 1.5 s, labelled non-actionable and never interpreted); `final` (transcript, utterance number, timings); and, when requested, `interpretation` through the same idempotent path as `/voice/interpret` with key `<sessionId>-u<n>`. | Planned |
+| BFR-STR-05 | Limits: binary frames ≤ 64 KB, sessions ≤ 10 min, 30 s idle timeout, one transcription in flight per stream (partials are skipped rather than queued), at most two streams per clinician. Violations close the stream with a JSON `error` event and a close code. | Planned |
+| BFR-STR-06 | Metrics: active streams, utterances finalised, segments dropped as noise, partials skipped as busy. | Planned |
+
+### 12.4 Marathi, Bengali and Tamil — BFR-NXT-04 (v1.3)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-LNG-01 | Locales `mr-IN`, `bn-IN` and `ta-IN` are accepted by every endpoint that takes a language. | Planned |
+| BFR-LNG-02 | Number words 0–999 in each language are generated from Unicode CLDR spell-out data, not typed by hand, and the language's native digits are read as digits. | Planned |
+| BFR-LNG-03 | Each language has bed, field, unit, confirm, cancel, due, handover and doctor-informed vocabulary mapped onto the existing grammar, so every safety rule (no fuzzy numbers, bed required, ambiguity hints, speculative guard) applies unchanged. | Planned |
+| BFR-LNG-04 | The utterance classifier was trained on Hindi and English only, so it is not consulted for these locales. | Planned |
+| BFR-LNG-05 | A language is enabled only after the speech harness, using eSpeak NG voices for that language and whisper.cpp, shows zero critical outcomes on its scripted cases. A language that fails stays disabled and its report says why. | Planned |
+
+### 12.5 Human-recording evaluation — BFR-NXT-05 (v1.4)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-HRE-01 | A recording manifest format: clip file, SHA-256, language, scripted case, pseudonymous speaker, consent record ID and scope, and recording environment. No patient identifiers are allowed. | Planned |
+| BFR-HRE-02 | A frozen held-out set: a lock file pins the manifest's hash; evaluation refuses to run on a changed set unless it is re-frozen explicitly, and training refuses any overlap with held-out transcripts. | Planned |
+| BFR-HRE-03 | `speech-eval -recordings <dir>` scores human clips with the same safety outcomes and writes a separate report. | Planned |
+| BFR-HRE-04 | A recording protocol for collectors: consent wording, what to say, room conditions, and de-identification rules. A prompt sheet is generated from the scripted cases. | Planned |
+
+### 12.6 Containers and CI — BFR-NXT-06 (v1.5)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-OPS-01 | A multi-stage API image: a static binary (pure-Go SQLite, no cgo) on a distroless base, running as non-root with a health check. | Planned |
+| BFR-OPS-02 | Images for whisper.cpp (built from source) and the Piper HTTP server; models are fetched into a named volume by a one-shot init service and checked against SHA-256. | Planned |
+| BFR-OPS-03 | `compose.yaml` starts the model fetcher, whisper, Piper and the API in dependency order with health checks; the API reads its engine URLs from the environment. | Planned |
+| BFR-OPS-04 | A CI workflow runs gofmt and vet, race tests, the OpenAPI drift test and validator, `make train` reproducibility (`git diff --exit-code`), and image builds. | Planned |
+
+### 12.7 Soak test — BFR-NXT-07 (v1.6)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-SOAK-01 | `cmd/soak` runs the real handler and SQLite store for a set duration (one hour by default) with scripted command flows: interpret → arm → confirm, cancellations, revisions, queries, retries with the same idempotency key, and clients that abandon requests mid-flight. | Planned |
+| BFR-SOAK-02 | Engine faults are injected behind the real failover chain: errors, timeouts and slow replies. | Planned |
+| BFR-SOAK-03 | Checks: every committed observation matches exactly one confirmed proposal (no duplicate writes); engine calls are bounded by requests × engines (no runaway retries); open breakers stop calls; heap after GC and goroutine counts reach a plateau; no 500 responses. | Planned |
+| BFR-SOAK-04 | A report (`docs/SOAK.md`) records duration, request mix, latencies and the result of each check. | Planned |

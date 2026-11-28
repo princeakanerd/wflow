@@ -1,7 +1,7 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION:v%=%)
 
-.PHONY: all build test race vet fmt lint cover run clean train eval-speech
+.PHONY: all build test race vet fmt lint cover run clean train eval-speech openapi
 
 all: lint test build
 
@@ -40,6 +40,11 @@ train:
 # README "Free voice models". It rewrites docs/SPEECH_EVAL.md and .json.
 eval-speech:
 	go run ./cmd/speech-eval
+
+# openapi regenerates docs/openapi.json from the route table; the httpapi
+# tests fail when the committed file is stale.
+openapi:
+	go run ./cmd/openapi
 
 clean:
 	go clean ./...

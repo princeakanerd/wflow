@@ -1,0 +1,177 @@
+package httpapi
+
+import (
+	"net/http"
+
+	"pehli-saans/backend/internal/openapi"
+	"pehli-saans/backend/internal/service"
+	"pehli-saans/backend/internal/speech"
+	"pehli-saans/backend/internal/ward"
+)
+
+// ContractVersion is the version of the documented API contract. It moves
+// with the release whenever a route, parameter or schema changes.
+const ContractVersion = "1.1.0"
+
+// route binds one documented operation to its handler. Exactly one of
+// handle (authenticated, under /api/v1) and raw (served as-is) is set.
+type route struct {
+	doc    openapi.Op
+	handle endpoint
+	raw    http.HandlerFunc
+}
+
+type obj = map[string]any
+
+func q(name, description string) openapi.Param {
+	return openapi.Param{Name: name, Description: description}
+}
+
+var (
+	bedQuery      = openapi.Param{Name: "bed", Description: "Bed number 1–6.", Schema: obj{"type": "integer", "minimum": 1, "maximum": ward.BedCount}}
+	languageQuery = openapi.Param{Name: "language", Description: "hi-IN (default) or en-IN.", Schema: obj{"type": "string", "enum": []string{"hi-IN", "en-IN"}}}
+	audioBody     = "audio/wav"
+)
+
+func (a *api) routes() []route {
+	app := a.app
+	r := []route{
+		{doc: openapi.Op{Method: "GET", Path: "/health", ID: "health", Summary: "Liveness and build version.", Tag: "platform", Public: true,
+			Response: obj{"status": "", "api": "", "version": "", "synthetic": false}}, raw: a.health},
+		{doc: openapi.Op{Method: "GET", Path: "/ready", ID: "ready", Summary: "Readiness: database schema and voice engines.", Tag: "platform", Public: true,
+			Description: "503 when the database is unavailable.", Response: obj{"version": "", "readiness": service.Readiness{}}}, raw: a.ready},
+		{doc: openapi.Op{Method: "GET", Path: "/openapi.json", ID: "openapi", Summary: "This OpenAPI description.", Tag: "platform", Public: true}, raw: a.openapi},
+		{doc: openapi.Op{Method: "GET", Path: "/metrics", ID: "metrics", Summary: "Prometheus text metrics.", Tag: "platform", ResponseMedia: "text/plain"}, raw: a.metrics},
+
+		v1("GET", "/capabilities", "capabilities", "What this server supports and who the caller is.", "platform", a.capabilities, nil),
+		v1("GET", "/ward", "getWard", "Ward board: beds, latest readings, alerts and due items.", "ward", query(app.Ward), ward.WardView{}),
+		v1("GET", "/config", "getConfig", "Ward profile, clock mode and alert settings.", "ward", query(app.Config), nil),
+		withQuery(v1("GET", "/due", "getDue", "Who is due, with a spoken answer in Hindi and English.", "ward", a.due,
+			obj{"asOf": ward.Instant{}, "tasks": []ward.DueTask{}, "answer": ward.Answer{}}),
+			openapi.Param{Name: "fields", Description: "fhr (default) or all.", Schema: obj{"type": "string", "enum": []string{"fhr", "all"}}}),
+		withQuery(v1("GET", "/encounters", "listEncounters", "Encounters with bed and stage.", "encounters", a.encounters, nil),
+			openapi.Param{Name: "status", Description: "active, closed or all.", Schema: obj{"type": "string", "enum": []string{"active", "closed", "all"}}}),
+		v1("GET", "/encounters/{id}", "getEncounter", "One encounter's report.", "encounters", a.encounterReport(false), ward.EncounterReport{}),
+		v1("GET", "/encounters/{id}/report", "getEncounterReport", "One encounter's report (alias).", "encounters", a.encounterReport(false), ward.EncounterReport{}),
+		replyAs(v1("GET", "/encounters/{id}/observations.csv", "exportObservationsCSV", "Observations as CSV.", "encounters", a.encounterReport(true), nil), "text/csv"),
+		withQuery(v1("GET", "/handover", "getHandover", "Structured handover for the ward or one bed.", "handover", a.handover, nil), bedQuery),
+		withQuery(v1("GET", "/handover/speech", "getHandoverSpeech", "Handover as short spoken chunks.", "handover", a.handoverSpeech,
+			obj{"asOf": ward.Instant{}, "wardRevision": 0, "language": "", "chunks": []string{}}), bedQuery, languageQuery),
+		v1("GET", "/shifts/current", "getCurrentShift", "The caller's open shift; 404 when none.", "shifts", a.currentShift, obj{"shift": ward.Shift{}}),
+		replyAs(v1("GET", "/export/backup", "exportBackup", "Full ward backup as a JSON download.", "backup", a.exportBackup, ward.Backup{}), ""),
+		withQuery(v1("GET", "/audit", "queryAudit", "Audit rows, newest first.", "audit", a.audit, obj{"count": 0, "events": []map[string]any{}}),
+			q("encounterId", "Only rows for this encounter."), q("actorId", "Only rows by this clinician."),
+			q("deviceId", "Only rows from this device."), q("type", "Only rows of this event type."),
+			openapi.Param{Name: "from", Description: "Earliest time, ISO UTC.", Schema: obj{"type": "string", "format": "date-time"}},
+			openapi.Param{Name: "to", Description: "Latest time, ISO UTC.", Schema: obj{"type": "string", "format": "date-time"}},
+			openapi.Param{Name: "limit", Description: "1–1000, default 200.", Schema: obj{"type": "integer", "minimum": 1, "maximum": 1000}}),
+		v1("GET", "/metrics/pilot", "getPilotMetrics", "De-identified pilot metrics with definitions.", "audit", query(app.Pilot), ward.PilotMetrics{}),
+		v1("GET", "/demo/backups", "listBackups", "Automatic backups taken before reset and restore.", "backup", query(app.Backups), nil),
+		v1("GET", "/notifications", "getNotifications", "Unmuted alert notifications and reminders.", "alerts", query(app.Notifications), nil),
+		replyAs(v1("GET", "/audio/{id}", "getAudioClip", "A retained source-audio clip.", "voice", a.audio, nil), "audio/*"),
+		v1("GET", "/voice/providers", "getVoiceProviders", "Configured speech engines and their circuit-breaker state.", "voice", a.voiceProviders, nil),
+
+		withQuery(rawBody(v1("POST", "/voice/transcribe", "transcribe", "Transcribe a WAV clip with the failover chain.", "voice", a.transcribe, speech.Transcription{}), audioBody),
+			languageQuery, openapi.Param{Name: "retain", Description: "true to keep the clip for 24 h.", Schema: obj{"type": "boolean"}}),
+		replyAs(withBody(v1("POST", "/voice/speak", "speak", "Speak a proposal read-back, alert or due answer as WAV.", "voice", a.speak, nil), service.SpeakInput{}), "audio/wav"),
+		withBody(v1("POST", "/voice/interpret", "interpret", "Interpret a transcript into an answer, a clarifying question or a proposal.", "voice", a.interpretVoice, nil), service.VoiceInput{}),
+		withQuery(rawBody(v1("POST", "/voice/command", "voiceCommand", "Audio in, interpretation out: transcribe then interpret in one idempotent call.", "voice", a.voiceCommand, nil), audioBody),
+			languageQuery, q("sessionId", "Client session for this utterance."),
+			openapi.Param{Name: "retain", Description: "true to keep the clip for 24 h.", Schema: obj{"type": "boolean"}},
+			openapi.Param{Name: "capturedAt", Description: "When recording began, ISO UTC.", Schema: obj{"type": "string", "format": "date-time"}},
+			q("bedAssignments", "JSON object of bed number to assignment ID captured when recording began.")),
+		lenient(withBody(v1("POST", "/import/preview", "previewImport", "Validate a backup file without importing it (8 MB limit).", "backup", a.importPreview,
+			obj{"validation": ward.Validation{}, "generatedAt": ward.Instant{}, "serverVersion": "", "changesApplied": false}), ward.Backup{})),
+		withBody(v1("POST", "/sync", "sync", "Replay up to 50 queued offline events.", "sync", a.sync, obj{"results": []map[string]any{}}), service.SyncInput{}),
+	}
+	type mutation struct {
+		path, id, summary, tag, operation string
+		in, out                           any
+	}
+	recorded := obj{"proposal": ward.Proposal{}, "observations": []ward.Observation{}, "encounters": []ward.Encounter{}, "changedAlerts": []ward.Alert{}}
+	preview := obj{"proposal": ward.Proposal{}, "language": "", "warnings": []map[string]any{}, "readback": map[string][]ward.ReadbackLine{}}
+	clock := obj{"asOf": ward.Instant{}, "changedAlerts": []ward.Alert{}}
+	replaced := obj{"backupId": "", "asOf": ward.Instant{}, "cancelledProposals": 0, "cancelledRestoredProposals": 0}
+	for _, m := range []mutation{
+		{"/encounters", "admitEncounter", "Admit a woman to a bed.", "encounters", "admit", ward.AdmitInput{}, obj{"encounter": ward.Encounter{}, "assignment": ward.Assignment{}}},
+		{"/encounters/{id}/move", "moveEncounter", "Move an encounter to another bed.", "encounters", "move", service.MoveInput{}, obj{"encounter": ward.Encounter{}, "assignment": ward.Assignment{}}},
+		{"/encounters/{id}/defer", "deferReminder", "Defer a due reminder with a reason.", "encounters", "defer", ward.DeferInput{}, obj{"deferral": ward.Deferral{}}},
+		{"/proposals", "createProposal", "Create a proposal and its read-back.", "proposals", "proposal", ward.ProposalInput{}, preview},
+		{"/proposals/{id}/arm", "armProposal", "Arm a proposal after its read-back was spoken (15 s reply window).", "proposals", "arm", ward.ProposalRef{}, obj{"proposal": ward.Proposal{}}},
+		{"/proposals/{id}/cancel", "cancelProposal", "Cancel a pending proposal.", "proposals", "cancel", ward.ProposalRef{}, obj{"proposal": ward.Proposal{}}},
+		{"/proposals/{id}/revise", "reviseProposal", "Replace a pending proposal's values; returns a new version.", "proposals", "revise", ward.RevisionInput{}, preview},
+		{"/proposals/{id}/confirm", "confirmProposal", "Confirm an armed proposal and commit every entry atomically.", "proposals", "confirm", ward.Confirmation{}, recorded},
+		{"/alerts/{id}/events", "recordAlertEvent", "Acknowledge, escalate, resolve, mute or unmute an alert.", "alerts", "alert-event", ward.AlertInput{}, obj{"alert": ward.Alert{}}},
+		{"/demo/advance", "advanceClock", "Advance the simulated clock.", "demo", "advance", service.AdvanceInput{}, clock},
+		{"/demo/clock", "setClock", "Pause, run or use the real clock.", "demo", "clock", service.ClockInput{}, obj{"asOf": ward.Instant{}, "mode": "", "changedAlerts": []ward.Alert{}}},
+		{"/demo/reset", "resetWard", "Back up, then reset the demo ward.", "demo", "reset", service.ReplaceInput{}, replaced},
+		{"/demo/restore", "restoreWard", "Back up, then restore a stored backup.", "demo", "restore", service.ReplaceInput{}, replaced},
+		{"/shifts", "startShift", "Start a shift on a device.", "shifts", "shift-start", service.ShiftStartInput{}, obj{"shift": ward.Shift{}}},
+		{"/shifts/{id}/pause", "pauseShift", "Pause a shift.", "shifts", "shift-pause", service.Empty{}, obj{"shift": ward.Shift{}}},
+		{"/shifts/{id}/resume", "resumeShift", "Resume a shift.", "shifts", "shift-resume", service.Empty{}, obj{"shift": ward.Shift{}}},
+		{"/shifts/{id}/end", "endShift", "End a shift; refused while a proposal is pending.", "shifts", "shift-end", service.Empty{}, obj{"shift": ward.Shift{}}},
+		{"/handover/acknowledgements", "acknowledgeHandover", "Acknowledge a handover at a ward revision.", "handover", "handover-ack", ward.HandoverAckInput{}, obj{"acknowledgement": ward.HandoverAck{}}},
+	} {
+		rt := withBody(v1("POST", m.path, m.id, m.summary, m.tag, a.mutate(m.operation), m.out), m.in)
+		rt.doc.Status = mutationStatus(m.operation)
+		r = append(r, rt)
+	}
+	return r
+}
+
+func mutationStatus(operation string) int {
+	switch operation {
+	case "admit", "proposal", "shift-start", "handover-ack":
+		return http.StatusCreated
+	}
+	return http.StatusOK
+}
+
+func v1(method, path, id, summary, tag string, handle endpoint, response any) route {
+	return route{doc: openapi.Op{Method: method, Path: "/api/v1" + path, ID: id, Summary: summary, Tag: tag, Response: response}, handle: handle}
+}
+
+func withQuery(r route, params ...openapi.Param) route {
+	r.doc.Query = append(r.doc.Query, params...)
+	return r
+}
+
+func withBody(r route, body any) route {
+	r.doc.Body = body
+	return r
+}
+
+func lenient(r route) route {
+	r.doc.LenientBody = true
+	return r
+}
+
+func rawBody(r route, mediaType string) route {
+	r.doc.BodyMedia = mediaType
+	return r
+}
+
+// replyAs sets a non-JSON response type; "" keeps JSON (for downloads that are
+// JSON files).
+func replyAs(r route, mediaType string) route {
+	r.doc.ResponseMedia = mediaType
+	return r
+}
+
+// Spec returns the OpenAPI description of every route this handler serves.
+func Spec() map[string]any {
+	return (&api{app: &service.Service{}}).document()
+}
+
+func (a *api) document() map[string]any {
+	ops := []openapi.Op{}
+	for _, rt := range a.routes() {
+		ops = append(ops, rt.doc)
+	}
+	return openapi.Document(openapi.Info{
+		Title:   "Pehli Saans labour-room API",
+		Version: ContractVersion,
+		Description: "Hands-free voice charting for the WHO Labour Care Guide. Every write is a proposal that is read back " +
+			"and confirmed by voice before it is committed. Synthetic demo data only.",
+	}, ops)
+}
