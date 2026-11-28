@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -87,13 +88,15 @@ func clean(s string) string {
 }
 
 func build(v vocabulary) (*Language, error) {
-	raw, err := cldrFiles.ReadFile("cldr/" + v.cldr + ".xml")
-	if err != nil {
-		return nil, err
-	}
-	sets, err := parseRBNF(string(raw))
-	if err != nil {
-		return nil, err
+	var sets ruleSets
+	if v.cldr != "" {
+		raw, err := cldrFiles.ReadFile("cldr/" + v.cldr + ".xml")
+		if err != nil {
+			return nil, err
+		}
+		if sets, err = parseRBNF(string(raw)); err != nil {
+			return nil, err
+		}
 	}
 	l := &Language{Locale: v.locale, Name: v.name, Enabled: v.enabled, zero: v.zero,
 		phrases: map[string]string{}, hundreds: map[string]int{}, numbers: map[int]string{},
@@ -110,7 +113,7 @@ func build(v vocabulary) (*Language, error) {
 		l.phrases[key] = canonical
 		l.longest = max(l.longest, len(strings.Fields(key)))
 	}
-	for n := 0; n <= 999; n++ {
+	for n := 0; n <= 999 && sets != nil; n++ {
 		for _, set := range []string{"%spellout-numbering", "%spellout-cardinal"} {
 			words, err := sets.format(set, n)
 			if err != nil {
@@ -158,8 +161,32 @@ func build(v vocabulary) (*Language, error) {
 	return l, nil
 }
 
-// Number returns the CLDR spelling of n (0–999).
-func (l *Language) Number(n int) string { return l.numbers[n] }
+// KeywordPhrases lists the language's non-number vocabulary phrases.
+func (l *Language) KeywordPhrases() []string {
+	out := []string{}
+	for phrase, canonical := range l.phrases {
+		if canonical != "" && !isDigits(canonical) {
+			out = append(out, phrase)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// Number returns the CLDR spelling of n (0–999), or the number in the
+// language's own digits when it has no spell-out rules.
+func (l *Language) Number(n int) string {
+	if w, ok := l.numbers[n]; ok {
+		return w
+	}
+	if l.zero == 0 {
+		return strconv.Itoa(n)
+	}
+	return strings.Map(func(r rune) rune { return l.zero + (r - '0') }, strconv.Itoa(n))
+}
+
+// HasNumberWords reports whether numbers come from CLDR words.
+func (l *Language) HasNumberWords() bool { return len(l.numbers) > 0 }
 
 // Canonical converts a transcript into canonical grammar text. unknown counts
 // native words replaced by the placeholder.
@@ -311,7 +338,7 @@ func (l *Language) stripSuffix(t string) (string, bool) {
 }
 
 // separators become their own tokens; the danda ends a sentence like ".".
-const separators = ",।॥?!/:;\"'()"
+const separators = ",।॥?!/:;\"'()،؛؟"
 
 func tokenize(s string, zero rune) []string {
 	var b strings.Builder
@@ -329,8 +356,13 @@ func tokenize(s string, zero rune) []string {
 				b.WriteRune(' ')
 			}
 		case strings.ContainsRune(separators, r):
-			if r == '।' || r == '॥' {
+			switch r {
+			case '।', '॥', '،': // danda and the Arabic-script comma
 				r = ','
+			case '؛':
+				r = ';'
+			case '؟':
+				r = '?'
 			}
 			b.WriteRune(' ')
 			b.WriteRune(r)

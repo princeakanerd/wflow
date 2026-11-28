@@ -81,6 +81,10 @@ func TestEveryNumberRoundTrips(t *testing.T) {
 	for _, locale := range Locales() {
 		l := Get(locale)
 		for n := 0; n <= 999; n++ {
+			// Native digits must round-trip too, for every language.
+			if got, _ := l.Canonical(l.Number(n)); !l.HasNumberWords() && got != strconv.Itoa(n) {
+				t.Fatalf("%s digits %d -> %q", locale, n, got)
+			}
 			got, unknown := l.Canonical(l.Number(n))
 			if unknown != 0 || strings.TrimSpace(got) != strconv.Itoa(n) {
 				t.Fatalf("%s %d %q -> %q", locale, n, l.Number(n), got)

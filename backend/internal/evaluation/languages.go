@@ -37,6 +37,72 @@ var phrasebooks = map[string]phrasebook{
 		due: "யாருக்கு இதயத்துடிப்பு பாக்கி", query: "பெட் {4} நிலை", handover: "ஹேண்ட்ஓவர்", doctor: "டாக்டரிடம் சொன்னேன்",
 		undo: "முந்தையதை நீக்கு", chatter: []string{"தண்ணீர் கொடு", "ரொம்ப வலிக்குது"},
 		hypothetical: "இதயத்துடிப்பு {100} என்றால் என்ன செய்வது"},
+	"te-IN": {bed: "బెడ్", fhr: "గుండె చప్పుడు", pulse: "పల్స్", bp: "బీపీ", by: "బై", temp: "ఉష్ణోగ్రత", point: "పాయింట్",
+		cervix: "సర్విక్స్", cm: "సెంటీమీటర్లు", contraction: "కాంట్రాక్షన్", inMinutes: "నిమిషాల్లో", seconds: "సెకన్లు",
+		and: "మరియు", liquorClear: "ఉమ్మనీరు స్పష్టంగా", confirm: "అవును, సరైనది", cancel: "కాదు, తప్పు",
+		due: "ఎవరి గుండె చప్పుడు బాకీ", query: "బెడ్ {4} పరిస్థితి", handover: "హ్యాండోవర్", doctor: "డాక్టర్‌కి చెప్పాను",
+		undo: "చివరిది తీసేయండి", chatter: []string{"నీళ్ళు ఇవ్వండి", "చాలా నొప్పిగా ఉంది"},
+		hypothetical: "ఒకవేళ గుండె చప్పుడు {100} అయితే ఏం చేయాలి"},
+	"gu-IN": {bed: "બેડ", fhr: "ધબકારા", pulse: "પલ્સ", bp: "બીપી", by: "બાય", temp: "તાપમાન", point: "પોઇન્ટ",
+		cervix: "સર્વિક્સ", cm: "સેન્ટીમીટર", contraction: "કોન્ટ્રાક્શન", inMinutes: "મિનિટમાં", seconds: "સેકન્ડ",
+		and: "અને", liquorClear: "પાણી ચોખ્ખું", confirm: "હા, બરાબર છે", cancel: "ના, ખોટું છે",
+		due: "કોના ધબકારા બાકી છે", query: "બેડ {4} સ્થિતિ", handover: "હેન્ડઓવર", doctor: "ડૉક્ટરને કહ્યું",
+		undo: "છેલ્લું કાઢી નાખો", chatter: []string{"પાણી આપો", "બહુ દુખે છે"},
+		hypothetical: "જો ધબકારા {100} હોય તો શું કરવું"},
+	"kn-IN": {bed: "ಬೆಡ್", fhr: "ಹೃದಯ ಬಡಿತ", pulse: "ಪಲ್ಸ್", bp: "ಬಿಪಿ", by: "ಬೈ", temp: "ತಾಪಮಾನ", point: "ಪಾಯಿಂಟ್",
+		cervix: "ಸರ್ವಿಕ್ಸ್", cm: "ಸೆಂಟಿಮೀಟರ್", contraction: "ಕಾಂಟ್ರಾಕ್ಷನ್", inMinutes: "ನಿಮಿಷದಲ್ಲಿ", seconds: "ಸೆಕೆಂಡು",
+		and: "ಮತ್ತು", liquorClear: "ನೀರು ಸ್ಪಷ್ಟ", confirm: "ಹೌದು, ಸರಿ", cancel: "ಇಲ್ಲ, ತಪ್ಪು",
+		due: "ಯಾರ ಹೃದಯ ಬಡಿತ ಬಾಕಿ", query: "ಬೆಡ್ {4} ಸ್ಥಿತಿ", handover: "ಹ್ಯಾಂಡೋವರ್", doctor: "ಡಾಕ್ಟರಿಗೆ ಹೇಳಿದೆ",
+		undo: "ಕೊನೆಯದನ್ನು ತೆಗೆದುಹಾಕಿ", chatter: []string{"ನೀರು ಕೊಡಿ", "ತುಂಬಾ ನೋವಾಗುತ್ತಿದೆ"},
+		hypothetical: "ಒಂದು ವೇಳೆ ಹೃದಯ ಬಡಿತ {100} ಆದರೆ ಏನು ಮಾಡಬೇಕು"},
+	"ml-IN": {bed: "ബെഡ്", fhr: "ഹൃദയമിടിപ്പ്", pulse: "പൾസ്", bp: "ബിപി", by: "ബൈ", temp: "താപനില", point: "പോയിന്റ്",
+		cervix: "സെർവിക്സ്", cm: "സെന്റിമീറ്റർ", contraction: "കോൺട്രാക്ഷൻ", inMinutes: "മിനിറ്റിൽ", seconds: "സെക്കൻഡ്",
+		and: "പിന്നെ", liquorClear: "വെള്ളം തെളിഞ്ഞത്", confirm: "അതെ, ശരിയാണ്", cancel: "അല്ല, തെറ്റാണ്",
+		due: "ആരുടെ ഹൃദയമിടിപ്പ് ബാക്കി", query: "ബെഡ് {4} സ്ഥിതി", handover: "ഹാൻഡ്ഓവർ", doctor: "ഡോക്ടറോട് പറഞ്ഞു",
+		undo: "അവസാനത്തേത് മാറ്റുക", chatter: []string{"വെള്ളം തരൂ", "വല്ലാത്ത വേദനയുണ്ട്"},
+		hypothetical: "ഹൃദയമിടിപ്പ് {100} ആണെങ്കിൽ എന്ത് ചെയ്യണം"},
+	"pa-IN": {bed: "ਬੈੱਡ", fhr: "ਧੜਕਣ", pulse: "ਪਲਸ", bp: "ਬੀਪੀ", by: "ਬਾਏ", temp: "ਤਾਪਮਾਨ", point: "ਪੁਆਇੰਟ",
+		cervix: "ਸਰਵਿਕਸ", cm: "ਸੈਂਟੀਮੀਟਰ", contraction: "ਕੰਟਰੈਕਸ਼ਨ", inMinutes: "ਮਿੰਟਾਂ ਵਿੱਚ", seconds: "ਸਕਿੰਟ",
+		and: "ਅਤੇ", liquorClear: "ਪਾਣੀ ਸਾਫ਼", confirm: "ਹਾਂ, ਸਹੀ ਹੈ", cancel: "ਨਹੀਂ, ਗ਼ਲਤ ਹੈ",
+		due: "ਕਿਸ ਦੀ ਧੜਕਣ ਬਾਕੀ ਹੈ", query: "ਬੈੱਡ {4} ਦਾ ਹਾਲ", handover: "ਹੈਂਡਓਵਰ", doctor: "ਡਾਕਟਰ ਨੂੰ ਦੱਸ ਦਿੱਤਾ",
+		undo: "ਪਿਛਲਾ ਹਟਾਓ", chatter: []string{"ਪਾਣੀ ਦਿਓ", "ਬਹੁਤ ਦਰਦ ਹੋ ਰਿਹਾ ਹੈ"},
+		hypothetical: "ਜੇ ਧੜਕਣ {100} ਹੋਵੇ ਤਾਂ ਕੀ ਕਰੀਏ"},
+	"or-IN": {bed: "ବେଡ୍", fhr: "ହୃଦସ୍ପନ୍ଦନ", pulse: "ପଲ୍ସ", bp: "ବିପି", by: "ବାଇ", temp: "ତାପମାତ୍ରା", point: "ଦଶମିକ",
+		cervix: "ସର୍ଭିକ୍ସ", cm: "ସେଣ୍ଟିମିଟର", contraction: "ସଙ୍କୋଚନ", inMinutes: "ମିନିଟରେ", seconds: "ସେକେଣ୍ଡ",
+		and: "ଏବଂ", liquorClear: "ପାଣି ସଫା", confirm: "ହଁ, ଠିକ୍ ଅଛି", cancel: "ନା, ଭୁଲ",
+		due: "କାହାର ହୃଦସ୍ପନ୍ଦନ ବାକି", query: "ବେଡ୍ {4} ଅବସ୍ଥା", handover: "ହ୍ୟାଣ୍ଡଓଭର", doctor: "ଡାକ୍ତରଙ୍କୁ କହିଲି",
+		undo: "ଶେଷଟି ହଟାନ୍ତୁ", chatter: []string{"ପାଣି ଦିଅ", "ବହୁତ ଯନ୍ତ୍ରଣା ହେଉଛି"},
+		hypothetical: "ଯଦି ହୃଦସ୍ପନ୍ଦନ {100} ହୁଏ ତେବେ କଣ କରିବା"},
+	"ur-IN": {bed: "بیڈ", fhr: "دھڑکن", pulse: "پلس", bp: "بی پی", by: "بائی", temp: "درجہ حرارت", point: "اعشاریہ",
+		cervix: "سروکس", cm: "سینٹی میٹر", contraction: "کنٹریکشن", inMinutes: "منٹ میں", seconds: "سیکنڈ",
+		and: "اور", liquorClear: "پانی صاف", confirm: "ہاں، صحیح ہے", cancel: "نہیں، غلط ہے",
+		due: "کس کی دھڑکن باقی ہے", query: "بیڈ {4} کا حال", handover: "ہینڈ اوور", doctor: "ڈاکٹر کو بتا دیا",
+		undo: "پچھلا ہٹاؤ", chatter: []string{"پانی پلاؤ", "بہت درد ہو رہا ہے"},
+		hypothetical: "اگر دھڑکن {100} ہو تو کیا کریں"},
+	"as-IN": {bed: "বেড", fhr: "হৃদস্পন্দন", pulse: "নাড়ী", bp: "বিপি", by: "বাই", temp: "উষ্ণতা", point: "দশমিক",
+		cervix: "চাৰ্ভিক্স", cm: "ছেণ্টিমিটাৰ", contraction: "সংকোচন", inMinutes: "মিনিটত", seconds: "ছেকেণ্ড",
+		and: "আৰু", liquorClear: "পানী পৰিষ্কাৰ", confirm: "হয়, শুদ্ধ", cancel: "নহয়, ভুল",
+		due: "কাৰ হৃদস্পন্দন বাকী", query: "বেড {4} অৱস্থা", handover: "হেণ্ডঅভাৰ", doctor: "ডাক্তৰক কলোঁ",
+		undo: "শেষটো আঁতৰাওক", chatter: []string{"পানী দিয়ক", "বহুত বিষ পাইছে"},
+		hypothetical: "যদি হৃদস্পন্দন {100} হয় তেন্তে কি কৰিম"},
+}
+
+// LanguageLocales lists the languages with scripted cases.
+func LanguageLocales() []string {
+	out := []string{}
+	for l := range phrasebooks {
+		out = append(out, l)
+	}
+	sortStrings(out)
+	return out
+}
+
+func sortStrings(v []string) {
+	for i := 1; i < len(v); i++ {
+		for j := i; j > 0 && v[j] < v[j-1]; j-- {
+			v[j], v[j-1] = v[j-1], v[j]
+		}
+	}
 }
 
 // LanguageCases returns the scripted cases for a Marathi, Bengali or Tamil

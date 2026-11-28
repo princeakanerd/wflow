@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"pehli-saans/backend/internal/fault"
+	"pehli-saans/backend/internal/i18n"
 	"pehli-saans/backend/internal/input"
 	"pehli-saans/backend/internal/speech"
 	"pehli-saans/backend/internal/ward"
@@ -59,13 +60,50 @@ type SpeakInput struct {
 	ward.ProposalRef
 	Language string `json:"language"`
 	Bed      int    `json:"bed"`
+	// NarrationID speaks a narration chunk (the current one unless Chunk
+	// is set) [BFR-ACC-02]. The server only ever speaks its own text.
+	NarrationID string `json:"narrationId,omitempty"`
+	Chunk       *int   `json:"chunk,omitempty"`
+	// Rate is the speaking rate, 0.6–1.6; 0 keeps the default.
+	Rate float64 `json:"rate,omitempty"`
+	// Counselling or Phrase speaks a catalogued script or phrasebook line in
+	// Language, for the mother or family [BFR-PAT-01, BFR-INT-01].
+	Counselling string `json:"counselling,omitempty"`
+	Phrase      string `json:"phrase,omitempty"`
 }
 
 func (app *Service) Speak(ctx context.Context, actor ward.Actor, in SpeakInput) ([]byte, error) {
-	if !speech.SupportedLocale(in.Language) {
+	// Speech output exists in every catalogue language, even those whose
+	// commands are not yet interpreted.
+	if !i18n.Has(in.Language) {
 		return nil, fault.Invalid("INVALID_OPTION", "Language is unsupported.")
 	}
 	in.Language = speech.ReadbackLocale(in.Language)
+	if in.Rate != 0 && (in.Rate < speech.MinRate || in.Rate > speech.MaxRate) {
+		return nil, fault.Invalid("INVALID_NUMBER", "rate must be from 0.6 to 1.6.")
+	}
+	ctx = speech.WithRate(ctx, in.Rate)
+	if in.Counselling != "" || in.Phrase != "" {
+		c := i18n.Get(in.Language)
+		text := c.Counselling[in.Counselling]
+		if in.Phrase != "" {
+			text = c.Phrases[in.Phrase]
+		}
+		if text == "" || in.Counselling != "" && in.Phrase != "" {
+			return nil, fault.Invalid("INVALID_OPTION", "Select one known counselling topic or phrase.")
+		}
+		return app.synthesize(ctx, text, in.Language)
+	}
+	if in.NarrationID != "" {
+		if in.AlertID != "" || in.ProposalID != "" {
+			return nil, fault.Invalid("INVALID_FIELDS", "Select one narration, alert or proposal read-back.")
+		}
+		text, locale, err := app.narrationText(actor, in.NarrationID, in.Chunk)
+		if err != nil {
+			return nil, err
+		}
+		return app.synthesize(ctx, text, locale)
+	}
 	var message string
 	if in.AlertID != "" {
 		if in.ProposalID != "" || in.SessionID != "" || in.Version != 0 || in.Bed != 0 {
@@ -77,9 +115,9 @@ func (app *Service) Speak(ctx context.Context, actor ward.Actor, in SpeakInput) 
 		}
 		for _, item := range s.Notifications(now) {
 			if item.AlertID == in.AlertID {
-				message = item.Message
-				if in.Language == "hi-IN" {
-					message = item.MessageHindi
+				message = item.Messages[in.Language]
+				if message == "" {
+					message = item.Message
 				}
 				break
 			}
@@ -106,12 +144,16 @@ func (app *Service) Speak(ctx context.Context, actor ward.Actor, in SpeakInput) 
 			return nil, fault.Invalid("BED_NOT_IN_PROPOSAL", "This bed is not in the read-back.")
 		}
 	}
+	return app.synthesize(ctx, message, in.Language)
+}
+
+func (app *Service) synthesize(ctx context.Context, text, locale string) ([]byte, error) {
 	release, err := app.reserveVoice(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer release()
-	return app.voice.Synthesize(ctx, message, in.Language)
+	return app.voice.Synthesize(ctx, text, locale)
 }
 
 func bindClip(ctx context.Context, audio Tx, p *ward.Proposal, src *ward.Source, clipID string, now time.Time) error {

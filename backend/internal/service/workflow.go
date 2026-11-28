@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"strings"
 
 	"pehli-saans/backend/internal/fault"
+	"pehli-saans/backend/internal/i18n"
 	"pehli-saans/backend/internal/input"
 	"pehli-saans/backend/internal/ward"
 )
@@ -79,14 +81,14 @@ func (app *Service) DueTasks(ctx context.Context, all bool) (map[string]any, err
 }
 
 func (app *Service) HandoverSpeech(ctx context.Context, bed int, language string) (map[string]any, error) {
-	if language != "hi-IN" && language != "en-IN" {
-		return nil, fault.Invalid("INVALID_OPTION", "Language must be hi-IN or en-IN.")
+	if !i18n.Has(language) {
+		return nil, fault.Invalid("INVALID_OPTION", "Language must be one of "+strings.Join(i18n.Locales(), ", ")+".")
 	}
 	s, now, err := app.snapshot(ctx)
 	if err != nil {
 		return nil, err
 	}
-	chunks, err := s.HandoverSpeech(now, bed, language == "hi-IN", app.clock())
+	chunks, err := s.HandoverSpeech(now, bed, language, app.clock())
 	if err != nil {
 		return nil, err
 	}

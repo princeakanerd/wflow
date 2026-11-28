@@ -17,7 +17,7 @@ func TestDefaults(t *testing.T) {
 	if c.Host != "127.0.0.1" || c.Port != "8787" || !c.Loopback() || c.RateLimitPerMinute != 240 {
 		t.Fatalf("unexpected defaults: %+v", c)
 	}
-	if strings.Join(c.Voice.STT, ",") != "whisper,openai,sarvam" || strings.Join(c.Voice.TTS, ",") != "piper,espeak,sarvam" {
+	if strings.Join(c.Voice.STT, ",") != "indic,whisper,openai,sarvam" || strings.Join(c.Voice.TTS, ",") != "piper,indic,espeak,sarvam" {
 		t.Fatalf("unexpected provider order: %v %v", c.Voice.STT, c.Voice.TTS)
 	}
 }

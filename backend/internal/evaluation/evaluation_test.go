@@ -63,7 +63,7 @@ func TestPercentile(t *testing.T) {
 // exact, or the script and grammar disagree before any audio is involved.
 func TestLanguageCasesAreExactWhenHeardPerfectly(t *testing.T) {
 	now := ward.DemoState().Now(time.Now())
-	for _, locale := range []string{"mr-IN", "bn-IN", "ta-IN"} {
+	for _, locale := range LanguageLocales() {
 		cases := LanguageCases(locale)
 		if len(cases) < 25 {
 			t.Fatalf("%s: only %d cases", locale, len(cases))

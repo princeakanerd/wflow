@@ -37,8 +37,8 @@ jobs:
         run: make openapi && git diff --exit-code -- docs/openapi.json
       - name: OpenAPI is valid
         run: pipx run openapi-spec-validator docs/openapi.json
-      - name: Classifier training is reproducible
-        run: make train && git diff --exit-code -- internal/nlu/model
+      - name: Models train reproducibly
+        run: make train train-langid && git diff --exit-code -- internal/nlu/model internal/langid/model
       - name: Known vulnerabilities
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 

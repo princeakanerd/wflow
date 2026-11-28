@@ -1,6 +1,7 @@
 package speech
 
 import (
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -180,6 +181,12 @@ var commandIntents = map[string]string{
 	"nahi galat": "cancel", "no wrong": "cancel",
 	"handover": "handover", "kiski dhadkan baaki hai": "due", "who is due": "due", "doctor ko bata diya": "doctor_informed",
 	"doctor informed": "doctor_informed", "pichhla hatao": "undo", "undo last entry": "undo",
+	// Narration navigation for blind and hands-free users [BFR-ACC-03].
+	"next": "narrate:next", "next one": "narrate:next", "previous": "narrate:previous", "go back": "narrate:previous",
+	"slower": "narrate:slower", "speak slower": "narrate:slower", "faster": "narrate:faster", "speak faster": "narrate:faster",
+	"read alerts": "narrate:alerts", "read ward": "narrate:ward", "agla": "narrate:next", "aage": "narrate:next",
+	"pichhe": "narrate:previous", "dobara": "repeat", "phir se": "repeat", "dheere": "narrate:slower",
+	"dheere bolo": "narrate:slower", "tez": "narrate:faster", "tez bolo": "narrate:faster",
 }
 
 const nToken = `(\d+(?:\.\d+)?)`
@@ -197,7 +204,15 @@ var (
 	rxQuery        = regexp.MustCompile(`^(?:ka haal|status|summary|handover|cervix history|kab se .* par hai)$`)
 	rxHypothetical = regexp.MustCompile(`\b(?:agar|if|maybe|perhaps|shayad|dangerous|ho toh)\b`)
 	rxSeconds      = regexp.MustCompile(`^` + nToken + ` (?:seconds?|sec)\b`)
-	rxBirth        = regexp.MustCompile(`^(?:baby hua|birth recorded)(?: ,)? (\d{1,2}) : (\d{2})(?: ,)?(?: (ladka|ladki|male|female))?(?: ,)?(?: (roya|cried))?$`)
+	// Postpartum and newborn [BFR-PPC-04].
+	rxBloodLoss = regexp.MustCompile(`^(?:blood loss|bleeding|blood|khoon|raktasrav) (\d+)(?: (?:ml|millilit(?:re|er)s?|mililitar))?\b`)
+	rxUterus    = regexp.MustCompile(`^(?:uterus|uterine tone|bachchedani|garbhashay) (firm|tight|contracted|hard|sakht|kadi|kada|soft|boggy|naram|dheeli|dheela)\b`)
+	rxApgar     = regexp.MustCompile(`^apgar (\d{1,2})(?: (?:and|aur|,|/)? ?(\d{1,2}))?\b`)
+	rxWeight    = regexp.MustCompile(`^(?:birth weight|baby weight|weight|vajan|wajan) (\d+(?:\.\d+)?)(?: ?(kg|kilo|kilogram|grams?|g))?\b`)
+	rxApgar5    = regexp.MustCompile(`^apgar5 (\d{1,2})\b`)
+	rxStarted   = regexp.MustCompile(`^(breastfeeding|stanpan|skin to skin|kangaroo care) (?:started|shuru|done|kiya|initiated)\b`)
+	rxOxytocin  = regexp.MustCompile(`^oxytocin (\d+(?:\.\d+)?) (?:units?|iu)\b(?: (?:given|diya|lagaya|im))?`)
+	rxBirth     = regexp.MustCompile(`^(?:baby hua|birth recorded)(?: ,)? (\d{1,2}) : (\d{2})(?: ,)?(?: (ladka|ladki|male|female))?(?: ,)?(?: (roya|cried))?$`)
 )
 
 var ordinaryPatterns = []struct {
@@ -239,6 +254,51 @@ func readingPrefix(text string) (ward.ObservationInput, string, bool) {
 	if m := rxLiquor.FindStringSubmatch(text); m != nil {
 		return ward.ObservationInput{Field: "liquor", Value: liquorAliases[m[1]]}, cut(m[0]), true
 	}
+	if m := rxBloodLoss.FindStringSubmatch(text); m != nil {
+		return ward.ObservationInput{Field: "blood_loss", Value: parseNumber(m[1])}, cut(m[0]), true
+	}
+	if m := rxUterus.FindStringSubmatch(text); m != nil {
+		tone := "soft"
+		switch m[1] {
+		case "firm", "tight", "contracted", "hard", "sakht", "kadi", "kada":
+			tone = "firm"
+		}
+		return ward.ObservationInput{Field: "uterine_tone", Value: tone}, cut(m[0]), true
+	}
+	if m := rxApgar.FindStringSubmatch(text); m != nil {
+		// "APGAR 8 and 9" records both; the second is the five-minute score.
+		row := ward.ObservationInput{Field: "apgar1", Value: parseNumber(m[1])}
+		rest := cut(m[0])
+		if m[2] != "" {
+			rest = "apgar5 " + m[2] + " " + rest
+		}
+		return row, strings.TrimSpace(rest), true
+	}
+	if m := rxApgar5.FindStringSubmatch(text); m != nil {
+		return ward.ObservationInput{Field: "apgar5", Value: parseNumber(m[1])}, cut(m[0]), true
+	}
+	if m := rxWeight.FindStringSubmatch(text); m != nil {
+		v := parseNumber(m[1])
+		switch m[2] {
+		case "kg", "kilo", "kilogram":
+			v *= 1000
+		case "":
+			if v < 10 {
+				v *= 1000 // "weight 2.8" means kilograms
+			}
+		}
+		return ward.ObservationInput{Field: "birth_weight", Value: math.Round(v)}, cut(m[0]), true
+	}
+	if m := rxStarted.FindStringSubmatch(text); m != nil {
+		field := "breastfeeding"
+		if m[1] == "skin to skin" || m[1] == "kangaroo care" {
+			field = "skin_to_skin"
+		}
+		return ward.ObservationInput{Field: field, Value: "started"}, cut(m[0]), true
+	}
+	if m := rxOxytocin.FindStringSubmatch(text); m != nil {
+		return ward.ObservationInput{Field: "oxytocin", Value: parseNumber(m[1])}, cut(m[0]), true
+	}
 	if m := rxContractions.FindStringSubmatch(text); m != nil {
 		return ward.ObservationInput{Field: "contractions", Value: parseNumber(m[1] + m[2])}, cut(m[0]), true
 	}
@@ -275,7 +335,8 @@ type Command struct {
 var keywordsBeforeNumbers = map[string]bool{
 	"bed": true, "fhr": true, "dhadkan": true, "heartbeat": true, "pulse": true, "bp": true,
 	"temperature": true, "temp": true, "os": true, "cervix": true, "munh": true, "dilation": true,
-	"dilatation": true, "duration": true,
+	"dilatation": true, "duration": true, "blood": true, "khoon": true, "bleeding": true, "apgar": true,
+	"weight": true, "vajan": true, "oxytocin": true,
 }
 
 // dropKeywordCommas removes a comma only between a keyword and a number. A
@@ -336,6 +397,9 @@ func interpret(raw string, captured ward.Instant, opts Options, model *nlu.Model
 func interpretNormalized(raw, text string, captured ward.Instant) Command {
 	// Whole-phrase commands ignore a recogniser's commas ("नहीं, गलत है").
 	if intent, ok := commandIntents[strings.Join(strings.Fields(strings.ReplaceAll(text, ",", " ")), " ")]; ok {
+		if action, ok := strings.CutPrefix(intent, "narrate:"); ok {
+			return Command{Intent: "narrate", Code: action}
+		}
 		return Command{Intent: intent}
 	}
 	if m := rxCorrect.FindStringSubmatch(text); m != nil {

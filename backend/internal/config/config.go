@@ -41,6 +41,12 @@ type Voice struct {
 
 	EspeakPath string // espeak-ng binary; empty auto-detects on PATH, "off" disables it
 
+	// IndicASRURL is an OpenAI-compatible IndicConformer server
+	// (tools/indic-asr); IndicTTSURL a Piper-protocol Indic Parler-TTS
+	// server (tools/indic-tts); TranslateURL an IndicTrans2 server
+	// (tools/indic-mt). Each is optional.
+	IndicASRURL, IndicTTSURL, TranslateURL string
+
 	Timeout time.Duration
 }
 
@@ -131,8 +137,8 @@ func credentials(getenv func(string) string) ([]Credential, error) {
 	return list, nil
 }
 
-var knownSTT = map[string]bool{"whisper": true, "openai": true, "sarvam": true}
-var knownTTS = map[string]bool{"piper": true, "espeak": true, "sarvam": true}
+var knownSTT = map[string]bool{"indic": true, "whisper": true, "openai": true, "sarvam": true}
+var knownTTS = map[string]bool{"piper": true, "indic": true, "espeak": true, "sarvam": true}
 
 func providerList(text string, known map[string]bool, variable string) ([]string, error) {
 	out := []string{}
@@ -161,6 +167,9 @@ func voice(getenv func(string) string, or func(string, string) string, authentic
 		OpenAIModel:   or("PEHLI_OPENAI_STT_MODEL", "whisper-large-v3-turbo"),
 		PiperURL:      strings.TrimRight(getenv("PEHLI_PIPER_URL"), "/"),
 		EspeakPath:    getenv("PEHLI_ESPEAK_PATH"),
+		IndicASRURL:   strings.TrimRight(getenv("PEHLI_INDIC_ASR_URL"), "/"),
+		IndicTTSURL:   strings.TrimRight(getenv("PEHLI_INDIC_TTS_URL"), "/"),
+		TranslateURL:  strings.TrimRight(getenv("PEHLI_TRANSLATE_URL"), "/"),
 	}
 	// A cloud key is only honoured behind authentication so an open loopback
 	// demo cannot spend a paid quota on behalf of anyone who reaches it.
@@ -178,14 +187,15 @@ func voice(getenv func(string) string, or func(string, string) string, authentic
 	if v.PiperVoices, err = voiceMap(getenv("PEHLI_PIPER_VOICES")); err != nil {
 		return Voice{}, err
 	}
-	if v.STT, err = providerList(or("PEHLI_STT_PROVIDERS", "whisper,openai,sarvam"), knownSTT, "PEHLI_STT_PROVIDERS"); err != nil {
+	if v.STT, err = providerList(or("PEHLI_STT_PROVIDERS", "indic,whisper,openai,sarvam"), knownSTT, "PEHLI_STT_PROVIDERS"); err != nil {
 		return Voice{}, err
 	}
-	if v.TTS, err = providerList(or("PEHLI_TTS_PROVIDERS", "piper,espeak,sarvam"), knownTTS, "PEHLI_TTS_PROVIDERS"); err != nil {
+	if v.TTS, err = providerList(or("PEHLI_TTS_PROVIDERS", "piper,indic,espeak,sarvam"), knownTTS, "PEHLI_TTS_PROVIDERS"); err != nil {
 		return Voice{}, err
 	}
 	for _, url := range []struct{ name, value string }{
 		{"PEHLI_WHISPER_URL", v.WhisperURL}, {"PEHLI_OPENAI_STT_URL", v.OpenAIURL}, {"PEHLI_PIPER_URL", v.PiperURL},
+		{"PEHLI_INDIC_ASR_URL", v.IndicASRURL}, {"PEHLI_INDIC_TTS_URL", v.IndicTTSURL}, {"PEHLI_TRANSLATE_URL", v.TranslateURL},
 	} {
 		if url.value != "" && !strings.HasPrefix(url.value, "http://") && !strings.HasPrefix(url.value, "https://") {
 			return Voice{}, fmt.Errorf("%s must be an http(s) URL", url.name)

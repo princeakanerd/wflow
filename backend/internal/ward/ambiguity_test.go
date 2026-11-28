@@ -1,6 +1,7 @@
 package ward
 
 import (
+	"pehli-saans/backend/internal/i18n"
 	"reflect"
 	"strings"
 	"testing"
@@ -22,7 +23,7 @@ func TestConfusableAlternatives(t *testing.T) {
 			t.Errorf("%v must have no alternatives, got %v", v, got)
 		}
 	}
-	if spellDigits(104, false) != "one zero four" || spellDigits(37.5, true) != "तीन सात दशमलव पाँच" {
+	if spellDigits(104, i18n.Get("en-IN")) != "one zero four" || spellDigits(37.5, i18n.Get("hi-IN")) != "तीन सात दशमलव पाँच" {
 		t.Fatal("digit spelling")
 	}
 }

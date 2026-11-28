@@ -4,43 +4,27 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"pehli-saans/backend/internal/i18n"
 )
 
-var hindiLabels = map[string]string{
-	"fhr": "बच्चे की धड़कन", "pulse": "माँ की नाड़ी", "bp": "रक्तचाप", "dilation": "गर्भाशय का मुँह",
-	"contractions": "दस मिनट में संकुचन", "duration": "संकुचन की अवधि", "temperature": "तापमान",
-	"liquor": "पानी", "assessment": "आकलन", "plan": "योजना",
-}
-var hindiUnits = map[string]string{"bpm": "प्रति मिनट", "mmHg": "मिलीमीटर पारा", "cm": "सेंटीमीटर",
-	"s": "सेकंड", "°C": "डिग्री सेल्सियस"}
-
-var hindiLiquor = map[string]string{
-	"intact": "झिल्ली सलामत", "clear": "साफ़", "green_ungraded": "हरा, दर्जा अज्ञात", "meconium_1": "मेकोनियम दर्जा एक",
-	"meconium_2": "मेकोनियम दर्जा दो", "meconium_3": "मेकोनियम दर्जा तीन", "blood": "खून",
-	"unknown": "अज्ञात", "not_assessed": "जाँच दर्ज नहीं",
-}
-
-func describe(r Reading, hindi bool) string {
-	name, unit := readingDefinitions[r.Field].label, ""
+func describe(r Reading, c *i18n.Catalog) string {
+	unit := ""
 	if r.Unit != nil {
-		unit = *r.Unit
+		unit = c.Unit(*r.Unit)
 	}
 	value := fmt.Sprint(r.Value)
-	if hindi {
-		name, unit = hindiLabels[r.Field], hindiUnits[unit]
-		if r.Field == "liquor" {
-			value = hindiLiquor[value]
-		}
+	switch r.Field {
+	case "liquor":
+		value = c.LiquorValue(value)
+	case "uterine_tone", "breastfeeding", "skin_to_skin":
+		value = c.Value(value)
 	}
 	if r.Field == "bp" {
 		sys, dia, _ := bloodPressure(r.Value)
-		join := " over "
-		if hindi {
-			join = " और "
-		}
-		value = fmt.Sprintf("%g%s%g", sys, join, dia)
+		value = fmt.Sprintf("%g%s%g", sys, c.BPJoin, dia)
 	}
-	return strings.TrimSpace(name + " " + strings.ReplaceAll(value, "_", " ") + " " + unit)
+	return strings.TrimSpace(c.Label(r.Field) + " " + strings.ReplaceAll(value, "_", " ") + " " + unit)
 }
 
 type ReadbackLine struct {
@@ -48,12 +32,10 @@ type ReadbackLine struct {
 	Text string `json:"text"`
 }
 
+// Readback speaks a proposal in a language. Every catalogue language is
+// supported; wording comes from internal/i18n.
 func Readback(p *Proposal, lang string) []ReadbackLine {
-	hi := lang == "hi-IN"
-	bedPrefix, confirm := "Bed ", "Confirm?"
-	if hi {
-		bedPrefix, confirm = "बेड ", "सही है?"
-	}
+	c := i18n.Get(lang)
 	lines := []ReadbackLine{}
 	for _, entry := range p.Entries {
 		var details []string
@@ -64,10 +46,10 @@ func Readback(p *Proposal, lang string) []ReadbackLine {
 		switch p.Kind {
 		case "record":
 			for _, r := range entry.Readings {
-				details = append(details, describe(r, hi))
+				details = append(details, describe(r, c))
 				for _, a := range p.Ambiguities {
 					if a.Bed == entry.Bed && a.Field == r.Field && a.Code == "CONFUSABLE_NUMBER" {
-						if phrase := verifyPhrase(r, a, hi); phrase != "" {
+						if phrase := verifyPhrase(r, a, c); phrase != "" {
 							details = append(details, phrase)
 						}
 					}
@@ -75,7 +57,7 @@ func Readback(p *Proposal, lang string) []ReadbackLine {
 			}
 			for _, a := range p.Ambiguities {
 				if a.Bed == entry.Bed && (a.Code == "LOW_CONFIDENCE" || a.Code == "CONFIDENCE_UNKNOWN") {
-					details = append(details, localized(hi, "Speech was unclear, verify every value", "आवाज़ साफ़ नहीं थी, हर मान जाँचें"))
+					details = append(details, c.Msg("unclear"))
 					break
 				}
 			}
@@ -84,34 +66,22 @@ func Readback(p *Proposal, lang string) []ReadbackLine {
 			}
 		case "amend", "void":
 			r := entry.OriginalReading
-			action := "Void entry"
-			if hi {
-				action = "प्रविष्टि रद्द"
-			}
+			action := c.Msg("void")
 			if entry.Reading != nil {
-				r, action = entry.Reading, "Amend entry"
-				if hi {
-					action = "सुधार"
-				}
+				r, action = entry.Reading, c.Msg("amend")
 			}
 			details = append(details, action)
 			if r != nil {
-				details = append(details, describe(*r, hi))
+				details = append(details, describe(*r, c))
 			}
 			if entry.ObservedAt != nil {
 				details = append(details, spokenTime(*entry.ObservedAt))
 			}
 		case "stage":
 			change := entry.Transition
-			names := map[string]string{"first": "First stage", "second": "Second stage",
-				"birth": "Birth", "closed": "Close chart", "transferred": "Transfer", "entered_in_error": "Entered in error"}
-			if hi {
-				names = map[string]string{"first": "प्रसव का पहला चरण", "second": "प्रसव का दूसरा चरण",
-					"birth": "जन्म", "closed": "चार्ट बंद", "transferred": "स्थानांतरण", "entered_in_error": "गलत प्रविष्टि"}
-			}
-			details = append(details, names[change.Stage])
+			details = append(details, c.Stage(change.Stage))
 			if change.Pushing {
-				details = append(details, localized(hi, "Pushing started", "धक्का लगाना शुरू"))
+				details = append(details, c.Msg("pushing"))
 			}
 			if change.EffectiveAt != nil {
 				details = append(details, spokenTime(*change.EffectiveAt))
@@ -119,37 +89,39 @@ func Readback(p *Proposal, lang string) []ReadbackLine {
 			if birth := change.Birth; birth != nil {
 				switch birth.Sex {
 				case "male":
-					details = append(details, localized(hi, "male", "लड़का"))
+					details = append(details, c.Msg("male"))
 				case "female":
-					details = append(details, localized(hi, "female", "लड़की"))
+					details = append(details, c.Msg("female"))
 				}
 				switch birth.Cry {
 				case "cried":
-					details = append(details, localized(hi, "Cry observed", "बच्चा रोया"))
+					details = append(details, c.Msg("cried"))
 				case "did_not_cry":
-					details = append(details, localized(hi, "No cry observed", "बच्चा नहीं रोया"))
+					details = append(details, c.Msg("noCry"))
 				}
 			}
 			if change.Destination != nil {
 				details = append(details, *change.Destination)
 			}
 		}
-		bed := fmt.Sprintf("%s%d", bedPrefix, entry.Bed)
+		bed := c.Msg("bed", entry.Bed)
 		if flagged && entry.Name != "" {
 			// An identity cue guards against a misheard bed number [PAT-007].
 			bed += ", " + entry.Name
 		}
 		lines = append(lines, ReadbackLine{entry.Bed,
-			fmt.Sprintf("%s. %s. %s", bed, strings.Join(details, ". "), confirm)})
+			fmt.Sprintf("%s. %s. %s", bed, strings.Join(details, ". "), c.Msg("confirm"))})
 	}
 	return lines
 }
 
-func localized(hindi bool, en, hi string) string {
-	if hindi {
-		return hi
+// readbacks speaks a proposal in every catalogue language.
+func readbacks(p *Proposal) map[string][]ReadbackLine {
+	out := map[string][]ReadbackLine{}
+	for _, l := range i18n.Locales() {
+		out[l] = Readback(p, l)
 	}
-	return en
+	return out
 }
 
 func spokenTime(at Instant) string {
@@ -167,5 +139,5 @@ func Preview(p *Proposal, lang string) map[string]any {
 		}
 	}
 	return map[string]any{"proposal": p, "language": lang, "warnings": warnings,
-		"readback": map[string][]ReadbackLine{"en-IN": Readback(p, "en-IN"), "hi-IN": Readback(p, "hi-IN")}}
+		"readback": readbacks(p)}
 }

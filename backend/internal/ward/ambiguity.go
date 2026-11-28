@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"pehli-saans/backend/internal/fault"
+	"pehli-saans/backend/internal/i18n"
 	"pehli-saans/backend/internal/input"
 )
 
@@ -72,40 +73,30 @@ func ConfusableAlternatives(v float64) []float64 {
 	return out
 }
 
-var digitWords = map[bool][]string{
-	false: strings.Fields("zero one two three four five six seven eight nine"),
-	true:  strings.Fields("शून्य एक दो तीन चार पाँच छह सात आठ नौ"),
-}
-
-// spellDigits reads a number digit by digit so 104 and 140 sound different.
-func spellDigits(v float64, hindi bool) string {
+func spellDigits(v float64, c *i18n.Catalog) string {
 	text := fmt.Sprintf("%g", v)
-	words := []string{}
+	var words []string
 	for _, r := range text {
 		switch {
 		case r >= '0' && r <= '9':
-			words = append(words, digitWords[hindi][r-'0'])
+			words = append(words, c.Digit(int(r-'0')))
 		case r == '.':
-			words = append(words, localized(hindi, "point", "दशमलव"))
+			words = append(words, c.Msg("point"))
 		}
 	}
 	return strings.Join(words, " ")
 }
 
-func verifyPhrase(r Reading, a Ambiguity, hindi bool) string {
+// verifyPhrase spells a confusable value digit by digit with what it might
+// have been mistaken for: "Check: one four zero, not one zero four".
+func verifyPhrase(r Reading, a Ambiguity, c *i18n.Catalog) string {
 	v, ok := number(r.Value)
-	if r.Field == "bp" {
-		return ""
-	}
-	if !ok || len(a.Alternatives) == 0 {
+	if r.Field == "bp" || !ok || len(a.Alternatives) == 0 {
 		return ""
 	}
 	alts := make([]string, len(a.Alternatives))
 	for i, alt := range a.Alternatives {
-		alts[i] = spellDigits(alt, hindi)
+		alts[i] = spellDigits(alt, c)
 	}
-	if hindi {
-		return "जाँचें: " + spellDigits(v, true) + ", " + strings.Join(alts, " या ") + " नहीं"
-	}
-	return "Check: " + spellDigits(v, false) + ", not " + strings.Join(alts, " or ")
+	return c.Msg("check", spellDigits(v, c), strings.Join(alts, c.Msg("or")))
 }

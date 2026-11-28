@@ -1,0 +1,26 @@
+{
+  "version": "langid-1",
+  "labels": [
+    "as-IN",
+    "bn-IN",
+    "en-IN",
+    "hi-IN",
+    "mr-IN"
+  ],
+  "buckets": 16384,
+  "seed": 20261128,
+  "metrics": {
+    "heldOut": 541,
+    "heldOutAccuracy": 0.7301293900184843,
+    "pipelineCommitted": 0.8280961182994455,
+    "pipelinePrecision": 0.8236607142857143,
+    "train": 7620
+  },
+  "bias": [
+    -0.65093297,
+    -0.61340857,
+    -0.9108545,
+    -0.06668055,
+    -0.9216587
+  ]
+}

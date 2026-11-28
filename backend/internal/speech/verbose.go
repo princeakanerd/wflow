@@ -88,5 +88,27 @@ func LocaleFor(requested, detected string) string {
 	if detected == "" || detected == ISOLanguage(requested) {
 		return requested
 	}
+	if l := LocaleFromISO(detected); l != "" {
+		return l
+	}
 	return detected
 }
+
+// LocaleFromISO maps a recogniser's language code ("mr", or Whisper's
+// "marathi") to a locale this backend knows, or "".
+func LocaleFromISO(code string) string {
+	code = strings.ToLower(code)
+	if l, ok := isoNames[code]; ok {
+		code = l
+	}
+	for _, l := range KnownLocales() {
+		if ISOLanguage(l) == code {
+			return l
+		}
+	}
+	return ""
+}
+
+var isoNames = map[string]string{"hindi": "hi", "english": "en", "marathi": "mr", "bengali": "bn", "tamil": "ta", "telugu": "te",
+	"gujarati": "gu", "kannada": "kn", "malayalam": "ml", "punjabi": "pa", "panjabi": "pa", "odia": "or", "oriya": "or",
+	"urdu": "ur", "assamese": "as"}

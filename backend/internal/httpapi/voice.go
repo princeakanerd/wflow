@@ -21,7 +21,7 @@ func (a *api) transcribe(w http.ResponseWriter, r *http.Request, actor ward.Acto
 	if locale == "" {
 		locale = "hi-IN"
 	}
-	if !speech.SupportedLocale(locale) {
+	if !speech.ValidLanguage(locale) {
 		return fault.Invalid("INVALID_OPTION", "Language is unsupported.")
 	}
 	kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
@@ -81,6 +81,11 @@ func (a *api) audio(w http.ResponseWriter, r *http.Request, _ ward.Actor) error 
 	return err
 }
 
+func (a *api) languages(w http.ResponseWriter, _ *http.Request, _ ward.Actor) error {
+	jsonReply(w, http.StatusOK, a.app.Languages())
+	return nil
+}
+
 func (a *api) voiceProviders(w http.ResponseWriter, r *http.Request, _ ward.Actor) error {
 	jsonReply(w, http.StatusOK, a.app.VoiceProviders(r.Context()))
 	return nil
@@ -95,7 +100,7 @@ func (a *api) voiceCommand(w http.ResponseWriter, r *http.Request, actor ward.Ac
 	if in.Language == "" {
 		in.Language = "hi-IN"
 	}
-	if !speech.SupportedLocale(in.Language) {
+	if !speech.ValidLanguage(in.Language) {
 		return fault.Invalid("INVALID_OPTION", "Language is unsupported.")
 	}
 	if text := q.Get("capturedAt"); text != "" {

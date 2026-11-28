@@ -20,10 +20,11 @@ import (
 	"pehli-saans/backend/internal/service"
 	"pehli-saans/backend/internal/storage/sqlite"
 	"pehli-saans/backend/internal/telemetry"
+	"pehli-saans/backend/internal/translate"
 )
 
 // version is overridden at build time with -ldflags "-X main.version=...".
-var version = "1.6.0"
+var version = "2.0.0"
 
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "--version" {
@@ -80,6 +81,9 @@ func run() error {
 	defer store.Close()
 	metrics := telemetry.New()
 	app := service.New(store, buildVoice(cfg.Voice, metrics, defaultLookPath), nil).WithMetrics(metrics)
+	if cfg.Voice.TranslateURL != "" {
+		app = app.WithTranslator(translate.NewHTTP(cfg.Voice.TranslateURL, cfg.Voice.Timeout))
+	}
 	access := make([]httpapi.Credential, len(cfg.Credentials))
 	for i, c := range cfg.Credentials {
 		access[i] = httpapi.Credential{Token: c.Token, Actor: c.Actor}

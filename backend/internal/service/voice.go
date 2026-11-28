@@ -8,6 +8,7 @@ import (
 
 	"pehli-saans/backend/internal/fault"
 	"pehli-saans/backend/internal/input"
+	"pehli-saans/backend/internal/langid"
 	"pehli-saans/backend/internal/speech"
 	"pehli-saans/backend/internal/ward"
 )
@@ -63,6 +64,13 @@ func (app *Service) VoiceCommand(ctx context.Context, actor ward.Actor, key stri
 		return nil, err
 	}
 	language := in.Language
+	extra := map[string]any{"transcription": t}
+	if language == speech.Auto {
+		// The recogniser's own detection wins; the text detector backs it up.
+		var det langid.Result
+		language, det = speech.ResolveLanguage(speech.Auto, t.Language, t.Transcript, "hi-IN")
+		extra["language"], extra["languageDetection"] = language, det
+	}
 	if !speech.SupportedLocale(t.Language) {
 		// The engine heard another language: interpret with the requested
 		// grammar but keep the detected language visible in the response.
@@ -72,7 +80,7 @@ func (app *Service) VoiceCommand(ctx context.Context, actor ward.Actor, key stri
 	vi := VoiceInput{Transcript: t.Transcript, Language: language, Kind: "speech", Provider: &provider,
 		CapturedAt: in.CapturedAt, SessionID: in.SessionID, AudioClipID: t.AudioClipID, BedAssignments: in.BedAssignments,
 		Confidence: t.Confidence}
-	result, err := app.interpret(ctx, actor, key, "voice-command", fingerprint, vi, map[string]any{"transcription": t})
+	result, err := app.interpret(ctx, actor, key, "voice-command", fingerprint, vi, extra)
 	if err != nil {
 		return nil, err
 	}
@@ -88,6 +96,8 @@ func (app *Service) VoiceCommand(ctx context.Context, actor ward.Actor, key stri
 	if err := json.Unmarshal(encoded, &data); err != nil {
 		return nil, err
 	}
-	data["transcription"] = t
+	for k, v := range extra {
+		data[k] = v
+	}
 	return data, nil
 }

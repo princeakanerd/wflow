@@ -78,4 +78,4 @@ What a nurse experiences. *Handled by grammar* means the deterministic grammar p
 
 ## Training resources
 
-Corpus generation, training and evaluation took 0.4 s of wall time, single-threaded (the machine has 12 cores, darwin/arm64), with 30 MB of memory obtained from the OS. No GPU, Python, network access or model download is needed; `make train` reproduces the embedded model byte for byte. Whisper and Piper are used as pre-trained models for inference only and are not trained by this project.
+Corpus generation, training and evaluation took 0.4 s of wall time, single-threaded (the machine has 12 cores, darwin/arm64), with 44 MB of memory obtained from the OS. No GPU, Python, network access or model download is needed; `make train` reproduces the embedded model byte for byte. Whisper and Piper are used as pre-trained models for inference only and are not trained by this project.

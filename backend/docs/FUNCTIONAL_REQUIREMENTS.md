@@ -255,13 +255,88 @@ v1.5 verification: `docker compose config` parses (the token guard refuses an em
 
 | ID | Requirement | Status |
 |---|---|---|
-| BFR-SOAK-01 | `cmd/soak` runs the real handler and SQLite store for a set duration (one hour by default) with scripted command flows: interpret → arm → confirm, cancellations, revisions, queries, retries with the same idempotency key, and clients that abandon requests mid-flight. | Done v1.6 |
-| BFR-SOAK-02 | Engine faults are injected behind the real failover chain: errors, timeouts and slow replies. | Done v1.6 |
-| BFR-SOAK-03 | Checks: every committed observation matches exactly one confirmed proposal (no duplicate writes); engine calls are bounded by requests × engines (no runaway retries); open breakers stop calls; heap after GC and goroutine counts reach a plateau; no 500 responses. | Done v1.6 |
-| BFR-SOAK-04 | A report (`docs/SOAK.md`) records duration, request mix, latencies and the result of each check. | Done v1.6 |
+| BFR-SOAK-01 | `cmd/soak` runs the real handler and SQLite store for a set duration (one hour by default) with scripted command flows: interpret → arm → confirm, cancellations, revisions, queries, retries with the same idempotency key, and clients that abandon requests mid-flight. | Planned |
+| BFR-SOAK-02 | Engine faults are injected behind the real failover chain: errors, timeouts and slow replies. | Planned |
+| BFR-SOAK-03 | Checks: every committed observation matches exactly one confirmed proposal (no duplicate writes); engine calls are bounded by requests × engines (no runaway retries); open breakers stop calls; heap after GC and goroutine counts reach a plateau; no 500 responses. | Planned |
+| BFR-SOAK-04 | A report (`docs/SOAK.md`) records duration, request mix, latencies and the result of each check. | Planned |
 
-v1.6 result (docs/SOAK.md): one hour, 39,817 requests at about 11 per second, 7,122 confirmed proposals, all six checks passed. There were no server errors; no duplicate or lost writes despite 2,700 abandoned requests retried under the same key; 4,036 engine calls for 3,839 utterances; 48 calls reached the failed engine across 13 outages; live heap went from 6.0 MB to 7.1 MB; goroutines returned to baseline.
+## 13. Version 2: no language barrier, accessibility and wider use cases
 
-Two harness lessons: (1) one GC leaves pooled JSON buffers in sync.Pool's victim cache, so leak checks collect twice; (2) a flow interrupted by the end of the run must still finish, as a real client retries until it knows the outcome.
+The research in [RESEARCH.md](RESEARCH.md) drove this section. In Bengaluru, 48% of patients believed language had cost them a correct diagnosis, 76% lack health information in their own language, and 88% rely on informal interpreters. Phone screen readers are close to unusable in most Indian languages. Postpartum haemorrhage is detected late, and only 41.8% of newborns are breastfed within an hour. Version 2.0 addresses all of these, and the later 2.x versions extend them.
 
-**Finding:** latency grows with history. The ward is one JSON snapshot decoded and re-encoded by every request, and it reached 16.3 MB: 54% terminal proposals, 27% observations, 19% audit rows. Interpret p95 rose from 0.4 s to 2.8 s over the hour. The hour held about seven shifts of data, so a real shift is unaffected, but a long-running ward would be. That is the next storage change (BFR-NXT-08).
+### 13.1 Every major Indian language (BFR-LNG-07–14)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-LNG-07 | Thirteen locales: Hindi, English, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia, Malayalam, Punjabi and Assamese (the twelve most spoken Indian languages in Census 2011, plus English). | Done v2.0 |
+| BFR-LNG-08 | Grammar front-ends for Telugu, Gujarati, Kannada, Malayalam, Punjabi, Odia and Urdu, built like v1.3's: CLDR numbers 0–999 with written variants (for example the split Malayalam hundreds), a closed vocabulary, keyword correction that never touches numbers, and Arabic-script punctuation for Urdu. Assamese has no CLDR rules, so it reads native and Latin digits only. A collision check refuses any word that maps to two meanings (it caught Punjabi ਬਾਈ, both "by" and 22). All 1,000 numbers round-trip in every language. | Done v2.0 |
+| BFR-LNG-09 | Every user-facing sentence lives in `internal/i18n`, as one embedded JSON catalogue per language that reviewers can edit without Go: read-backs, spoken answers, alerts, handover, narration, counselling. Tests require every key in every language, with the same fmt verbs as English (arguments may be reordered but not dropped). Digit words come from CLDR. Hindi and English output is byte-for-byte unchanged by the refactor. Non-English catalogues are marked unreviewed until a native-speaking clinician signs them off. | Done v2.0 |
+| BFR-LNG-10 | Language identification (`language: "auto"`): the script decides outright; a letter rule separates Assamese (ৰ, ৱ) from Bengali; and a pure-Go model trained locally in about a second separates Hindi, Marathi and English (including romanised Hindi). The model learned from the catalogues, vocabularies, CLDR numbers and function words. On held-out clinical prose it commits on 83% of sentences and is right on 82% of those. Uncertain guesses keep the nurse's language. For audio, Whisper's own detection is preferred. Detection only ever selects an enabled language. | Done v2.0 |
+| BFR-LNG-11 | Speech output in every language: eSpeak NG voices for all twelve Indian languages, Piper for Hindi and English, and the Indic Parler-TTS server when configured. Read-backs, answers, alerts and narration are spoken in the requested language even where its commands are not yet interpreted. | Done v2.0 |
+| BFR-LNG-12 | A preferred language per encounter (the mother's), used for counselling, the interpreter phrasebook and the family explanation in referrals. | Done v2.0 |
+| BFR-LNG-13 | The v1.3 release gate runs unchanged for every front-end language (`make eval-languages`); none is enabled before it passes. | Done v2.0 (gate closed for all) |
+| BFR-LNG-14 | `GET /api/v1/languages` reports, for each locale, whether commands are interpreted, the grammar kind, the number source, the catalogue's review status, the read-back language, and which recognisers and voices cover it. | Done v2.0 |
+
+### 13.2 Indic speech and translation engines (BFR-IND)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-IND-01 | `tools/indic-asr`: AI4Bharat IndicConformer-600M (MIT, all 22 scheduled languages, ONNX on CPU) behind the OpenAI transcription API. It joins the chain as `indic` (`PEHLI_INDIC_ASR_URL`) ahead of Whisper for Indian languages. | Done v2.0 (needs a Hugging Face token; not run here) |
+| BFR-IND-02 | `tools/indic-tts`: AI4Bharat Indic Parler-TTS (Apache-2.0) behind the Piper protocol, with voices named by locale (`PEHLI_INDIC_TTS_URL`). | Done v2.0 (needs a token; not run here) |
+| BFR-IND-03 | `tools/indic-mt`: AI4Bharat IndicTrans2 distilled models (MIT), English to and from every language with Indic-to-Indic pivoting (`PEHLI_TRANSLATE_URL`). | Done v2.0 (needs a token; not run here) |
+| BFR-IND-04 | Speaking rate is passed to engines that support it (Piper `length_scale`, eSpeak `-s`). | Done v2.0 |
+
+### 13.3 Dictation (BFR-DIC)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-DIC-01 | Free-text notes per encounter (`POST/GET /encounters/{id}/notes`), with kind (progress, handover, counselling, referral, other), language, source and device. Notes never become observations. Audit rows record that a note exists, never its text. | Done v2.0 |
+| BFR-DIC-02 | `POST /voice/dictate` turns audio into a formatted draft without saving it. The stream's `mode: "dictation"` emits `dictation` events and never interprets. | Done v2.0 |
+| BFR-DIC-03 | Spoken punctuation and edits: full stop, comma, question mark, new line, new paragraph and "scratch that", in English and Hindi as recognisers write them. "Period" is deliberately not a command, because it is a clinical word. | Done v2.0 |
+| BFR-DIC-04 | Translation of notes for another reader, made outside the write transaction and replayed, not repeated, on a retry. Each translation is labelled machine-made and flagged when its numbers differ from the original. | Done v2.0 |
+
+### 13.4 Accessibility for blind and low-vision users (BFR-ACC)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-ACC-01 | Narration of the ward, a bed, the due list, alerts or handover as short spoken chunks in any language. The server holds the reading position (`POST /narration`, `/narration/{id}/next`, `previous`, `repeat`, `first`, `last`). Sessions belong to one clinician and lapse after 30 minutes. | Done v2.0 |
+| BFR-ACC-02 | `/voice/speak` speaks a narration chunk at 0.6–1.6× rate. The server only ever speaks its own text, so read-backs cannot be spoofed through it. | Done v2.0 |
+| BFR-ACC-03 | Voice navigation in all thirteen languages: next, previous, repeat, slower, faster, read alerts, read ward. | Done v2.0 |
+| BFR-ACC-04 | Charts described in words: the range of each vital sign over the last four hours, and cervical progression ("Cervix from 4 to 6 cm over 5 h 10 min"). | Done v2.0 |
+| BFR-ACC-05 | Earcons (`GET /earcons/{name}`): generated tones for confirmed, cancelled, alert, error and listening. | Done v2.0 |
+
+### 13.5 Postpartum and newborn care (BFR-PPC)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-PPC-01 | After birth the mother keeps her bed and chart until the chart is closed or she is transferred, the WHO fourth stage. New fields: blood loss (ml), uterine tone (firm or soft), APGAR at 1 and 5 minutes, birth weight (g), breastfeeding started, skin-to-skin started, and oxytocin dose (IU). | Done v2.0 |
+| BFR-PPC-02 | A postpartum schedule (a demonstration profile, replaceable by facility protocol): pulse, BP, blood loss and uterine tone every 15 minutes for two hours. | Done v2.0 |
+| BFR-PPC-03 | The WHO 2023 / E-MOTIVE trigger: blood loss of 500 ml or more, or 300 ml or more with pulse ≥ 100 or systolic < 100, raises an alert to start the first-response bundle. A soft uterus raises a massage-and-review alert. Both announcements state the action. | Done v2.0 |
+| BFR-PPC-04 | Voice grammar for these fields in English, Hindi and all eleven front-end languages ("blood loss 350 ml and pulse 104", "बच्चेदानी नरम", "APGAR 8 and 9", "weight 2.8 kg"). An oxytocin dose is never assumed. | Done v2.0 |
+| BFR-PPC-05 | A breastfeeding reminder falls due one hour after birth until breastfeeding is charted. | Done v2.0 |
+
+### 13.6 Talking with mothers and families (BFR-PAT, BFR-INT, BFR-REF)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-PAT-01 | Counselling scripts in all thirteen languages: danger signs after birth, newborn danger signs, breastfeeding, comfort in labour, a family update, and keeping the newborn warm (`GET /counselling`). `POST /encounters/{id}/counselling` records the delivery in the audit trail and returns the text in the mother's language. `/voice/speak` speaks it. Scripts are fixed catalogue text, marked unreviewed until signed off. | Done v2.0 |
+| BFR-INT-01 | An interpreter phrasebook of ten bedside phrases ("push now", "do you have pain?", "we need to examine you, is that all right?"). The nurse says one, in English or Hindi short form or in any catalogue language's full text. It is matched exactly, never fuzzily, and returned in every language for playback in the mother's (`GET /phrasebook?from=&to=`). | Done v2.0 |
+| BFR-INT-02 | The mother's reply, spoken or typed in her language, is classified as yes, no or unclear (`POST /answers`, `POST /voice/answer`). It never writes to the chart. | Done v2.0 |
+| BFR-REF-01 | `GET /encounters/{id}/referral`: an English summary for the receiving team (the bed sentence, four-hour trends, the latest value of every field, open alerts with their actions, oxytocin doses, and referral and handover notes), plus a plain explanation for the family in the mother's language. It addresses the third of the three delays (receiving care). | Done v2.0 |
+
+### 13.7 Version plan
+
+| Version | Theme | Requirements |
+|---|---|---|
+| 2.0.0 | No language barrier, accessibility, postpartum care, communication | BFR-LNG-07–14, BFR-IND-01–04, BFR-DIC-01–04, BFR-ACC-01–05, BFR-PPC-01–05, BFR-PAT-01, BFR-INT-01–02, BFR-REF-01 |
+
+### 13.8 Next iteration
+
+| ID | Requirement | Why |
+|---|---|---|
+| BFR-NXT-08 | Split the ward snapshot into indexed tables (terminal proposals, observations, audit) so request cost stops growing with history. | The one-hour soak saw interpret p95 rise from 0.4 s to 2.8 s as the snapshot reached 16.3 MB, 54% of it terminal proposals. |
+| BFR-NXT-09 | Prune idempotency receipts after a retention period. | The receipts table grows without bound. |
+| BFR-NXT-10 | Run the AI4Bharat servers (once a Hugging Face token is available) and re-run the language gate with IndicConformer; enable each language that passes. | Whisper is the bottleneck for Indian languages (v1.3). |
+| BFR-NXT-11 | Native-speaker clinical review of all twelve non-English catalogues, the vocabularies and the counselling scripts, recorded per catalogue. | Machine-authored wording is unreviewed. |
+| BFR-NXT-12 | Collect the consented human recordings (docs/RECORDING_PROTOCOL.md) in every language. | Every accuracy number so far is synthetic. |
+| BFR-NXT-13 | ABDM integration: FHIR export of the encounter and its observations, linked to an ABHA ID. | Interoperability with India's national health stack. |

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"pehli-saans/backend/internal/fault"
+	"pehli-saans/backend/internal/i18n"
 	"pehli-saans/backend/internal/input"
 )
 
@@ -41,10 +42,21 @@ type Encounter struct {
 	MembraneRupture  *Instant     `json:"membraneRuptureAt"`
 	RiskNotes        *string      `json:"riskNotes"`
 	StageHistory     []StageEvent `json:"stageHistory"`
+	// Language is the mother's preferred language, for counselling, the
+	// interpreter phrasebook and referral explanations [BFR-LNG-12].
+	Language string `json:"language,omitempty"`
 }
 
 func (e *Encounter) monitored() bool { return e.Stage == "first" || e.Stage == "second" }
-func (e *Encounter) active() bool    { return e.Stage == "admission" || e.monitored() }
+
+// postpartum is the fourth stage: after birth the mother stays on her bed
+// for monitoring until the chart is closed or she is transferred
+// [BFR-PPC-01]. Haemorrhage is most likely in these first hours.
+func (e *Encounter) postpartum() bool { return e.Stage == "birth" }
+
+// recordable reports whether observations may be charted.
+func (e *Encounter) recordable() bool { return e.active() || e.postpartum() }
+func (e *Encounter) active() bool     { return e.Stage == "admission" || e.monitored() }
 
 type Assignment struct {
 	ID          string   `json:"id"`
@@ -92,6 +104,7 @@ type AdmitInput struct {
 	RegistrationID  *string  `json:"registrationId"`
 	LabourOnset     *Instant `json:"labourOnset"`
 	MembraneRupture *Instant `json:"membraneRuptureAt"`
+	Language        string   `json:"language,omitempty"`
 	RiskNotes       *string  `json:"riskNotes"`
 }
 
@@ -123,7 +136,10 @@ func (s *State) Admit(actor Actor, in AdmitInput, now Instant) (*Encounter, *Ass
 	if stage == "" {
 		stage = "admission"
 	}
-	e := &Encounter{ID: NewID(), Name: strings.TrimSpace(in.Name), Age: in.Age, Parity: in.Parity,
+	if in.Language != "" && !i18n.Has(in.Language) {
+		return nil, nil, fault.Invalid("INVALID_OPTION", "language must be one from GET /languages.")
+	}
+	e := &Encounter{ID: NewID(), Name: strings.TrimSpace(in.Name), Age: in.Age, Parity: in.Parity, Language: in.Language,
 		Stage: stage, AdmittedAt: now, RecorderID: actor.ID, Revision: 1, RegistrationID: in.RegistrationID,
 		LabourOnset: in.LabourOnset, MembraneRupture: in.MembraneRupture, RiskNotes: in.RiskNotes}
 	if !e.active() {
@@ -255,7 +271,7 @@ func (s *State) applyStage(e *Encounter, actor Actor, event StageEvent, now Inst
 	}
 	e.Revision++
 	e.StageHistory = append(e.StageHistory, event)
-	if a := s.liveAssignment(e.ID); a != nil && !e.active() {
+	if a := s.liveAssignment(e.ID); a != nil && !e.recordable() {
 		a.EndedAt = &now
 	}
 	s.audit(actor, "stage_changed", e.ID, now, map[string]any{
@@ -263,3 +279,24 @@ func (s *State) applyStage(e *Encounter, actor Actor, event StageEvent, now Inst
 		"pushing": event.Pushing, "reason": event.Reason, "destination": event.Destination, "birth": event.Birth,
 	})
 }
+
+// SetLanguage records the mother's preferred language.
+func (s *State) SetLanguage(actor Actor, encounterID, language string, now Instant) (*Encounter, error) {
+	if err := actor.RequireWriter(); err != nil {
+		return nil, err
+	}
+	e, err := s.encounter(encounterID)
+	if err != nil {
+		return nil, err
+	}
+	if !i18n.Has(language) {
+		return nil, fault.Invalid("INVALID_OPTION", "language must be one from GET /languages.")
+	}
+	e.Language = language
+	e.Revision++
+	s.audit(actor, "language_set", e.ID, now, map[string]any{"language": language})
+	return e, nil
+}
+
+// EncounterByID returns an encounter for callers outside the package.
+func (s *State) EncounterByID(id string) (*Encounter, error) { return s.encounter(id) }

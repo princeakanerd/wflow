@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"pehli-saans/backend/internal/fault"
+	"pehli-saans/backend/internal/i18n"
 	"pehli-saans/backend/internal/input"
 )
 
@@ -206,6 +207,8 @@ type Notification struct {
 	DueAt        Instant `json:"dueAt"`
 	Message      string  `json:"message"`
 	MessageHindi string  `json:"messageHindi"`
+	// Messages holds the announcement in every catalogue language.
+	Messages map[string]string `json:"messages"`
 }
 
 func (s *State) Notifications(now Instant) []Notification {
@@ -225,22 +228,32 @@ func (s *State) Notifications(now Instant) []Notification {
 		}
 		if !now.Before(due.Time) {
 			bed := strconv.Itoa(assignment.Bed)
+			msgs := i18n.Each(func(c *i18n.Catalog) string {
+				finding := findingMessage(a.Source, c)
+				if actionAlerts[a.Code] {
+					// These alerts carry an instruction, so say it.
+					finding += " " + c.Alert(a.Code) + c.End
+				}
+				return c.Msg("notification", bed, finding)
+			})
 			out = append(out, Notification{a.ID, a.Version, assignment.Bed, a.Code, a.Source, due,
-				"Bed " + bed + ". " + findingMessage(a.Source, false) + " Senior clinician review requested.",
-				"बेड " + bed + "। " + findingMessage(a.Source, true) + " वरिष्ठ चिकित्सक से समीक्षा कराएँ।"})
+				msgs["en-IN"], msgs["hi-IN"], msgs})
 		}
 	}
 	slices.SortStableFunc(out, func(a, b Notification) int { return a.DueAt.Compare(b.DueAt.Time) })
 	return out
 }
 
-func findingMessage(f Finding, hindi bool) string {
+// actionAlerts name an immediate action, spoken after the finding.
+var actionAlerts = map[string]bool{"PPH_TRIGGER": true, "UTERUS_SOFT": true}
+
+func findingMessage(f Finding, c *i18n.Catalog) string {
 	r := Reading{Field: f.Field, Value: f.Value}
 	def := readingDefinitions[f.Field]
 	if def.unit != "" {
 		r.Unit = &def.unit
 	}
-	return describe(r, hindi) + "."
+	return describe(r, c) + c.End
 }
 
 func (s *State) VoiceAlert(bed int) (*Alert, error) {

@@ -67,6 +67,7 @@ type State struct {
 	Audit        []map[string]any `json:"audit"`
 	Shifts       []*Shift         `json:"shifts"`
 	HandoverAcks []HandoverAck    `json:"handoverAcks"`
+	Notes        []*Note          `json:"notes,omitempty"`
 }
 
 // Record appends an audit row for an action taken outside this package.

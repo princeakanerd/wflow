@@ -47,9 +47,31 @@ Every response carries `X-Request-ID` (a valid incoming value is reused) and err
 
 The demo uses a single ward and SQLite transactions. It stores the ward as a structured snapshot with separate SQLite tables for idempotency receipts and bounded audio clips. The recorder, reviewer, and observer credentials are demonstration identities. Use synthetic data.
 
-## Other languages and human evaluation
+## Languages, accessibility and communication (v2)
 
-Marathi, Bengali and Tamil have front-ends (`internal/speech/lang`) that map their numbers (from Unicode CLDR) and a closed keyword vocabulary onto the same grammar and safety rules. They stay disabled until `make eval-languages` passes; today it does not, because the recogniser mishears these languages (see [docs/SPEECH_EVAL_LANGUAGES.md](docs/SPEECH_EVAL_LANGUAGES.md)). The MMS-TTS server in `tools/mms-tts` only makes test audio for that gate.
+The research behind these features is in [docs/RESEARCH.md](docs/RESEARCH.md).
+
+- **Thirteen languages.** Hindi, English, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia, Malayalam, Punjabi and Assamese. `GET /api/v1/languages` shows what each one supports today.
+  - **Spoken output works everywhere already:** read-backs, answers, alerts, handover, narration and counselling, in every one of the thirteen.
+  - **Commands:** Hindi and English are interpreted today. Each other language has a grammar front-end (`internal/speech/lang`, numbers from Unicode CLDR) and is enabled only when `make eval-languages` passes ([docs/SPEECH_EVAL_LANGUAGES.md](docs/SPEECH_EVAL_LANGUAGES.md)).
+  - **Wording:** lives in `internal/i18n/locales/*.json`, editable by native-speaking reviewers.
+- **No language picker.** Send `language: "auto"` and the script, Whisper's own detection, or a small locally trained model (`make train-langid`, [docs/LANGID_MODEL.md](docs/LANGID_MODEL.md)) chooses the language.
+- **Indic engines.** `tools/indic-asr`, `tools/indic-tts` and `tools/indic-mt` serve AI4Bharat IndicConformer, Indic Parler-TTS and IndicTrans2 (MIT or Apache-2.0). Set `PEHLI_INDIC_ASR_URL`, `PEHLI_INDIC_TTS_URL` and `PEHLI_TRANSLATE_URL` to use them. The weights are gated on Hugging Face, so log in first.
+- **Dictation.** `POST /encounters/{id}/notes` and `POST /voice/dictate` take free-text notes, with spoken punctuation and machine translation labelled as such. The stream's `mode: "dictation"` dictates continuously. Notes never become chart values.
+- **Blind and low-vision users.**
+  - **Narration:** `POST /narration` and `/narration/{id}/next|previous|repeat` read any view aloud, chunk by chunk, in any language. Voice navigation works in every language ("next", "अगला", "తర్వాత"…).
+  - **Speech:** `/voice/speak` with `narrationId` and `rate` speaks a chunk faster or slower.
+  - **Earcons:** `GET /earcons/{name}` signals confirmed, cancelled, alert, error or listening.
+- **After birth.** The bed stays held for postpartum monitoring:
+  - **Fields:** blood loss, uterine tone, APGAR, birth weight, breastfeeding, skin-to-skin contact and oxytocin.
+  - **Haemorrhage alert:** fires on the WHO E-MOTIVE trigger.
+  - **Breastfeeding:** a reminder is due one hour after birth.
+- **Talking with the mother.**
+  - **Language:** `POST /encounters/{id}/language` sets the mother's preferred language.
+  - **Counselling:** `/counselling` serves scripts on danger signs, breastfeeding and warmth.
+  - **Phrasebook:** the nurse says "zor lagao" and it plays in the mother's language (`/phrasebook`).
+  - **Her answers:** `/answers` and `/voice/answer` understand her yes or no.
+  - **Referral:** `/encounters/{id}/referral` gives the receiving hospital a summary and the family an explanation in their language.
 
 Real-speech evaluation uses a frozen, consented recording set: see [docs/RECORDING_PROTOCOL.md](docs/RECORDING_PROTOCOL.md) and `go run ./cmd/human-eval prompts|freeze|run`.
 
@@ -195,6 +217,7 @@ When transcription opt-in returns an `audioClipId`, pass it together with the un
 | 0.5.0 | HTTP integration, reports, handover, roles, and batch sync |
 | 0.6.0 | Offline observation receipts, source clip retention, concurrent retry coverage, and a database migration smoke test |
 | 0.6.1 | Package separation, API compatibility checks, and regression coverage for atomic audio and ward changes |
+| 2.0.0 | Thirteen languages (catalogues, CLDR front-ends, locally trained language ID, Indic engine servers), dictation and labelled translation, narration and earcons for blind users, postpartum and newborn charting with the WHO haemorrhage trigger, counselling, interpreter phrasebook, yes/no answers, referral summary |
 | 1.6.0 | One-hour soak test with injected engine faults: no duplicate writes, bounded retries, breakers, no leak; snapshot growth measured |
 | 1.5.0 | Container images (distroless API, whisper.cpp from a pinned release, Piper), compose stack with hash-checked model download, CI workflow, `--healthcheck`, vulnerable x/text upgraded |
 | 1.4.0 | Frozen held-out human-recording set: manifest with consent and pseudonyms, hash lock with re-freeze history, `human-eval`, recording protocol, trainer refuses held-out transcripts |

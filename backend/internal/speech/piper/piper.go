@@ -20,6 +20,15 @@ type Client struct {
 	base   string
 	voices map[string]string // locale -> Piper voice ID
 	http   *http.Client
+	name   string
+}
+
+// WithName renames the engine, for other servers that speak the Piper
+// protocol (the Indic Parler-TTS server).
+func (c *Client) WithName(name string) *Client {
+	cp := *c
+	cp.name = name
+	return &cp
 }
 
 // DefaultVoices are the voices the project documents and tests.
@@ -33,7 +42,12 @@ func New(base string, voices map[string]string, timeout time.Duration) *Client {
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }
 
-func (c *Client) Name() string { return "piper" }
+func (c *Client) Name() string {
+	if c.name != "" {
+		return c.name
+	}
+	return "piper"
+}
 
 func (c *Client) Model() string {
 	ids := make([]string, 0, len(c.voices))
@@ -68,7 +82,11 @@ func (c *Client) Synthesize(ctx context.Context, text, locale string) ([]byte, e
 	if err := c.requireVoice(ctx, voice); err != nil {
 		return nil, err
 	}
-	body, err := json.Marshal(map[string]string{"text": text, "voice": voice})
+	req0 := map[string]any{"text": text, "voice": voice}
+	if r := speech.RateFrom(ctx); r != 1 {
+		req0["length_scale"] = 1 / r // Piper: larger is slower
+	}
+	body, err := json.Marshal(req0)
 	if err != nil {
 		return nil, err
 	}

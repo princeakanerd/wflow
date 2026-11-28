@@ -11,7 +11,7 @@ import (
 
 // ContractVersion is the version of the documented API contract. It moves
 // with the release whenever a route, parameter or schema changes.
-const ContractVersion = "1.2.0"
+const ContractVersion = "2.0.0"
 
 // route binds one documented operation to its handler. Exactly one of
 // handle (authenticated, under /api/v1) and raw (served as-is) is set.
@@ -29,8 +29,9 @@ func q(name, description string) openapi.Param {
 
 var (
 	bedQuery      = openapi.Param{Name: "bed", Description: "Bed number 1–6.", Schema: obj{"type": "integer", "minimum": 1, "maximum": ward.BedCount}}
-	languageQuery = openapi.Param{Name: "language", Description: "hi-IN (default) or en-IN.", Schema: obj{"type": "string", "enum": []string{"hi-IN", "en-IN"}}}
-	audioBody     = "audio/wav"
+	languageQuery = openapi.Param{Name: "language", Description: "A locale from GET /languages (hi-IN by default), or auto to detect it.",
+		Schema: obj{"type": "string", "pattern": "^(auto|[a-z]{2}-IN)$"}}
+	audioBody = "audio/wav"
 )
 
 func (a *api) routes() []route {
@@ -51,6 +52,8 @@ func (a *api) routes() []route {
 			NoBody: true}, raw: a.voiceStream},
 		{doc: openapi.Op{Method: "GET", Path: "/metrics", ID: "metrics", Summary: "Prometheus text metrics.", Tag: "platform", ResponseMedia: "text/plain"}, raw: a.metrics},
 
+		v1("GET", "/languages", "listLanguages", "Every language: interpretation, grammar, catalogue review, recognisers and voices.", "platform",
+			a.languages, []service.LanguageSupport{}),
 		v1("GET", "/capabilities", "capabilities", "What this server supports and who the caller is.", "platform", a.capabilities, nil),
 		v1("GET", "/ward", "getWard", "Ward board: beds, latest readings, alerts and due items.", "ward", query(app.Ward), ward.WardView{}),
 		v1("GET", "/config", "getConfig", "Ward profile, clock mode and alert settings.", "ward", query(app.Config), nil),
@@ -88,6 +91,31 @@ func (a *api) routes() []route {
 			openapi.Param{Name: "retain", Description: "true to keep the clip for 24 h.", Schema: obj{"type": "boolean"}},
 			openapi.Param{Name: "capturedAt", Description: "When recording began, ISO UTC.", Schema: obj{"type": "string", "format": "date-time"}},
 			q("bedAssignments", "JSON object of bed number to assignment ID captured when recording began.")),
+		withQuery(v1("GET", "/encounters/{id}/notes", "listNotes", "Notes for an encounter, with a display translation when asked.", "notes",
+			a.notes, nil), openapi.Param{Name: "language", Description: "Show each note in this language (machine-translated if needed).",
+			Schema: obj{"type": "string"}}),
+		withBody(v1("POST", "/encounters/{id}/notes", "addNote", "Save a typed or dictated note, optionally translated.", "notes",
+			a.addNote, obj{"note": ward.Note{}}), ward.NoteInput{}),
+		withQuery(rawBody(v1("POST", "/voice/dictate", "dictate", "Dictate free text: audio in, a formatted note draft out (nothing is saved).", "notes",
+			a.dictate, nil), audioBody), languageQuery, q("previous", "Draft so far, for \"scratch that\".")),
+		withBody(v1("POST", "/narration", "startNarration", "Start narrating a view (ward, bed, due, alerts, handover) as spoken chunks.", "accessibility",
+			a.startNarration, service.NarrationView{}), service.NarrationInput{}),
+		v1("POST", "/narration/{id}/{action}", "moveNarration", "Move through a narration: next, previous, repeat, first or last.", "accessibility",
+			a.moveNarration, service.NarrationView{}),
+		replyAs(v1("GET", "/earcons/{name}", "getEarcon", "A short status tone: confirmed, cancelled, alert, error or listening.", "accessibility",
+			a.earcon, nil), "audio/wav"),
+		withQuery(v1("GET", "/counselling", "listCounselling", "Counselling scripts for mothers and families in a language.", "communication",
+			a.counselling, []service.Topic{}), languageQuery),
+		withBody(v1("POST", "/encounters/{id}/counselling", "giveCounselling", "Record counselling given and return its text in the mother's language.", "communication",
+			a.counsel, nil), service.CounselInput{}),
+		withQuery(v1("GET", "/phrasebook", "phrasebook", "Bedside phrases in the nurse's and the mother's languages.", "communication",
+			a.phrasebook, nil), q("from", "Nurse's language."), q("to", "Mother's language.")),
+		withBody(v1("POST", "/answers", "classifyAnswer", "Classify a mother's reply as yes, no or unclear, in her language.", "communication",
+			a.answer, nil), service.AnswerInput{}),
+		withQuery(rawBody(v1("POST", "/voice/answer", "voiceAnswer", "Transcribe and classify a mother's spoken yes or no.", "communication",
+			a.voiceAnswer, nil), audioBody), languageQuery),
+		v1("GET", "/encounters/{id}/referral", "getReferral", "Referral summary for the receiving hospital, with a family explanation.", "communication",
+			a.referral, ward.Referral{}),
 		lenient(withBody(v1("POST", "/import/preview", "previewImport", "Validate a backup file without importing it (8 MB limit).", "backup", a.importPreview,
 			obj{"validation": ward.Validation{}, "generatedAt": ward.Instant{}, "serverVersion": "", "changesApplied": false}), ward.Backup{})),
 		withBody(v1("POST", "/sync", "sync", "Replay up to 50 queued offline events.", "sync", a.sync, obj{"results": []map[string]any{}}), service.SyncInput{}),
@@ -118,6 +146,7 @@ func (a *api) routes() []route {
 		{"/shifts/{id}/pause", "pauseShift", "Pause a shift.", "shifts", "shift-pause", service.Empty{}, obj{"shift": ward.Shift{}}},
 		{"/shifts/{id}/resume", "resumeShift", "Resume a shift.", "shifts", "shift-resume", service.Empty{}, obj{"shift": ward.Shift{}}},
 		{"/shifts/{id}/end", "endShift", "End a shift; refused while a proposal is pending.", "shifts", "shift-end", service.Empty{}, obj{"shift": ward.Shift{}}},
+		{"/encounters/{id}/language", "setLanguage", "Set the mother's preferred language.", "communication", "set-language", service.LanguageInput{}, obj{"encounter": ward.Encounter{}}},
 		{"/handover/acknowledgements", "acknowledgeHandover", "Acknowledge a handover at a ward revision.", "handover", "handover-ack", ward.HandoverAckInput{}, obj{"acknowledgement": ward.HandoverAck{}}},
 	} {
 		rt := withBody(v1("POST", m.path, m.id, m.summary, m.tag, a.mutate(m.operation), m.out), m.in)

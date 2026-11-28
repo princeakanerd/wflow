@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"pehli-saans/backend/internal/dictation"
 	"pehli-saans/backend/internal/fault"
 	"pehli-saans/backend/internal/input"
 	"pehli-saans/backend/internal/speech"
@@ -19,11 +20,14 @@ import (
 
 // Start is the client's first message.
 type Start struct {
-	Type           string         `json:"type"`
-	Language       string         `json:"language"`
-	SampleRate     int            `json:"sampleRate"`
-	SessionID      string         `json:"sessionId"`
-	Interpret      bool           `json:"interpret"`
+	Type       string `json:"type"`
+	Language   string `json:"language"`
+	SampleRate int    `json:"sampleRate"`
+	SessionID  string `json:"sessionId"`
+	Interpret  bool   `json:"interpret"`
+	// Mode is "command" (default) or "dictation": dictation finals become
+	// formatted note text and are never interpreted [BFR-DIC-02].
+	Mode           string         `json:"mode,omitempty"`
 	Partials       *bool          `json:"partials,omitempty"`
 	BedAssignments map[int]string `json:"bedAssignments,omitempty"`
 }
@@ -162,12 +166,16 @@ func (s *session) handshake(ctx context.Context) error {
 		start.SampleRate = 16000
 	}
 	switch {
-	case !speech.SupportedLocale(start.Language):
+	case !speech.ValidLanguage(start.Language):
 		return s.fail(ctx, "INVALID_OPTION", "Language is unsupported.")
 	case !slices.Contains(SampleRates, start.SampleRate):
 		return s.fail(ctx, "INVALID_SAMPLE_RATE", fmt.Sprintf("sampleRate must be one of %v.", SampleRates))
 	case !input.ID(start.SessionID):
 		return s.fail(ctx, "INVALID_ID", "Session ID must be a stable identifier.")
+	case start.Mode != "" && start.Mode != "command" && start.Mode != "dictation":
+		return s.fail(ctx, "INVALID_OPTION", "mode must be command or dictation.")
+	case start.Mode == "dictation" && start.Interpret:
+		return s.fail(ctx, "INVALID_OPTION", "Dictation is never interpreted; omit interpret.")
 	}
 	s.start = start
 	cfg := DefaultVAD(start.SampleRate)
@@ -318,7 +326,9 @@ func (s *session) final(ctx context.Context, j job) {
 		t, err := retryBusy(ctx, s.limits.BusyRetryUntil, func() (speech.Transcription, error) {
 			return s.engine.Transcribe(ctx, wav, s.start.Language)
 		})
-		s.finalEvent(ctx, j, t, timing, err)
+		if s.finalEvent(ctx, j, t, timing, err) && s.start.Mode == "dictation" {
+			_ = s.emit(ctx, Event{"type": "dictation", "utterance": j.utterance, "text": dictation.Format("", t.Transcript)})
+		}
 		return
 	}
 	type out struct {

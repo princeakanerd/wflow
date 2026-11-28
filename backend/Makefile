@@ -1,7 +1,7 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION:v%=%)
 
-.PHONY: all build test race vet fmt lint cover run clean train eval-speech eval-languages eval-human openapi soak
+.PHONY: all build test race vet fmt lint cover run clean train eval-speech eval-languages eval-human openapi soak train-langid
 
 all: lint test build
 
@@ -35,6 +35,11 @@ run:
 # deterministically, and rewrites internal/nlu/model and docs/INTENT_MODEL.md.
 train:
 	go run ./cmd/train-intent
+
+# train-langid retrains the same-script language identifier (internal/langid)
+# deterministically in about a second and rewrites docs/LANGID_MODEL.md.
+train-langid:
+	go run ./cmd/train-langid
 
 # eval-speech needs running Piper (:5055) and whisper.cpp (:8178) servers; see
 # README "Free voice models". It rewrites docs/SPEECH_EVAL.md and .json.

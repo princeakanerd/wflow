@@ -60,7 +60,7 @@ func TestLocaleHelpers(t *testing.T) {
 	if ISOLanguage("hi-IN") != "hi" || ISOLanguage("en") != "en" {
 		t.Fatal("ISO conversion")
 	}
-	if LocaleFor("hi-IN", "hi") != "hi-IN" || LocaleFor("hi-IN", "en") != "en" || LocaleFor("en-IN", "") != "en-IN" {
+	if LocaleFor("hi-IN", "hi") != "hi-IN" || LocaleFor("hi-IN", "en") != "en-IN" || LocaleFor("auto", "marathi") != "mr-IN" || LocaleFor("hi-IN", "fr") != "fr" || LocaleFor("en-IN", "") != "en-IN" {
 		t.Fatal("locale mapping")
 	}
 }
@@ -106,5 +106,20 @@ func TestRepairWAVSizes(t *testing.T) {
 	}
 	if got := RepairWAVSizes([]byte("short")); string(got) != "short" {
 		t.Fatal("non-WAV input must be returned unchanged")
+	}
+}
+
+func TestResolveLanguage(t *testing.T) {
+	if l, r := ResolveLanguage("en-IN", "", "बेड तीन", "hi-IN"); l != "en-IN" || r.Method != "requested" {
+		t.Fatal("a requested language is kept")
+	}
+	if l, r := ResolveLanguage(Auto, "en-IN", "anything", "hi-IN"); l != "en-IN" || r.Method != "recogniser" {
+		t.Fatal("the recogniser's detection wins")
+	}
+	if l, _ := ResolveLanguage(Auto, "", "Bed three FHR one forty", "hi-IN"); l != "en-IN" {
+		t.Fatalf("text detection: %s", l)
+	}
+	if l, r := ResolveLanguage(Auto, "ta-IN", "பெட் மூன்று", "hi-IN"); l != "hi-IN" || r.Method != "script+fallback" {
+		t.Fatalf("disabled detected language falls back: %s %+v", l, r)
 	}
 }

@@ -4,6 +4,33 @@ import (
 	"time"
 )
 
+// pphTrigger is the WHO 2023 / E-MOTIVE first-response trigger: measured
+// blood loss of 500 ml or more, or 300 ml or more with an abnormal vital
+// sign (pulse 100 or more, or systolic pressure below 100) [BFR-PPC-03].
+func postpartumFindings(rows []*Observation, now Instant) []Finding {
+	var out []Finding
+	last := latestRows(rows)
+	if o := last["blood_loss"]; o != nil {
+		v, _ := number(o.Value)
+		abnormal := false
+		if p := last["pulse"]; p != nil && now.Sub(p.ObservedAt.Time) <= 30*time.Minute {
+			pv, _ := number(p.Value)
+			abnormal = pv >= 100
+		}
+		if b := last["bp"]; b != nil && now.Sub(b.ObservedAt.Time) <= 30*time.Minute {
+			sys, _, ok := bloodPressure(b.Value)
+			abnormal = abnormal || ok && sys < 100
+		}
+		if v >= 500 || v >= 300 && abnormal {
+			out = append(out, Finding{Code: "PPH_TRIGGER", Field: "blood_loss", ObservationID: o.ID, Value: o.Value, ObservedAt: o.ObservedAt})
+		}
+	}
+	if o := last["uterine_tone"]; o != nil && o.Value == "soft" {
+		out = append(out, Finding{Code: "UTERUS_SOFT", Field: "uterine_tone", ObservationID: o.ID, Value: o.Value, ObservedAt: o.ObservedAt})
+	}
+	return out
+}
+
 func reviewCodes(field string, value any) []string {
 	v, valid := number(value)
 	if !valid && field != "bp" && field != "liquor" {
@@ -108,8 +135,11 @@ var lagLimits = map[float64]int{5: 360, 6: 300, 7: 180, 8: 150, 9: 120}
 
 func currentFindings(e *Encounter, rows []*Observation, now Instant) []Finding {
 	var out []Finding
-	if !e.monitored() {
+	if !e.monitored() && !e.postpartum() {
 		return out
+	}
+	if e.postpartum() {
+		out = append(out, postpartumFindings(rows, now)...)
 	}
 	last := latestRows(rows)
 	for _, o := range rows {

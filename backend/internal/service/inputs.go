@@ -70,3 +70,14 @@ type VoiceInput struct {
 	// Confidence is the recogniser's score for kind "speech", if known.
 	Confidence *float64 `json:"confidence,omitempty"`
 }
+
+// LanguageInput sets the mother's preferred language.
+type LanguageInput struct {
+	Language string `json:"language"`
+}
+
+// AnswerInput is a mother's typed or transcribed reply.
+type AnswerInput struct {
+	Text     string `json:"text"`
+	Language string `json:"language"`
+}

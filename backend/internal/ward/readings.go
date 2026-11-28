@@ -2,6 +2,7 @@ package ward
 
 import (
 	"math"
+	"slices"
 	"strings"
 
 	"pehli-saans/backend/internal/fault"
@@ -38,6 +39,16 @@ var readingDefinitions = map[string]readingDefinition{
 	"duration": {"Contraction duration", "s", 600, false}, "temperature": {"Temperature", "°C", 60, false},
 	"bp": {"Blood pressure", "mmHg", 0, false}, "liquor": {"Liquor", "", 0, false},
 	"assessment": {"Assessment", "", 0, false}, "plan": {"Plan", "", 0, false},
+	// Postpartum and newborn [BFR-PPC-01].
+	"blood_loss": {"Blood loss", "ml", 5000, true}, "uterine_tone": {"Uterine tone", "", 0, false},
+	"apgar1": {"APGAR at 1 minute", "", 10, true}, "apgar5": {"APGAR at 5 minutes", "", 10, true},
+	"birth_weight": {"Birth weight", "g", 6000, true}, "breastfeeding": {"Breastfeeding", "", 0, false},
+	"skin_to_skin": {"Skin-to-skin contact", "", 0, false}, "oxytocin": {"Oxytocin", "IU", 20, false},
+}
+
+// enumerated lists the coded values of non-numeric fields.
+var enumerated = map[string][]string{
+	"uterine_tone": {"firm", "soft"}, "breastfeeding": {"started"}, "skin_to_skin": {"started"},
 }
 
 func number(v any) (float64, bool) {
@@ -94,6 +105,11 @@ func reading(in ObservationInput) (Reading, error) {
 		case "intact", "clear", "green_ungraded", "meconium_1", "meconium_2", "meconium_3", "blood", "unknown", "not_assessed":
 		default:
 			return Reading{}, fault.Invalid("INVALID_OPTION", "Unknown liquor finding.")
+		}
+	case "uterine_tone", "breastfeeding", "skin_to_skin":
+		v, _ := in.Value.(string)
+		if !slices.Contains(enumerated[in.Field], v) {
+			return Reading{}, fault.Invalid("INVALID_OPTION", "Unknown "+def.label+" value.")
 		}
 	case "assessment", "plan":
 		v, _ := in.Value.(string)

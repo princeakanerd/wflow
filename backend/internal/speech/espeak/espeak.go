@@ -8,6 +8,8 @@ import (
 	"context"
 	"errors"
 	"os/exec"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -21,7 +23,9 @@ type Engine struct {
 	voices  map[string]string
 }
 
-var voices = map[string]string{"hi-IN": "hi", "en-IN": "en-us", "mr-IN": "mr", "bn-IN": "bn", "ta-IN": "ta"}
+// eSpeak NG ships voices for every Indian language the backend knows.
+var voices = map[string]string{"hi-IN": "hi", "en-IN": "en-us", "mr-IN": "mr", "bn-IN": "bn", "ta-IN": "ta", "te-IN": "te",
+	"gu-IN": "gu", "kn-IN": "kn", "ml-IN": "ml", "pa-IN": "pa", "or-IN": "or", "as-IN": "as", "ur-IN": "ur"}
 
 func New(path string, timeout time.Duration) *Engine {
 	return &Engine{path: path, timeout: timeout, voices: voices}
@@ -31,7 +35,12 @@ func (e *Engine) Name() string  { return "espeak" }
 func (e *Engine) Model() string { return "espeak-ng" }
 
 func (e *Engine) Locales() []string {
-	return []string{"bn-IN", "en-IN", "hi-IN", "mr-IN", "ta-IN"}
+	out := make([]string, 0, len(e.voices))
+	for l := range e.voices {
+		out = append(out, l)
+	}
+	slices.Sort(out)
+	return out
 }
 
 const maxAudio = 16 << 20
@@ -62,7 +71,8 @@ func (e *Engine) Synthesize(ctx context.Context, text, locale string) ([]byte, e
 	ctx, cancel := context.WithTimeout(ctx, e.timeout)
 	defer cancel()
 	// Fixed arguments; the text goes through stdin, never through a shell.
-	cmd := exec.CommandContext(ctx, e.path, "--stdout", "-v", voice, "-s", "145")
+	speed := strconv.Itoa(int(145 * speech.RateFrom(ctx)))
+	cmd := exec.CommandContext(ctx, e.path, "--stdout", "-v", voice, "-s", speed)
 	cmd.Stdin = strings.NewReader(text)
 	out := &limitedBuffer{limit: maxAudio}
 	cmd.Stdout = out

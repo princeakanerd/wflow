@@ -109,7 +109,7 @@ func (s *State) target(bed int, capturedAt, now Instant) (ProposalEntry, *Encoun
 	if err != nil {
 		return ProposalEntry{}, nil, err
 	}
-	if !e.active() || s.AssignmentAt(bed, now) != a {
+	if !e.recordable() || s.AssignmentAt(bed, now) != a {
 		return ProposalEntry{}, nil, fault.Conflict("STALE_ASSIGNMENT", "The bed assignment changed. Verify the patient.")
 	}
 	return ProposalEntry{AssignmentID: a.ID, EncounterID: e.ID, EncounterRevision: e.Revision,
@@ -391,7 +391,7 @@ func (s *State) ConfirmProposal(p *Proposal, actor Actor, verified bool, now Ins
 		}
 		if entry.AssignmentID != "" {
 			a := s.AssignmentAt(entry.Bed, now)
-			if !e.active() || a == nil || a.ID != entry.AssignmentID {
+			if !e.recordable() || a == nil || a.ID != entry.AssignmentID {
 				return result, fault.Conflict("STALE_ASSIGNMENT", "The bed assignment changed. Verify the patient.")
 			}
 		}

@@ -150,6 +150,7 @@ type EncounterReport struct {
 	Assignments  []*Assignment    `json:"assignments"`
 	Audit        []map[string]any `json:"audit"`
 	Alerts       []*Alert         `json:"alerts"`
+	Notes        []*Note          `json:"notes"`
 }
 
 func (s *State) Report(encounter string, now Instant) (EncounterReport, error) {
@@ -161,6 +162,7 @@ func (s *State) Report(encounter string, now Instant) (EncounterReport, error) {
 		Coverage: "Core observations only", WardRevision: s.Revision,
 		Observations: s.currentObservations(e.ID, now), Revisions: []*Observation{}, Assignments: []*Assignment{},
 		Audit: []map[string]any{}, Alerts: s.encounterAlerts(e.ID)}
+	report.Notes, _ = s.EncounterNotes(e.ID)
 	for _, o := range s.Observations {
 		if o.EncounterID == e.ID {
 			report.Revisions = append(report.Revisions, o)

@@ -156,6 +156,13 @@ func apply(ctx context.Context, audio Tx, s *ward.State, actor ward.Actor, op, t
 		}
 		ack, err := s.AcknowledgeHandover(actor, in, now)
 		return map[string]any{"acknowledgement": ack}, err
+	case "set-language":
+		in, err := input.Decode[LanguageInput](body)
+		if err != nil {
+			return nil, err
+		}
+		e, err := s.SetLanguage(actor, target, in.Language, now)
+		return map[string]any{"encounter": e}, err
 	case "reset", "restore":
 		return replaceWard(ctx, audio, s, actor, op, body, now, wall)
 	default:

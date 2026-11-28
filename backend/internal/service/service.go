@@ -8,6 +8,7 @@ import (
 
 	"pehli-saans/backend/internal/speech"
 	"pehli-saans/backend/internal/telemetry"
+	"pehli-saans/backend/internal/translate"
 	"pehli-saans/backend/internal/ward"
 )
 
@@ -40,6 +41,14 @@ type Service struct {
 	clock      func() time.Time
 	voiceSlots chan struct{}
 	metrics    *telemetry.Registry
+	translator translate.Translator
+	narrations narrations
+}
+
+// WithTranslator attaches a machine translator for notes; nil disables it.
+func (s *Service) WithTranslator(t translate.Translator) *Service {
+	s.translator = t
+	return s
 }
 
 func New(store Store, voice speech.Provider, clock func() time.Time) *Service {

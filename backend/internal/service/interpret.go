@@ -2,12 +2,15 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 	"strings"
 	"time"
 
 	"pehli-saans/backend/internal/fault"
+	"pehli-saans/backend/internal/i18n"
 	"pehli-saans/backend/internal/input"
+	"pehli-saans/backend/internal/langid"
 	"pehli-saans/backend/internal/speech"
 	"pehli-saans/backend/internal/ward"
 )
@@ -31,6 +34,24 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 	}
 	if in.Kind == "" {
 		in.Kind = "typed"
+	}
+	detection := langid.Result{}
+	if in.Language == speech.Auto {
+		in.Language, detection = speech.ResolveLanguage(speech.Auto, "", in.Transcript, "hi-IN")
+	}
+	// tag records how the language was chosen on every reply.
+	tag := func(m map[string]any) map[string]any {
+		if detection.Method != "" && m != nil {
+			m["language"], m["languageDetection"] = in.Language, detection
+		}
+		return m
+	}
+	if detection.Method != "" {
+		merged := map[string]any{"language": in.Language, "languageDetection": detection}
+		for k, v := range extra {
+			merged[k] = v
+		}
+		extra = merged
 	}
 	if !speech.SupportedLocale(in.Language) || !slices.Contains([]string{"typed", "speech", "fixture"}, in.Kind) {
 		return nil, fault.Invalid("INVALID_OPTION", "Language or source is unsupported.")
@@ -66,7 +87,7 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 			// The answer was inferred: let the client say "I think you asked…".
 			data["classifier"] = cmd.Classifier
 		}
-		return data, nil
+		return tag(data), nil
 	case "query", "handover":
 		snapshot, err := state.Handover(now, cmd.Bed, wall)
 		if err != nil {
@@ -84,7 +105,7 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 		if cmd.Bed != 0 {
 			reply["bed"] = cmd.Bed
 		}
-		return reply, nil
+		return tag(reply), nil
 	case "record", "stage", "confirm", "cancel", "correct", "doctor_informed", "undo":
 		if err := actor.RequireWriter(); err != nil {
 			return nil, err
@@ -106,7 +127,28 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 		app.countCommand("voice:"+cmd.Intent, err)
 		return data, err
 	default:
-		return cmd, nil
+		if cmd.Intent == "other" {
+			// A phrasebook line for the mother is a read-only answer.
+			if id, ok := MatchPhrase(in.Transcript); ok {
+				texts := map[string]string{}
+				for _, l := range i18n.Locales() {
+					texts[l] = i18n.Get(l).Phrases[id]
+				}
+				return tag(map[string]any{"intent": "phrase", "phrase": id, "texts": texts}), nil
+			}
+		}
+		if detection.Method == "" {
+			return cmd, nil
+		}
+		raw, err := json.Marshal(cmd)
+		if err != nil {
+			return nil, err
+		}
+		var m map[string]any
+		if err := json.Unmarshal(raw, &m); err != nil {
+			return nil, err
+		}
+		return tag(m), nil
 	}
 }
 

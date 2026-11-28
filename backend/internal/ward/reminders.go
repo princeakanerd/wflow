@@ -53,16 +53,51 @@ func latestRows(rows []*Observation) map[string]*Observation {
 	return last
 }
 
+// postpartumSchedule checks the mother every 15 minutes for the first two
+// hours after birth [BFR-PPC-02]. It is a demonstration profile: a
+// facility's own protocol replaces it.
+var postpartumSchedule = []struct {
+	field    string
+	interval int
+}{{"pulse", 15}, {"bp", 15}, {"blood_loss", 15}, {"uterine_tone", 15}}
+
+const (
+	postpartumWindow = 2 * time.Hour
+	breastfeedingDue = 60 * time.Minute
+)
+
 func (s *State) reminders(e *Encounter, now Instant, latest map[string]*Observation) []Reminder {
 	out := []Reminder{}
-	if !e.monitored() {
-		return out
+	type rule struct {
+		field    string
+		interval int
 	}
-	for _, rule := range schedule {
-		interval := rule.first
-		if e.Stage == "second" {
-			interval = rule.second
+	var rules []rule
+	switch {
+	case e.monitored():
+		for _, r := range schedule {
+			interval := r.first
+			if e.Stage == "second" {
+				interval = r.second
+			}
+			rules = append(rules, rule{r.field, interval})
 		}
+	case e.postpartum() && now.Sub(e.StageStartedAt.Time) <= postpartumWindow:
+		for _, r := range postpartumSchedule {
+			rules = append(rules, rule{r.field, r.interval})
+		}
+	}
+	if e.postpartum() && latest["breastfeeding"] == nil {
+		// Breastfeeding should start within an hour of birth (NFHS-5: 41.8%).
+		due := At(e.StageStartedAt.Add(breastfeedingDue))
+		r := Reminder{Field: "breastfeeding", IntervalMinutes: int(breastfeedingDue.Minutes()), DueAt: due, Status: "upcoming"}
+		if !now.Before(due.Time) {
+			r.Status, r.OverdueMinutes = "overdue", now.Sub(due.Time).Minutes()
+		}
+		out = append(out, r)
+	}
+	for _, rule := range rules {
+		interval := rule.interval
 		if interval == 0 {
 			continue
 		}

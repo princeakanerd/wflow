@@ -110,22 +110,22 @@ func TestSpokenAnswers(t *testing.T) {
 	}
 	for _, want := range []string{"Bed 4, Pooja, first stage", "Cervix 6 cm, first documented at 05:30, 5 h 10 min ago",
 		"last checked 10:40", "FHR 138, 35 min ago", "FHR overdue by 5 min", "Open review: cervical progress review"} {
-		if !strings.Contains(bed4.English, want) {
-			t.Errorf("English answer lacks %q: %s", want, bed4.English)
+		if !strings.Contains(bed4["en-IN"], want) {
+			t.Errorf("English answer lacks %q: %s", want, bed4["en-IN"])
 		}
 	}
-	if !strings.Contains(bed4.Hindi, "5 घंटे 10 मिनट") || !strings.Contains(bed4.Hindi, "बेड 4") {
-		t.Errorf("Hindi answer: %s", bed4.Hindi)
+	if !strings.Contains(bed4["hi-IN"], "5 घंटे 10 मिनट") || !strings.Contains(bed4["hi-IN"], "बेड 4") {
+		t.Errorf("Hindi answer: %s", bed4["hi-IN"])
 	}
 	due := DueSummary(s.View(now))
-	if !strings.HasPrefix(due.English, "Bed 2: FHR overdue by 20 min, last reading 50 min ago. Bed 4: FHR overdue by 5 min") ||
-		!strings.Contains(due.English, "Bed 1: FHR due now") || strings.Contains(due.English, "Bed 3") {
-		t.Errorf("due answer must keep overdue and age distinct and omit Bed 3: %s", due.English)
+	if !strings.HasPrefix(due["en-IN"], "Bed 2: FHR overdue by 20 min, last reading 50 min ago. Bed 4: FHR overdue by 5 min") ||
+		!strings.Contains(due["en-IN"], "Bed 1: FHR due now") || strings.Contains(due["en-IN"], "Bed 3") {
+		t.Errorf("due answer must keep overdue and age distinct and omit Bed 3: %s", due["en-IN"])
 	}
 	if _, err := s.BedSummary(6, now); err == nil {
 		t.Fatal("empty bed must not get a summary")
 	}
-	chunks, err := s.HandoverSpeech(now, 0, true, time.Now())
+	chunks, err := s.HandoverSpeech(now, 0, "hi-IN", time.Now())
 	if err != nil || len(chunks) != 4 || chunks[0].Bed != 1 {
 		t.Fatalf("handover chunks: %v %v", len(chunks), err)
 	}
@@ -189,5 +189,39 @@ func TestAuditQueryAndPilot(t *testing.T) {
 	}
 	if p.EntryDelayMinutes.N != 0 || p.EntriesBySource["seed"] == 0 || p.Definitions["fhrCompleteness"] == "" {
 		t.Fatalf("seed entries must not count as clinician entries: %+v", p.EntryDelayMinutes)
+	}
+}
+
+func TestNarrationInEveryLanguage(t *testing.T) {
+	s := DemoState()
+	now := s.Now(time.Now())
+	for _, locale := range []string{"en-IN", "hi-IN", "te-IN", "ur-IN"} {
+		for _, view := range NarrationViews {
+			chunks, err := s.Narrate(view, 4, now, time.Now(), locale)
+			if err != nil || len(chunks) < 2 || chunks[len(chunks)-1].Kind != "end" {
+				t.Fatalf("%s %s: %v %+v", locale, view, err, chunks)
+			}
+		}
+	}
+	ward, _ := s.Narrate("ward", 0, now, time.Now(), "en-IN")
+	if !strings.HasPrefix(ward[0].Text, "4 of 6 beds occupied.") {
+		t.Fatalf("overview: %q", ward[0].Text)
+	}
+	bed, _ := s.Narrate("bed", 4, now, time.Now(), "en-IN")
+	var trends []string
+	for _, c := range bed {
+		if c.Kind == "trend" {
+			trends = append(trends, c.Text)
+		}
+	}
+	if len(trends) == 0 || !strings.Contains(strings.Join(trends, " "), "Cervix from") {
+		t.Fatalf("bed 4 trends: %v", trends)
+	}
+	if _, err := s.Narrate("calendar", 0, now, time.Now(), "en-IN"); err == nil {
+		t.Fatal("unknown view accepted")
+	}
+	empty, _ := s.Narrate("bed", 6, now, time.Now(), "hi-IN")
+	if empty[0].Text != "बेड 6 खाली है।" {
+		t.Fatalf("empty bed: %q", empty[0].Text)
 	}
 }

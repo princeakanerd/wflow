@@ -40,7 +40,9 @@ type Client struct {
 
 // Locales Whisper models transcribe well enough to offer. Interpretation is
 // separately limited to the locales the command grammar supports.
-var defaultLocales = []string{"hi-IN", "en-IN", "mr-IN", "bn-IN", "ta-IN"}
+// Odia is not among Whisper's languages; IndicConformer covers it.
+var defaultLocales = []string{"hi-IN", "en-IN", "mr-IN", "bn-IN", "ta-IN", "te-IN", "gu-IN", "kn-IN", "ml-IN", "pa-IN",
+	"ur-IN", "as-IN", speech.Auto}
 
 func newClient(flavor Flavor, name, base, model, key string, timeout time.Duration) *Client {
 	return &Client{flavor: flavor, name: name, base: base, model: model, key: key, locales: defaultLocales,
@@ -60,6 +62,14 @@ func NewOpenAI(base, model, key string, timeout time.Duration) *Client {
 }
 
 // WithPrompt selects the biasing prompt mode (speech.PromptNone by default).
+// WithIdentity renames the engine and sets its locales, for other servers
+// that speak the OpenAI transcription API (the IndicConformer server).
+func (c *Client) WithIdentity(name string, locales []string) *Client {
+	cp := *c
+	cp.name, cp.locales = name, locales
+	return &cp
+}
+
 func (c *Client) WithPrompt(mode string) *Client {
 	c.prompt = mode
 	return c
@@ -99,11 +109,13 @@ func (c *Client) Transcribe(ctx context.Context, audio []byte, mime, locale stri
 	if _, err = file.Write(audio); err != nil {
 		return speech.Transcription{}, err
 	}
-	fields := [][2]string{
-		{"response_format", "verbose_json"},
-		{"language", speech.ISOLanguage(locale)},
-		{"temperature", "0"},
-		{"prompt", speech.PromptFor(c.prompt, locale)},
+	language := speech.ISOLanguage(locale)
+	fields := [][2]string{{"response_format", "verbose_json"}, {"temperature", "0"}, {"prompt", speech.PromptFor(c.prompt, locale)}}
+	switch {
+	case locale != speech.Auto:
+		fields = append(fields, [2]string{"language", language})
+	case c.flavor == CPP:
+		fields = append(fields, [2]string{"language", "auto"}) // whisper.cpp detects; OpenAI APIs detect when it is omitted
 	}
 	path := "/inference"
 	if c.flavor == OpenAI {
