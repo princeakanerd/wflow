@@ -34,7 +34,7 @@
     "s": "s",
     "°C": "°C",
     "°F": "°F",
-    "/10 min": "/10 min",
+    "/10 min": "",
     "ml": "ml",
     "g": "g",
     "IU": "IU"
@@ -87,7 +87,8 @@
     "LIQUOR_MECONIUM_3": "thick meconium",
     "DILATION_LAG": "cervical progress review",
     "PPH_TRIGGER": "postpartum haemorrhage trigger: start the first-response bundle",
-    "UTERUS_SOFT": "soft uterus: massage and review"
+    "UTERUS_SOFT": "soft uterus: massage and review",
+    "SECOND_STAGE_LONG": "second stage review"
   },
   "digits": [
     "zero",
@@ -143,7 +144,11 @@
     "bedEmpty": "Bed %d is empty.",
     "noAlerts": "No open alerts.",
     "referralFamily": "Your family member is being referred to a bigger hospital for more care. The team has shared her records with them.",
-    "referralTitle": "Referral summary"
+    "referralTitle": "Referral summary",
+    "secondStage": "Second stage for %s",
+    "watchCervix": "Cervix %[1]g cm for %[2]s; review threshold in %[3]s",
+    "watchSecond": "Second stage for %[1]s; review threshold in %[2]s",
+    "referralReady": "Referral packet ready if the doctor decides to refer"
   },
   "values": {
     "firm": "firm",
@@ -169,5 +174,18 @@
     "drink_water": "Please drink some water.",
     "headache_question": "Do you have a headache or blurred vision?",
     "baby_born": "Your baby is born. The baby is here with you."
+  },
+  "followup": {
+    "intro": "Namaste %[1]s. %[2]s is checking on you and your baby. Please answer with Yes or No.",
+    "bleeding": "Are you bleeding heavily?",
+    "mother": "Do you have fever, a severe headache, blurred vision, fits or difficulty breathing?",
+    "feeding": "Is your baby not feeding well?",
+    "baby": "Does your baby have a fever, feel cold, breathe fast or have fits?",
+    "yes": "Yes",
+    "no": "No",
+    "unclear": "Sorry, please reply Yes or No.",
+    "safe": "Thank you. You and your baby seem well. Keep breastfeeding and keep the baby warm.",
+    "danger": "Please come to the hospital now or call %s for an ambulance. Your ASHA has been told.",
+    "reminder": "We have not heard from you. Please reply Yes or No to the last question."
   }
 }

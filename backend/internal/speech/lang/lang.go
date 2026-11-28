@@ -50,7 +50,14 @@ type Language struct {
 	numberWords, keywordWords map[string]bool
 	// numberBeforeBed rewrites "<n> bed" to "bed <n>".
 	numberBeforeBed bool
+	copulas         map[string]bool
 }
+
+// numberContext are the canonical tokens after which a number is expected:
+// there a copula word is read as the number it also is ("बेड छ" is bed 6).
+var numberContext = map[string]bool{"": true, ",": true, "bed": true, "and": true, "by": true, "point": true,
+	"fhr": true, "pulse": true, "bp": true, "temperature": true, "cervix": true, "duration": true, "contraction": true,
+	"minute mein": true, "apgar": true, "weight": true, "oxytocin": true, "blood loss": true}
 
 var registry = map[string]*Language{}
 
@@ -100,8 +107,11 @@ func build(v vocabulary) (*Language, error) {
 	}
 	l := &Language{Locale: v.locale, Name: v.name, Enabled: v.enabled, zero: v.zero,
 		phrases: map[string]string{}, hundreds: map[string]int{}, numbers: map[int]string{},
-		suffixes: v.suffixes, numberBeforeBed: v.numberBeforeBed,
+		suffixes: v.suffixes, numberBeforeBed: v.numberBeforeBed, copulas: map[string]bool{},
 		numberWords: map[string]bool{}, keywordWords: map[string]bool{}}
+	for _, c := range v.copulas {
+		l.copulas[clean(c)] = true
+	}
 	add := func(phrase, canonical string) {
 		key := strings.Join(strings.Fields(clean(phrase)), " ")
 		if key == "" {
@@ -194,6 +204,10 @@ func (l *Language) Canonical(raw string) (text string, unknown int) {
 	tokens := l.correct(tokenize(clean(raw), l.zero))
 	var out []string
 	for i := 0; i < len(tokens); {
+		if l.copula(tokens, i, out) {
+			i++
+			continue
+		}
 		matched := false
 		for n := min(l.longest+2, len(tokens)-i); n >= 1; n-- {
 			if canonical, ok := l.lookup(tokens[i : i+n]); ok {
@@ -214,6 +228,10 @@ func (l *Language) Canonical(raw string) (text string, unknown int) {
 			out = append(out, stem)
 			continue
 		}
+		if digits, ok := l.digitsWithSuffix(t); ok {
+			out = append(out, digits) // "4ের", "4ची": a dictation app writes digits, the case ending stays
+			continue
+		}
 		switch {
 		case isASCII(t):
 			out = append(out, t) // digits, punctuation or English the recogniser wrote in Latin script
@@ -232,6 +250,10 @@ func (l *Language) Canonical(raw string) (text string, unknown int) {
 			out = append(out, Placeholder)
 			unknown++
 		}
+	}
+	// A sentence-final danda or full stop became a comma; nothing follows it.
+	for len(out) > 0 && out[len(out)-1] == "," {
+		out = out[:len(out)-1]
 	}
 	text = strings.Join(out, " ")
 	if l.numberBeforeBed {
@@ -325,6 +347,34 @@ func editDistance(a, b []rune) int {
 	return prev[len(b)]
 }
 
+// copula reports whether tokens[i] is a word that also means "is", used as
+// "is": it ends a clause ("…१४० छ", "…१४० छ र …") after something that
+// cannot take a number. Where a number is expected ("बेड छ", "धड्कन छ") or
+// a longer number goes on ("छ सय"), it stays the number.
+func (l *Language) copula(tokens []string, i int, out []string) bool {
+	if !l.copulas[tokens[i]] {
+		return false
+	}
+	if next := i + 1; next < len(tokens) && tokens[next] != "," && tokens[next] != "?" && l.phrases[tokens[next]] != "and" {
+		return false
+	}
+	prev := ""
+	if len(out) > 0 {
+		prev = out[len(out)-1]
+	}
+	return !numberContext[prev]
+}
+
+// digitsWithSuffix reads digits followed by exactly one case ending of the
+// language ("4ের" → 4). Anything else after the digits is not a number.
+func (l *Language) digitsWithSuffix(t string) (string, bool) {
+	end := strings.IndexFunc(t, func(r rune) bool { return r < '0' || r > '9' })
+	if end <= 0 || !slices.Contains(l.suffixes, t[end:]) {
+		return "", false
+	}
+	return t[:end], true
+}
+
 // stripSuffix looks a word up again without a case ending ("চারের" → 4).
 func (l *Language) stripSuffix(t string) (string, bool) {
 	for _, suffix := range l.suffixes {
@@ -337,27 +387,34 @@ func (l *Language) stripSuffix(t string) (string, bool) {
 	return "", false
 }
 
-// separators become their own tokens; the danda ends a sentence like ".".
-const separators = ",।॥?!/:;\"'()،؛؟"
+// separators become their own tokens; the danda and the Urdu full stop end
+// a sentence like ".".
+const separators = ",।॥۔?!/:;\"'()،؛؟"
 
 func tokenize(s string, zero rune) []string {
 	var b strings.Builder
 	runes := []rune(s)
 	for i, r := range runes {
-		if zero != 0 && r >= zero && r <= zero+9 {
+		switch {
+		case zero != 0 && r >= zero && r <= zero+9:
 			r = '0' + (r - zero)
+		case r >= '٠' && r <= '٩': // Arabic-Indic digits, which Sindhi and Urdu writers also use
+			r = '0' + (r - '٠')
+		case r >= '۰' && r <= '۹': // Extended Arabic-Indic digits
+			r = '0' + (r - '۰')
 		}
 		switch {
-		case r == '.':
-			// Keep a decimal point between digits; otherwise it ends a sentence.
+		case r == '.' || r == '٫':
+			// Keep a decimal point between digits (Urdu writes ٫); otherwise
+			// it ends a sentence.
 			if i > 0 && i+1 < len(runes) && isDigitRune(runes[i-1], zero) && isDigitRune(runes[i+1], zero) {
-				b.WriteRune(r)
+				b.WriteRune('.')
 			} else {
 				b.WriteRune(' ')
 			}
 		case strings.ContainsRune(separators, r):
 			switch r {
-			case '।', '॥', '،': // danda and the Arabic-script comma
+			case '।', '॥', '۔', '،': // danda, Urdu full stop and Arabic-script comma
 				r = ','
 			case '؛':
 				r = ';'
@@ -377,7 +434,7 @@ func tokenize(s string, zero rune) []string {
 }
 
 func isDigitRune(r, zero rune) bool {
-	return r >= '0' && r <= '9' || zero != 0 && r >= zero && r <= zero+9
+	return r >= '0' && r <= '9' || zero != 0 && r >= zero && r <= zero+9 || r >= '٠' && r <= '٩' || r >= '۰' && r <= '۹'
 }
 
 func isASCII(s string) bool {

@@ -2,6 +2,7 @@ package speech
 
 import (
 	"slices"
+	"strings"
 
 	"pehli-saans/backend/internal/i18n"
 	"pehli-saans/backend/internal/langid"
@@ -9,9 +10,9 @@ import (
 	"pehli-saans/backend/internal/ward"
 )
 
-// SupportedLocale reports whether the command grammar can interpret the
-// locale: Hindi and English always; Marathi, Bengali and Tamil once their
-// front-end has passed the speech harness and is enabled [BFR-LNG-05].
+// SupportedLocale reports whether spoken commands in the locale are
+// validated: Hindi and English always; another language once its front-end
+// has passed the recorded-speech release gate and is enabled [BFR-LNG-05].
 func SupportedLocale(locale string) bool {
 	if locale == "hi-IN" || locale == "en-IN" {
 		return true
@@ -20,11 +21,22 @@ func SupportedLocale(locale string) bool {
 	return f != nil && f.Enabled
 }
 
+// TextLocale reports whether the command grammar interprets the locale at
+// all: Hindi, English and every language with a front-end [BFR-LNG-15].
+// Typed text is exact on every scripted case in all of them
+// (internal/evaluation); the release gate measures something else, the
+// recogniser's accuracy on audio. Spoken commands in a language that has
+// not passed it are still interpreted, but every value must be verified
+// (see Options.Unvalidated).
+func TextLocale(locale string) bool {
+	return locale == "hi-IN" || locale == "en-IN" || lang.Get(locale) != nil
+}
+
 // Auto asks for the language to be detected [BFR-LNG-10].
 const Auto = "auto"
 
 // ValidLanguage accepts an interpretable locale or Auto.
-func ValidLanguage(locale string) bool { return locale == Auto || SupportedLocale(locale) }
+func ValidLanguage(locale string) bool { return locale == Auto || TextLocale(locale) }
 
 // KnownLocales lists every locale with a catalogue or front-end, enabled or not.
 func KnownLocales() []string { return i18n.Locales() }
@@ -32,27 +44,41 @@ func KnownLocales() []string { return i18n.Locales() }
 // ResolveLanguage picks the locale to interpret a transcript in. A
 // requested locale is kept. For Auto, the recogniser's detected language is
 // used when it is enabled, else the text detector's confident guess, else
-// fallback. The detection is returned for the response.
+// fallback. A model's guess between languages that share a script (Hindi,
+// Marathi, Nepali; Bengali, Assamese; Urdu, Sindhi) never overrides the
+// fallback, the nurse's own language, when that language reads the text as a
+// command: close languages share most words, and the nurse knows what she
+// wrote. The detection is returned for the response.
 func ResolveLanguage(requested, recognised, transcript, fallback string) (string, langid.Result) {
 	if requested != Auto {
 		return requested, langid.Result{Locale: requested, Confidence: 1, Method: "requested"}
 	}
-	if recognised != "" && recognised != Auto && SupportedLocale(recognised) {
+	if recognised != "" && recognised != Auto && TextLocale(recognised) {
 		return recognised, langid.Result{Locale: recognised, Confidence: 1, Method: "recogniser"}
 	}
 	r := langid.Detect(transcript)
-	if r.Locale != "" && !r.Uncertain && SupportedLocale(r.Locale) {
+	if r.Locale != "" && !r.Uncertain && TextLocale(r.Locale) {
+		if r.Method == "model" && r.Locale != fallback && r.Script != "Latn" &&
+			slices.Contains(langid.Candidates(transcript), fallback) &&
+			decisive(InterpretLocale(transcript, fallback, ward.Instant{}, Options{})) {
+			r.Method += "+kept"
+			return fallback, r
+		}
 		return r.Locale, r
 	}
 	r.Method += "+fallback"
 	return fallback, r
 }
 
-// InterpretationLocales lists the locales SupportedLocale accepts.
+// decisive reports whether a command was understood rather than asked again
+// or ignored.
+func decisive(c Command) bool { return c.Intent != "other" && c.Intent != "clarify" }
+
+// InterpretationLocales lists the locales TextLocale accepts.
 func InterpretationLocales() []string {
 	out := []string{"en-IN", "hi-IN"}
 	for _, l := range lang.Locales() {
-		if SupportedLocale(l) {
+		if TextLocale(l) {
 			out = append(out, l)
 		}
 	}
@@ -83,7 +109,18 @@ func ReadbackLocale(locale string) string {
 func InterpretLocale(raw, locale string, captured ward.Instant, opts Options) Command {
 	if f := lang.Get(locale); f != nil {
 		text, _ := f.Canonical(raw)
-		return interpret(text, captured, opts, nil)
+		cmd := interpret(text, captured, opts, nil)
+		// Evidence quotes what the nurse said, not the canonical form the
+		// front-end produced; the proposal checks it against the transcript.
+		said := strings.TrimSpace(raw)
+		for i := range cmd.Entries {
+			for j := range cmd.Entries[i].Observations {
+				if cmd.Entries[i].Observations[j].Evidence != nil {
+					cmd.Entries[i].Observations[j].Evidence = &said
+				}
+			}
+		}
+		return cmd
 	}
 	return InterpretWith(raw, captured, opts)
 }

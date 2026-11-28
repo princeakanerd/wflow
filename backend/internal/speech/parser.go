@@ -68,7 +68,7 @@ func normalizeSpeech(text string) string {
 var sentencePunctuation = map[string]bool{"।": true, "॥": true, ".": true, "!": true, "?": true, ";": true}
 
 func normalizeDetailed(text string) (string, []Repair) {
-	text = joinPhrases(norm.NFKC.String(strings.ToLower(text)))
+	text = joinPhrases(norm.NFKC.String(expandContractions(strings.ToLower(text))))
 	for {
 		next := wordHyphen.ReplaceAllString(text, "$1 $2")
 		if next == text {
@@ -179,6 +179,14 @@ var commandIntents = map[string]string{
 	"haan sahi hai": "confirm", "ji haan sahi hai": "confirm", "ji haan": "confirm", "haan ji": "confirm",
 	"sahi hai": "confirm", "yes correct": "confirm", "nahi galat hai": "cancel", "galat hai": "cancel",
 	"nahi galat": "cancel", "no wrong": "cancel",
+	// As a dictation app or a typing nurse writes them [BFR-LNG-17].
+	"correct": "confirm", "yes it is correct": "confirm", "yes that is correct": "confirm", "that is correct": "confirm",
+	"yes that is right": "confirm", "that is right": "confirm", "yes right": "confirm", "haan ji sahi hai": "confirm",
+	"haan sahi": "confirm", "wrong": "cancel", "incorrect": "cancel", "that is wrong": "cancel", "no that is wrong": "cancel",
+	"no it is wrong": "cancel", "that is incorrect": "cancel", "no that is incorrect": "cancel", "no that is not right": "cancel",
+	"nahi ji galat hai": "cancel", "pichla hatao": "undo", "pichli entry hatao": "undo", "pichhli entry hatao": "undo",
+	"undo": "undo", "undo that": "undo", "undo the last entry": "undo", "undo the last one": "undo",
+	"remove the last entry": "undo", "delete the last entry": "undo",
 	"handover": "handover", "kiski dhadkan baaki hai": "due", "who is due": "due", "doctor ko bata diya": "doctor_informed",
 	"doctor informed": "doctor_informed", "pichhla hatao": "undo", "undo last entry": "undo",
 	// Narration navigation for blind and hands-free users [BFR-ACC-03].
@@ -190,6 +198,9 @@ var commandIntents = map[string]string{
 }
 
 const nToken = `(\d+(?:\.\d+)?)`
+
+// perMinute is the optional rate unit after a heart rate or pulse.
+const perMinute = `(?: bpm| beats per minute| beats / min| per minute| / min)?\b`
 
 var (
 	rxBP           = regexp.MustCompile(`^(?:bp|blood pressure) (\d+) (?:/|over|by|bata) (\d+)(?: mmhg)?\b`)
@@ -203,7 +214,7 @@ var (
 	rxNegation     = regexp.MustCompile(`^(fhr|dhadkan|heartbeat) \d+ (?:nahi|not)(?: ,)? (\d+)$`)
 	rxQuery        = regexp.MustCompile(`^(?:ka haal|status|summary|handover|cervix history|kab se .* par hai)$`)
 	rxHypothetical = regexp.MustCompile(`\b(?:agar|if|maybe|perhaps|shayad|dangerous|ho toh)\b`)
-	rxSeconds      = regexp.MustCompile(`^` + nToken + ` (?:seconds?|sec)\b`)
+	rxSeconds      = regexp.MustCompile(`^(?:(?:each|lasting|for|of) )*` + nToken + ` (?:seconds?|secs?)\b(?: each)?`)
 	// Postpartum and newborn [BFR-PPC-04].
 	rxBloodLoss = regexp.MustCompile(`^(?:blood loss|bleeding|blood|khoon|raktasrav) (\d+)(?: (?:ml|millilit(?:re|er)s?|mililitar))?\b`)
 	rxUterus    = regexp.MustCompile(`^(?:uterus|uterine tone|bachchedani|garbhashay) (firm|tight|contracted|hard|sakht|kadi|kada|soft|boggy|naram|dheeli|dheela)\b`)
@@ -219,10 +230,10 @@ var ordinaryPatterns = []struct {
 	field string
 	rx    *regexp.Regexp
 }{
-	{"fhr", regexp.MustCompile(`^(?:fhr|fetal heart rate|fetal heartbeat|heartbeat|dhadkan) ` + nToken + `(?: bpm)?\b`)},
-	{"pulse", regexp.MustCompile(`^(?:maternal pulse|pulse) ` + nToken + `(?: bpm)?\b`)},
-	{"dilation", regexp.MustCompile(`^(?:os|cervix|dilation|dilatation|munh) ` + nToken + `(?: cm| centimetres?| centimeters?)?\b`)},
-	{"temperature", regexp.MustCompile(`^(?:temperature|temp) ` + nToken + `(?: (?:° ?)?(fahrenheit|celsius|f|c))?\b`)},
+	{"fhr", regexp.MustCompile(`^(?:fhr|fetal heart rate|fetal heartbeat|heartbeat|dhadkan) ` + nToken + perMinute)},
+	{"pulse", regexp.MustCompile(`^(?:maternal pulse|pulse) ` + nToken + perMinute)},
+	{"dilation", regexp.MustCompile(`^(?:os|cervix|dilation|dilatation|munh) ` + nToken + `(?: cm| centimetres?| centimeters?)?(?: dilated)?\b`)},
+	{"temperature", regexp.MustCompile(`^(?:temperature|temp) ` + nToken + `(?: (?:°|degrees?|deg))?(?: (fahrenheit|celsius|f|c))?\b`)},
 	{"duration", regexp.MustCompile(`^(?:contraction duration|duration) ` + nToken + `(?: seconds?| sec| s)?\b`)},
 }
 
@@ -385,7 +396,7 @@ func InterpretWith(raw string, captured ward.Instant, opts Options) Command {
 
 func interpret(raw string, captured ward.Instant, opts Options, model *nlu.Model) Command {
 	normalized, repairs := normalizeDetailed(raw)
-	text := dropKeywordCommas(strings.TrimSpace(strings.TrimRight(normalized, ".!?")))
+	text := tidyDictation(dropKeywordCommas(strings.TrimSpace(strings.TrimRight(normalized, ".!?"))))
 	cmd := interpretNormalized(raw, text, captured)
 	if cmd.Intent == "other" && !cmd.decided {
 		cmd = classify(raw, text, model)
@@ -449,7 +460,7 @@ func interpretNormalized(raw, text string, captured ward.Instant) Command {
 	switch text {
 	case "doctor informed", "doctor ko bata diya":
 		return Command{Intent: "doctor_informed", Bed: bed}
-	case "pichhla hatao", "undo last entry":
+	case "pichhla hatao", "pichla hatao", "undo last entry", "undo the last entry", "undo":
 		return Command{Intent: "undo", Bed: bed}
 	case "second stage", "2 stage", "pushing started", "pushing shuru":
 		return Command{Intent: "stage", Bed: bed, StageChange: &ward.StageInput{Stage: "second",
@@ -516,9 +527,13 @@ func interpretNormalized(raw, text string, captured ward.Instant) Command {
 
 func trimSeparators(s string) string {
 	for {
-		next := strings.TrimSpace(strings.TrimPrefix(s, ","))
-		for _, conjunction := range []string{"aur ", "and "} {
-			next = strings.TrimSpace(strings.TrimPrefix(next, conjunction))
+		next := s
+		for _, filler := range readingFillers {
+			if next == filler {
+				next = ""
+			} else if rest, ok := strings.CutPrefix(next, filler+" "); ok {
+				next = strings.TrimSpace(rest)
+			}
 		}
 		if next == s {
 			return s

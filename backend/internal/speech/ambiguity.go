@@ -20,6 +20,11 @@ type Options struct {
 	// Confidence is the recogniser's own score, if any. Missing confidence is
 	// treated as unknown, never as high [MOD-009].
 	Confidence *float64
+	// Unvalidated marks speech in a language that has not passed the
+	// recorded-speech release gate: every value is treated as low
+	// confidence, so it is read back digit by digit and must be verified
+	// [BFR-LNG-16].
+	Unvalidated bool
 }
 
 // confusableWords are number words whose spoken forms are commonly confused
@@ -52,12 +57,15 @@ func annotate(cmd *Command, raw string, repairs []Repair, opts Options) {
 	if cmd.Intent != "record" {
 		return
 	}
-	lowConfidence := opts.Speech && (opts.Confidence == nil || *opts.Confidence < LowConfidence)
+	lowConfidence := opts.Speech && (opts.Unvalidated || opts.Confidence == nil || *opts.Confidence < LowConfidence)
 	confusable := spokeConfusableWord(raw) || lowConfidence
 	for _, e := range cmd.Entries {
 		if lowConfidence {
 			code := "LOW_CONFIDENCE"
-			if opts.Confidence == nil {
+			switch {
+			case opts.Unvalidated:
+				code = "UNVALIDATED_LANGUAGE"
+			case opts.Confidence == nil:
 				code = "CONFIDENCE_UNKNOWN"
 			}
 			cmd.Ambiguities = append(cmd.Ambiguities, ward.Ambiguity{Bed: e.Bed, Code: code})

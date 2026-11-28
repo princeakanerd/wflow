@@ -25,7 +25,7 @@ type Engine struct {
 
 // eSpeak NG ships voices for every Indian language the backend knows.
 var voices = map[string]string{"hi-IN": "hi", "en-IN": "en-us", "mr-IN": "mr", "bn-IN": "bn", "ta-IN": "ta", "te-IN": "te",
-	"gu-IN": "gu", "kn-IN": "kn", "ml-IN": "ml", "pa-IN": "pa", "or-IN": "or", "as-IN": "as", "ur-IN": "ur"}
+	"gu-IN": "gu", "kn-IN": "kn", "ml-IN": "ml", "pa-IN": "pa", "or-IN": "or", "as-IN": "as", "ur-IN": "ur", "ne-IN": "ne", "sd-IN": "sd"}
 
 func New(path string, timeout time.Duration) *Engine {
 	return &Engine{path: path, timeout: timeout, voices: voices}

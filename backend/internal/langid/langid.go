@@ -1,9 +1,9 @@
 // Package langid identifies the language of a transcript or typed note so a
 // nurse never has to choose one first [BFR-LNG-10]. The script decides most
 // languages outright; a small model trained locally (cmd/train-langid)
-// separates only the languages that share a script: Hindi and Marathi
-// (Devanagari), Bengali and Assamese (Bengali script), and English and
-// romanised Hindi (Latin).
+// separates only the languages that share a script: Hindi, Marathi and
+// Nepali (Devanagari), Bengali and Assamese (Bengali script), Urdu and
+// Sindhi (Perso-Arabic), and English and romanised Hindi (Latin).
 package langid
 
 import (
@@ -47,7 +47,7 @@ type script struct {
 
 // Scripts maps Unicode blocks to the locales written in them.
 var scripts = []script{
-	{"Deva", 0x0900, 0x097F, []string{"hi-IN", "mr-IN"}},
+	{"Deva", 0x0900, 0x097F, []string{"hi-IN", "mr-IN", "ne-IN"}},
 	{"Beng", 0x0980, 0x09FF, []string{"bn-IN", "as-IN"}},
 	{"Guru", 0x0A00, 0x0A7F, []string{"pa-IN"}},
 	{"Gujr", 0x0A80, 0x0AFF, []string{"gu-IN"}},
@@ -56,10 +56,24 @@ var scripts = []script{
 	{"Telu", 0x0C00, 0x0C7F, []string{"te-IN"}},
 	{"Knda", 0x0C80, 0x0CFF, []string{"kn-IN"}},
 	{"Mlym", 0x0D00, 0x0D7F, []string{"ml-IN"}},
-	{"Arab", 0x0600, 0x06FF, []string{"ur-IN"}},
+	{"Arab", 0x0600, 0x06FF, []string{"ur-IN", "sd-IN"}},
 }
 
 var latin = script{"Latn", 'a', 'z', []string{"en-IN", "hi-IN"}}
+
+// Letters unique to Sindhi or to Urdu within the Perso-Arabic script.
+const (
+	sindhiLetters = "ڪٻڄڃڳٽٿڊڏڌڙڦڻڀڇڍ۽"
+	urduLetters   = "ٹڈڑےں"
+)
+
+// Candidates lists the locales written in the script most of text is in.
+func Candidates(text string) []string {
+	if s, ok := Dominant(text); ok {
+		return s.candidates
+	}
+	return nil
+}
 
 // Dominant returns the script most letters are written in.
 func Dominant(text string) (script, bool) {
@@ -128,6 +142,16 @@ func DetectWith(m *nlu.Model, text string) Result {
 	if s.name == "Beng" && strings.ContainsAny(text, "ৰৱ") {
 		// ৰ and ৱ exist only in Assamese; Bengali writes র and ব.
 		return Result{Locale: "as-IN", Confidence: 1, Method: "letter", Script: s.name}
+	}
+	if s.name == "Arab" {
+		// Sindhi has letters Urdu never writes (ڪ ٻ ڄ ڃ ڳ ٽ ٿ ڊ ڏ ڌ ڙ ڦ ڻ ڀ ڇ ڍ ۽),
+		// and Urdu has letters Sindhi never writes (ٹ ڈ ڑ ے ں).
+		if strings.ContainsAny(text, sindhiLetters) {
+			return Result{Locale: "sd-IN", Confidence: 1, Method: "letter", Script: s.name}
+		}
+		if strings.ContainsAny(text, urduLetters) {
+			return Result{Locale: "ur-IN", Confidence: 1, Method: "letter", Script: s.name}
+		}
 	}
 	if len(s.candidates) == 1 {
 		return Result{Locale: s.candidates[0], Confidence: 1, Method: "script", Script: s.name}

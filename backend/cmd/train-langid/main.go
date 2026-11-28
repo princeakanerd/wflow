@@ -26,7 +26,7 @@ import (
 )
 
 // Labels are the languages that share a script with another.
-var labels = []string{"hi-IN", "mr-IN", "bn-IN", "as-IN", "en-IN"}
+var labels = []string{"hi-IN", "mr-IN", "ne-IN", "bn-IN", "as-IN", "ur-IN", "sd-IN", "en-IN"}
 
 var verbs = regexp.MustCompile(`%(\[\d+\])?[a-z]`)
 
@@ -55,6 +55,9 @@ var functionWords = map[string]string{
 	"bn-IN": "এবং হয় হয়েছে ছিল না এই সেই যে কি করে থেকে জন্য সঙ্গে তার এর কিন্তু কারণ খুব এখন পরে আর ও",
 	"as-IN": "আৰু হয় হৈছে আছিল নহয় এই সেই যে কি কৰি পৰা বাবে সৈতে তাৰ ইয়াৰ কিন্তু কাৰণ বহুত এতিয়া পিছত",
 	"en-IN": "the is are was were and of to in for with on this that it be has have not but because very now then after",
+	"ne-IN": "छ छन् थियो थिए होइन र मा ले लाई बाट यो त्यो पनि त जुन गर्दै गरेको भयो भएको धेरै फेरि तर किनभने हुन्छ गर्नुहोस् तपाईं हामी",
+	"ur-IN": "ہے ہیں تھا تھی تھے نہیں اور کا کی کے میں سے کو پر یہ وہ بھی تو کہ جو کر رہا رہی گیا ہوا بہت اب پھر لیکن کیونکہ",
+	"sd-IN": "آهي آهن هو هئي هئا نه ۽ جو جي جا ۾ کان کي تي هي اهو به ته جيڪو ڪري رهيو رهي ويو ٿيو تمام هاڻي وري پر ڇاڪاڻ",
 }
 
 var romanHindiFunction = strings.Fields("hai hain tha thi nahi aur ka ki ke mein se ko par yeh woh bhi toh ki jo kar raha rahi gaya hua bahut ab phir lekin kyunki")

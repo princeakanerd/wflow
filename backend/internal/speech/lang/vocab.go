@@ -27,7 +27,10 @@ type vocabulary struct {
 	suffixes []string
 	// numberBeforeBed rewrites "<n> bed" to "bed <n>" (Bengali "চার নম্বর বেড").
 	numberBeforeBed bool
-	variants        func(words string) []string
+	// copulas are words that also mean "is" and end a clause ("१४० छ": Nepali
+	// छ is both six and "is"). See Language.copula.
+	copulas  []string
+	variants func(words string) []string
 }
 
 func (v vocabulary) numberVariants(words string) []string {
@@ -539,5 +542,95 @@ var vocabularies = []vocabulary{
 			"যদি":           "if", "হয়তো": "maybe",
 		},
 		fillers: []string{"আছে", "এতিয়া", "নম্বৰ"},
+	},
+	{
+		// Nepali: a scheduled language (Census 2011: 29,26,168 speakers),
+		// official in Sikkim and Darjeeling, and in Wispr Flow's language
+		// list. "छ" is both six and "is": see copulas.
+		locale: "ne-IN", name: "Nepali", cldr: "ne", zero: '०',
+		keywords: map[string]string{
+			// Postpartum and newborn [BFR-PPC-04].
+			"पाठेघर":    "uterus",
+			"कडा":       "firm",
+			"नरम":       "soft",
+			"स्तनपान":   "breastfeeding",
+			"सुरु":      "started",
+			"तौल":       "weight",
+			"ग्राम":     "grams",
+			"रक्तस्राव": "blood loss",
+			// Narration navigation [BFR-ACC-03].
+			"अर्को":    "next",
+			"अघिल्लो":  "previous",
+			"फेरि":     "repeat",
+			"बिस्तारै": "slower",
+			"छिटो":     "faster",
+			"बेड":      "bed", "बेड़": "bed", "ओछ्यान": "bed", "बेड नम्बर": "bed", "बेड नं": "bed",
+			"एफएचआर": "fhr", "धड्कन": "fhr", "धडकन": "fhr", "धड़कन": "fhr", "मुटुको धड्कन": "fhr", "बच्चाको धड्कन": "fhr",
+			"बच्चाको मुटुको धड्कन": "fhr",
+			"नाडी": "pulse", "नाड़ी": "pulse", "पल्स": "pulse",
+			"बीपी": "bp", "बी पी": "bp", "रक्तचाप": "bp", "बाइ": "by",
+			"तापक्रम": "temperature", "टेम्परेचर": "temperature",
+			"दशमलव": "point", "पोइन्ट": "point",
+			"सर्भिक्स": "cervix", "सर्विक्स": "cervix", "पाठेघरको मुख": "cervix", "सेन्टिमिटर": "cm", "सेमी": "cm",
+			"व्यथा": "contraction", "संकुचन": "contraction", "सङ्कुचन": "contraction", "कन्ट्र्याक्सन": "contraction",
+			"मिनेटमा": "minute mein", "मिनेट": "minute", "सेकेन्ड": "second", "सेकेण्ड": "second",
+			"र": "and", "अनि": "and",
+			"पानी": "liquor", "सफा": "clear", "हरियो": "green", "रगत": "blood",
+			"हो": "yes", "हो सही हो": "yes correct", "सही हो": "yes correct", "हो ठीक छ": "yes correct",
+			"होइन": "no", "होइन गलत हो": "no wrong", "गलत हो": "no wrong", "होइन गलत": "no wrong",
+			"कसको धड्कन बाँकी छ": "who is due", "कसको बाँकी छ": "who is due",
+			"अवस्था":     "status",
+			"ह्यान्डओभर": "handover", "ह्यान्ड ओभर": "handover", "हैंडओवर": "handover",
+			"डाक्टरलाई भनें": "doctor informed", "डाक्टरलाई भनियो": "doctor informed", "डाक्टरलाई खबर गरें": "doctor informed",
+			"पछिल्लो हटाउनुहोस्": "undo last entry", "अन्तिम हटाउनुहोस्": "undo last entry",
+			"यदि": "if", "सायद": "maybe",
+		},
+		fillers:  []string{"छन्", "हुन्", "अब", "नम्बर", "को", "का", "की"},
+		suffixes: []string{"को", "मा", "लाई", "ले"},
+		copulas:  []string{"छ", "हो"},
+	},
+	{
+		// Sindhi: a scheduled language (Census 2011: 27,72,264 speakers),
+		// written in India in Perso-Arabic and Devanagari, and in Wispr
+		// Flow's language list. CLDR has no Sindhi spell-out rules, so
+		// numbers are read from digits only, as for Assamese.
+		locale: "sd-IN", name: "Sindhi", cldr: "", zero: '۰',
+		keywords: map[string]string{
+			// Postpartum and newborn [BFR-PPC-04].
+			"ٻچيداني": "uterus",
+			"سخت":     "firm",
+			"نرم":     "soft",
+			"ٿڃ":      "breastfeeding", "ٿڃ پيارڻ": "breastfeeding",
+			"شروع":   "started",
+			"وزن":    "weight",
+			"گرام":   "grams",
+			"رت وهڻ": "blood loss",
+			// Narration navigation [BFR-ACC-03].
+			"ايندڙ": "next",
+			"پويون": "previous",
+			"ٻيهر":  "repeat",
+			"آهستي": "slower",
+			"تيز":   "faster",
+			"بيڊ":   "bed", "بیڈ": "bed", "بيڊ نمبر": "bed",
+			"ايف ايڇ آر": "fhr", "ڌڙڪڻ": "fhr", "دل جي ڌڙڪڻ": "fhr", "ٻار جي ڌڙڪڻ": "fhr", "ٻار جي دل جي ڌڙڪڻ": "fhr",
+			"نبض": "pulse", "پلس": "pulse",
+			"بي پي": "bp", "بلڊ پريشر": "bp", "بائي": "by",
+			"گرمي پد": "temperature", "ٽمپريچر": "temperature", "درجه حرارت": "temperature",
+			"اعشاريه": "point", "پوائنٽ": "point",
+			"سروڪس": "cervix", "رحم جو منهن": "cervix", "سينٽي ميٽر": "cm",
+			"ڪنٽريڪشن": "contraction", "سنڪوچن": "contraction",
+			"منٽن ۾": "minute mein", "منٽ ۾": "minute mein", "منٽ": "minute", "سيڪنڊ": "second",
+			"۽":    "and",
+			"پاڻي": "liquor", "صاف": "clear", "سائو": "green", "رت": "blood",
+			"ها": "yes", "ها صحيح آهي": "yes correct", "صحيح آهي": "yes correct", "ها صحيح": "yes correct",
+			"نه": "no", "نه غلط آهي": "no wrong", "غلط آهي": "no wrong", "نه غلط": "no wrong",
+			"ڪنهن جي ڌڙڪڻ باقي آهي": "who is due", "ڪنهن جي باقي آهي": "who is due",
+			"حالت":      "status",
+			"هينڊ اوور": "handover", "هينڊاوور": "handover",
+			"ڊاڪٽر کي ٻڌايو": "doctor informed", "ڊاڪٽر کي ٻڌايو ويو": "doctor informed",
+			"پويون هٽايو": "undo last entry", "آخري هٽايو": "undo last entry",
+			"جيڪڏهن": "if", "شايد": "maybe",
+		},
+		fillers: []string{"آهي", "آهن", "هاڻي", "نمبر", "جي", "جو", "جا"},
 	},
 }

@@ -119,7 +119,15 @@ func TestResolveLanguage(t *testing.T) {
 	if l, _ := ResolveLanguage(Auto, "", "Bed three FHR one forty", "hi-IN"); l != "en-IN" {
 		t.Fatalf("text detection: %s", l)
 	}
-	if l, r := ResolveLanguage(Auto, "ta-IN", "பெட் மூன்று", "hi-IN"); l != "hi-IN" || r.Method != "script+fallback" {
-		t.Fatalf("disabled detected language falls back: %s %+v", l, r)
+	// Every language with a grammar is kept, gated or not [BFR-LNG-15]; an
+	// ungated one is verified value by value instead of being ignored.
+	if l, r := ResolveLanguage(Auto, "ta-IN", "பெட் மூன்று", "hi-IN"); l != "ta-IN" || r.Method != "recogniser" {
+		t.Fatalf("detected Tamil is kept: %s %+v", l, r)
+	}
+	if l, r := ResolveLanguage(Auto, "", "পেট তিন", "hi-IN"); l != "bn-IN" || r.Method != "model" && r.Method != "script" {
+		t.Fatalf("Bengali script detection: %s %+v", l, r)
+	}
+	if l, _ := ResolveLanguage(Auto, "", "....", "ta-IN"); l != "ta-IN" {
+		t.Fatalf("no script falls back to the nurse's language: %s", l)
 	}
 }

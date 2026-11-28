@@ -42,7 +42,7 @@ type Client struct {
 // separately limited to the locales the command grammar supports.
 // Odia is not among Whisper's languages; IndicConformer covers it.
 var defaultLocales = []string{"hi-IN", "en-IN", "mr-IN", "bn-IN", "ta-IN", "te-IN", "gu-IN", "kn-IN", "ml-IN", "pa-IN",
-	"ur-IN", "as-IN", speech.Auto}
+	"ur-IN", "as-IN", "ne-IN", "sd-IN", speech.Auto}
 
 func newClient(flavor Flavor, name, base, model, key string, timeout time.Duration) *Client {
 	return &Client{flavor: flavor, name: name, base: base, model: model, key: key, locales: defaultLocales,

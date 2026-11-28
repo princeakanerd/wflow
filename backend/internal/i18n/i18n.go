@@ -33,7 +33,10 @@ type Catalog struct {
 	// Sentence separates sentences; End closes the last one.
 	Sentence string `json:"sentence"`
 	End      string `json:"end"`
-	BPJoin   string `json:"bpJoin"`
+	// Comma separates items in a list: ", " unless set (Urdu and Sindhi
+	// write the Arabic comma "، ").
+	Comma  string `json:"comma,omitempty"`
+	BPJoin string `json:"bpJoin"`
 
 	Labels     map[string]string `json:"labels"`     // read-back field names
 	Units      map[string]string `json:"units"`      // present with "" means "say no unit"
@@ -49,6 +52,12 @@ type Catalog struct {
 	Phrases     map[string]string `json:"phrases"`
 	Digits      []string          `json:"digits"`
 	Messages    map[string]string `json:"messages"`
+	// FollowUp holds the postpartum check-in sent to the mother after
+	// discharge: greeting, danger-sign questions, replies [BFR-FUP-02].
+	FollowUp map[string]string `json:"followup"`
+	// PendingReview lists keys ("section.key") added to a reviewed
+	// catalogue that a native-speaking clinician has not yet signed off.
+	PendingReview []string `json:"pendingReview,omitempty"`
 }
 
 var (
@@ -121,6 +130,11 @@ func (c *Catalog) Msg(key string, args ...any) string {
 	return fmt.Sprintf(lookup(c.Messages, english.Messages, key), args...)
 }
 
+// FollowUpText formats a postpartum follow-up text, falling back to English.
+func (c *Catalog) FollowUpText(key string, args ...any) string {
+	return fmt.Sprintf(lookup(c.FollowUp, english.FollowUp, key), args...)
+}
+
 // Label returns a read-back field name.
 func (c *Catalog) Label(field string) string { return lookup(c.Labels, english.Labels, field) }
 
@@ -169,6 +183,14 @@ func (c *Catalog) Digit(d int) string {
 		return c.Digits[d]
 	}
 	return english.Digits[d]
+}
+
+// ListSep separates items in a list.
+func (c *Catalog) ListSep() string {
+	if c.Comma != "" {
+		return c.Comma
+	}
+	return ", "
 }
 
 // Join joins sentences and closes the last one.

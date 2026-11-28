@@ -129,7 +129,10 @@ func knownToken(t string) bool {
 	if _, ok := numbers[t]; ok {
 		return true
 	}
-	return bedWords[t] || t == "सौ" || t == "सो" || t == "sau"
+	if _, ok := keywordTargets[t]; ok {
+		return true // already the keyword: nothing was repaired
+	}
+	return bedWords[t] || t == "सौ" || t == "सो" || t == "sau" || t == "contractions"
 }
 
 // splitCompound splits a token that recognisers fused from two known words,

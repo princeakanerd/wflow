@@ -69,6 +69,22 @@ func TestCanonical(t *testing.T) {
 		{"ta-IN", "பெட் ஒன்று, வெப்பநிலை முப்பத்தி ஏழு புள்ளி ஐந்து", "bed 1 , temperature 37 point 5"},
 		{"ta-IN", "சரி", "x"},
 		{"ta-IN", "பெட் இரண்டு, ரத்த அழுத்தம் நூற்று இருபது பை எண்பது", "bed 2 , bp 120 by 80"},
+		// Nepali छ is six and "is": "is" only where no number can stand.
+		{"ne-IN", "बेड तिन, धड्कन एक सय चालिस छ", "bed 3 , fhr 140"},
+		{"ne-IN", "बेड ३, धड्कन १४० छ र नाडी ८८ छ।", "bed 3 , fhr 140 and pulse 88"},
+		{"ne-IN", "बेड छ, धड्कन १४०", "bed 6 , fhr 140"},
+		{"ne-IN", "बेड ३ को धड्कन एक सय छ", "bed 3 fhr 106"},
+		{"ne-IN", "बेड १ र छ, धड्कन १३८ र १४४", "bed 1 and 6 , fhr 138 and 144"},
+		{"ne-IN", "धड्कन छ", "fhr 6"},
+		{"ne-IN", "बच्चा ठीक छ", "x x"},
+		{"ne-IN", "बेड ४को अवस्था", "bed 4 status"},
+		{"ne-IN", "हो, सही हो", "yes correct"},
+		{"ne-IN", "होइन, गलत हो", "no wrong"},
+		{"sd-IN", "بيڊ ۳، ڌڙڪڻ ۱۴۰ آهي۔", "bed 3 , fhr 140"},
+		{"sd-IN", "بيڊ ٣، ڌڙڪڻ ١٤٠", "bed 3 , fhr 140"}, // the other Arabic-Indic digit block
+		{"sd-IN", "بيڊ 1 ۽ 4، ڌڙڪڻ 138 ۽ 144", "bed 1 and 4 , fhr 138 and 144"},
+		{"sd-IN", "بيڊ 1، گرمي پد ۳۷٫۵", "bed 1 , temperature 37.5"},
+		{"sd-IN", "ها، صحيح آهي", "yes correct"},
 	} {
 		got, _ := Get(c.locale).Canonical(c.in)
 		if got != c.want {

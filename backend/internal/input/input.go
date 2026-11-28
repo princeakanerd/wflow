@@ -15,6 +15,34 @@ func Label(value string, max int) bool {
 	return size > 0 && size <= max && !strings.ContainsFunc(value, func(r rune) bool { return r < 32 || r == 127 })
 }
 
+// IndianMobile normalises an Indian mobile number (10 digits starting 6-9,
+// with an optional +91, 91 or 0 prefix and spaces or hyphens) to E.164,
+// +91XXXXXXXXXX. It reports false for anything else.
+func IndianMobile(value string) (string, bool) {
+	digits := make([]byte, 0, 13)
+	for i, r := range strings.TrimSpace(value) {
+		switch {
+		case r >= '0' && r <= '9':
+			digits = append(digits, byte(r))
+		case r == ' ' || r == '-':
+		case r == '+' && i == 0:
+		default:
+			return "", false
+		}
+	}
+	number := string(digits)
+	switch {
+	case len(number) == 12 && strings.HasPrefix(number, "91"):
+		number = number[2:]
+	case len(number) == 11 && number[0] == '0':
+		number = number[1:]
+	}
+	if len(number) != 10 || number[0] < '6' {
+		return "", false
+	}
+	return "+91" + number, true
+}
+
 func ID(value string) bool {
 	if len(value) == 0 || len(value) > 100 {
 		return false

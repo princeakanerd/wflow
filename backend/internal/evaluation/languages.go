@@ -85,6 +85,18 @@ var phrasebooks = map[string]phrasebook{
 		due: "কাৰ হৃদস্পন্দন বাকী", query: "বেড {4} অৱস্থা", handover: "হেণ্ডঅভাৰ", doctor: "ডাক্তৰক কলোঁ",
 		undo: "শেষটো আঁতৰাওক", chatter: []string{"পানী দিয়ক", "বহুত বিষ পাইছে"},
 		hypothetical: "যদি হৃদস্পন্দন {100} হয় তেন্তে কি কৰিম"},
+	"ne-IN": {bed: "बेड", fhr: "धड्कन", pulse: "नाडी", bp: "बीपी", by: "बाइ", temp: "तापक्रम", point: "दशमलव",
+		cervix: "सर्भिक्स", cm: "सेन्टिमिटर", contraction: "व्यथा", inMinutes: "मिनेटमा", seconds: "सेकेन्ड",
+		and: "र", liquorClear: "पानी सफा", confirm: "हो, सही हो", cancel: "होइन, गलत हो",
+		due: "कसको धड्कन बाँकी छ", query: "बेड {4}को अवस्था", handover: "ह्यान्डओभर", doctor: "डाक्टरलाई भनें",
+		undo: "पछिल्लो हटाउनुहोस्", chatter: []string{"पानी दिनुहोस्", "धेरै दुखिरहेको छ"},
+		hypothetical: "यदि धड्कन {100} भयो भने के गर्ने"},
+	"sd-IN": {bed: "بيڊ", fhr: "ڌڙڪڻ", pulse: "نبض", bp: "بي پي", by: "بائي", temp: "گرمي پد", point: "اعشاريه",
+		cervix: "سروڪس", cm: "سينٽي ميٽر", contraction: "ڪنٽريڪشن", inMinutes: "منٽن ۾", seconds: "سيڪنڊ",
+		and: "۽", liquorClear: "پاڻي صاف", confirm: "ها، صحيح آهي", cancel: "نه، غلط آهي",
+		due: "ڪنهن جي ڌڙڪڻ باقي آهي", query: "بيڊ {4} جي حالت", handover: "هينڊ اوور", doctor: "ڊاڪٽر کي ٻڌايو",
+		undo: "پويون هٽايو", chatter: []string{"پاڻي پياريو", "ڏاڍو سور ٿي رهيو آهي"},
+		hypothetical: "جيڪڏهن ڌڙڪڻ {100} هجي ته ڇا ڪجي"},
 }
 
 // LanguageLocales lists the languages with scripted cases.
