@@ -1,6 +1,7 @@
-# One-command local stack: model download, whisper.cpp, Piper and the API.
+# One-command local stack: model download, whisper.cpp, Piper, and the API
+# serving the web app (built from the repository-root Dockerfile).
 #   cp deploy/env.example .env   # then set the tokens
-#   docker compose up --build
+#   docker compose up --build     # http://127.0.0.1:8787
 name: pehli-saans
 
 services:
@@ -28,7 +29,8 @@ services:
 
   api:
     build:
-      context: .
+      context: ..
+      dockerfile: Dockerfile
       args: { VERSION: "${VERSION:-dev}" }
     depends_on:
       whisper: { condition: service_healthy }
@@ -42,6 +44,14 @@ services:
       PEHLI_PIPER_URL: http://piper:5055
       PEHLI_ESPEAK_PATH: "off"
       PEHLI_LOG_LEVEL: ${PEHLI_LOG_LEVEL:-info}
+      PEHLI_FOLLOWUP_CHANNEL: ${PEHLI_FOLLOWUP_CHANNEL:-simulator}
+      PEHLI_FACILITY_NAME: ${PEHLI_FACILITY_NAME:-}
+      PEHLI_EMERGENCY_NUMBER: ${PEHLI_EMERGENCY_NUMBER:-108}
+      PEHLI_WHATSAPP_PHONE_ID: ${PEHLI_WHATSAPP_PHONE_ID:-}
+      PEHLI_WHATSAPP_TOKEN: ${PEHLI_WHATSAPP_TOKEN:-}
+      PEHLI_WHATSAPP_TEMPLATE: ${PEHLI_WHATSAPP_TEMPLATE:-}
+      PEHLI_WHATSAPP_APP_SECRET: ${PEHLI_WHATSAPP_APP_SECRET:-}
+      PEHLI_WHATSAPP_VERIFY_TOKEN: ${PEHLI_WHATSAPP_VERIFY_TOKEN:-}
     ports: ["127.0.0.1:8787:8787"]
     volumes: ["ward:/data"]
     restart: unless-stopped

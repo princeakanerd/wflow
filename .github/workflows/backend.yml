@@ -51,6 +51,7 @@ jobs:
       matrix:
         include:
           - { name: api, context: backend, file: backend/Dockerfile }
+          - { name: app, context: ., file: Dockerfile }
           - { name: piper, context: backend/deploy/piper, file: backend/deploy/piper/Dockerfile }
           - { name: whisper, context: backend/deploy/whisper, file: backend/deploy/whisper/Dockerfile }
     steps:

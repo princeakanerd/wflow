@@ -1,7 +1,7 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION:v%=%)
 
-.PHONY: all build test race vet fmt lint cover run clean train eval-speech eval-languages eval-human openapi soak train-langid
+.PHONY: all build test race vet fmt lint cover run clean train eval-speech eval-languages eval-human openapi soak train-langid web run-web
 
 all: lint test build
 
@@ -30,6 +30,14 @@ cover:
 
 run:
 	go run ./cmd/pehli-saans
+
+# web builds the product site and ward app (frontend/) once.
+web:
+	cd ../frontend && npm ci && npm run build
+
+# run-web serves the built web app from the API at http://127.0.0.1:8787.
+run-web:
+	PEHLI_WEB_DIR=../frontend/dist go run ./cmd/pehli-saans
 
 # train regenerates the synthetic corpus, retrains the utterance classifier
 # deterministically, and rewrites internal/nlu/model and docs/INTENT_MODEL.md.

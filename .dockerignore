@@ -1,0 +1,13 @@
+.git
+**/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+backend/models
+backend/data
+backend/bin
+backend/tools
+backend/deploy
+backend/evaldata/recordings/**/*.wav
+**/*.sqlite*
+**/.env

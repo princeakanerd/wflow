@@ -1,0 +1,39 @@
+# Pehli Saans: one command, no keys, no .env needed.
+#
+#   docker compose up --build
+#   open http://localhost:3000
+#
+# Builds the web app and the Go API into one image (see Dockerfile) and runs
+# the public synthetic demo: no sign-in, demo patients only. Voice works in
+# Chrome or Edge through the browser's speech recognition; typing always works.
+# For the full stack with local speech engines (whisper.cpp, Piper), see
+# backend/compose.yaml.
+name: pehli-saans
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:8787"
+    environment:
+      PEHLI_DEMO_OPEN: ${PEHLI_DEMO_OPEN:-true}
+      PEHLI_LOG_LEVEL: ${PEHLI_LOG_LEVEL:-info}
+      PEHLI_API_TOKEN: ${PEHLI_API_TOKEN:-}
+      PEHLI_REVIEWER_TOKEN: ${PEHLI_REVIEWER_TOKEN:-}
+      PEHLI_OBSERVER_TOKEN: ${PEHLI_OBSERVER_TOKEN:-}
+      PEHLI_FOLLOWUP_CHANNEL: ${PEHLI_FOLLOWUP_CHANNEL:-simulator}
+      PEHLI_FACILITY_NAME: ${PEHLI_FACILITY_NAME:-}
+      PEHLI_EMERGENCY_NUMBER: ${PEHLI_EMERGENCY_NUMBER:-108}
+      PEHLI_WHATSAPP_PHONE_ID: ${PEHLI_WHATSAPP_PHONE_ID:-}
+      PEHLI_WHATSAPP_TOKEN: ${PEHLI_WHATSAPP_TOKEN:-}
+      PEHLI_WHATSAPP_TEMPLATE: ${PEHLI_WHATSAPP_TEMPLATE:-}
+      PEHLI_WHATSAPP_APP_SECRET: ${PEHLI_WHATSAPP_APP_SECRET:-}
+      PEHLI_WHATSAPP_VERIFY_TOKEN: ${PEHLI_WHATSAPP_VERIFY_TOKEN:-}
+    volumes:
+      - ward:/data
+    restart: unless-stopped
+
+volumes:
+  ward:

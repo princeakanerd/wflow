@@ -11,6 +11,7 @@ cd backend
 make lint race      # gofmt check, go vet, tests with the race detector
 make build          # bin/pehli-saans with the git version embedded
 make run
+make web run-web    # build the web app, then serve it and the API on :8787
 ```
 
 Requires Go 1.25 or newer (`brew install go`). The functional requirements and version plan are in [docs/FUNCTIONAL_REQUIREMENTS.md](docs/FUNCTIONAL_REQUIREMENTS.md).
@@ -43,7 +44,11 @@ Every response carries `X-Request-ID` (a valid incoming value is reused) and err
 | `PEHLI_VOICE_TIMEOUT_SECONDS` | Per-call engine timeout, default 20. |
 | `PEHLI_LOG_LEVEL` | `debug`, `info` (default), `warn` or `error`. |
 | `PEHLI_RATE_LIMIT` | POST requests per actor per minute, default 240; `0` disables limiting. |
-| `PEHLI_SWEEP_SECONDS` | Interval of the background job that expires lapsed proposals, default 5. |
+| `PEHLI_SWEEP_SECONDS` | Interval of the background job that expires lapsed proposals and runs postpartum follow-up, default 5. |
+| `PEHLI_WEB_DIR` | Serve the built web app (`frontend/dist`) at `/`. Empty serves the API only. |
+| `PEHLI_FOLLOWUP_CHANNEL` | `simulator` (default) or `whatsapp`. See [docs/FOLLOW_UP.md](docs/FOLLOW_UP.md). |
+| `PEHLI_FACILITY_NAME`, `PEHLI_EMERGENCY_NUMBER` | Name in follow-up greetings (default: the ward name) and the number in danger advice (default 108). |
+| `PEHLI_WHATSAPP_PHONE_ID`, `_TOKEN`, `_TEMPLATE`, `_APP_SECRET`, `_VERIFY_TOKEN`, `_API` | WhatsApp Business Cloud API (Graph v27.0 by default). All but the template and API are required for the `whatsapp` channel. |
 
 The demo uses a single ward and SQLite transactions. It stores the ward as a structured snapshot with separate SQLite tables for idempotency receipts and bounded audio clips. The recorder, reviewer, and observer credentials are demonstration identities. Use synthetic data.
 
@@ -51,9 +56,9 @@ The demo uses a single ward and SQLite transactions. It stores the ward as a str
 
 The research behind these features is in [docs/RESEARCH.md](docs/RESEARCH.md).
 
-- **Thirteen languages.** Hindi, English, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia, Malayalam, Punjabi and Assamese. `GET /api/v1/languages` shows what each one supports today.
-  - **Spoken output works everywhere already:** read-backs, answers, alerts, handover, narration and counselling, in every one of the thirteen.
-  - **Commands:** Hindi and English are interpreted today. Each other language has a grammar front-end (`internal/speech/lang`, numbers from Unicode CLDR) and is enabled only when `make eval-languages` passes ([docs/SPEECH_EVAL_LANGUAGES.md](docs/SPEECH_EVAL_LANGUAGES.md)).
+- **Fifteen languages.** Hindi, English, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia, Malayalam, Punjabi, Assamese, Nepali and Sindhi (the last two added in v2.1 because Wispr Flow lists them, BFR-LNG-18). `GET /api/v1/languages` shows what each one supports today, with tested example commands. Since v2.1, commands are interpreted in all fifteen (BFR-LNG-15); spoken commands in a language that has not passed the recorded-speech gate are verified value by value (BFR-LNG-16); text typed by a dictation app such as Wispr Flow is read in every one (BFR-LNG-17).
+  - **Spoken output works everywhere already:** read-backs, answers, alerts, handover, narration and counselling, in every one of the fifteen.
+  - **Commands:** interpreted in all fifteen. Each non-Hindi, non-English language has a grammar front-end (`internal/speech/lang`, numbers from Unicode CLDR). Spoken commands count as validated only once `make eval-languages` passes ([docs/SPEECH_EVAL_LANGUAGES.md](docs/SPEECH_EVAL_LANGUAGES.md)); until then every spoken value is read back digit by digit and must be verified.
   - **Wording:** lives in `internal/i18n/locales/*.json`, editable by native-speaking reviewers.
 - **No language picker.** Send `language: "auto"` and the script, Whisper's own detection, or a small locally trained model (`make train-langid`, [docs/LANGID_MODEL.md](docs/LANGID_MODEL.md)) chooses the language.
 - **Indic engines.** `tools/indic-asr`, `tools/indic-tts` and `tools/indic-mt` serve AI4Bharat IndicConformer, Indic Parler-TTS and IndicTrans2 (MIT or Apache-2.0). Set `PEHLI_INDIC_ASR_URL`, `PEHLI_INDIC_TTS_URL` and `PEHLI_TRANSLATE_URL` to use them. The weights are gated on Hugging Face, so log in first.
@@ -74,6 +79,16 @@ The research behind these features is in [docs/RESEARCH.md](docs/RESEARCH.md).
   - **Referral:** `/encounters/{id}/referral` gives the receiving hospital a summary and the family an explanation in their language.
 
 Real-speech evaluation uses a frozen, consented recording set: see [docs/RECORDING_PROTOCOL.md](docs/RECORDING_PROTOCOL.md) and `go run ./cmd/human-eval prompts|freeze|run`.
+
+## Care continuity (v2.1)
+
+Requirements: section 14 of [docs/FUNCTIONAL_REQUIREMENTS.md](docs/FUNCTIONAL_REQUIREMENTS.md).
+
+- **Labour Sentinel** (`GET /insights`, and `insights` on each bed of `/ward`). Counts down to each time-based review threshold from 75% of it: cervical lag at the current dilatation, and second-stage duration (new rule RULE-013, alert `SECOND_STAGE_LONG`: 3 h for a first birth, 2 h otherwise, WHO 2018). It marks the referral packet ready for stalled progress, a haemorrhage trigger, or any review alert unresolved for 15 minutes. Deterministic and cited; it never recommends treatment or referral.
+- **FHIR R4 export** (`GET /encounters/{id}/fhir`). A document Bundle with LOINC-coded observations, the newborn linked to the mother (HL7 maternal and infant health IG), oxytocin as MedicationAdministration and review alerts as Flags.
+- **ABHA** (`POST /encounters/{id}/abha`). Links the mother's ABHA number or address (self-declared until ABDM verification), exported with the ABDM identifier system. What the ABDM gateway still needs: [docs/ABDM_INTEGRATION.md](docs/ABDM_INTEGRATION.md).
+- **Postpartum follow-up** (`POST /encounters/{id}/followup`, `GET /followups`, `POST /followups/{id}/replies`, `POST /community-tasks/{id}/events`, `/webhooks/whatsapp`). Danger-sign check-ins at 24 h, 48 h, day 7 and week 6 in the mother's language, over the simulator or WhatsApp, with urgent or routine tasks for her ASHA. Design, WhatsApp setup and reliability: [docs/FOLLOW_UP.md](docs/FOLLOW_UP.md).
+- **Web app.** `PEHLI_WEB_DIR=../frontend/dist make run` serves the product site and the ward app from the API's own origin.
 
 ## Containers
 
@@ -217,6 +232,7 @@ When transcription opt-in returns an `audioClipId`, pass it together with the un
 | 0.5.0 | HTTP integration, reports, handover, roles, and batch sync |
 | 0.6.0 | Offline observation receipts, source clip retention, concurrent retry coverage, and a database migration smoke test |
 | 0.6.1 | Package separation, API compatibility checks, and regression coverage for atomic audio and ward changes |
+| 2.1.0 | Care continuity: Labour Sentinel countdowns and second-stage review rule, referral packets, FHIR R4 document export with mother–newborn linking, ABHA linking, postpartum WhatsApp/simulator follow-up with ASHA tasks and a transactional outbox, same-origin web app serving |
 | 2.0.0 | Thirteen languages (catalogues, CLDR front-ends, locally trained language ID, Indic engine servers), dictation and labelled translation, narration and earcons for blind users, postpartum and newborn charting with the WHO haemorrhage trigger, counselling, interpreter phrasebook, yes/no answers, referral summary |
 | 1.6.0 | One-hour soak test with injected engine faults: no duplicate writes, bounded retries, breakers, no leak; snapshot growth measured |
 | 1.5.0 | Container images (distroless API, whisper.cpp from a pinned release, Piper), compose stack with hash-checked model download, CI workflow, `--healthcheck`, vulnerable x/text upgraded |

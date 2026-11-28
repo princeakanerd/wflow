@@ -1,0 +1,18 @@
+# One-click public demo on Render (https://render.com): New > Blueprint >
+# pick this repository. Free plan, HTTPS (needed for the microphone), no keys.
+# The free plan has no persistent disk, so the synthetic ward resets when the
+# service restarts, which suits a demo.
+services:
+  - type: web
+    name: pehli-saans
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PEHLI_DEMO_OPEN
+        value: "true"
+      - key: PEHLI_LOG_LEVEL
+        value: info
