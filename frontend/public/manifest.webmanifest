@@ -1,0 +1,17 @@
+{
+  "name": "Pehli Saans · labour ward",
+  "short_name": "Pehli Saans",
+  "description": "Voice-first WHO Labour Care Guide charting for labour rooms.",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#170712",
+  "theme_color": "#260d1f",
+  "lang": "en-IN",
+  "categories": ["medical", "productivity"],
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

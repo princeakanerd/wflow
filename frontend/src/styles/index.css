@@ -1,0 +1,203 @@
+@import 'tailwindcss';
+
+@import '@fontsource/instrument-serif/latin-400.css';
+@import '@fontsource/instrument-serif/latin-400-italic.css';
+@import '@fontsource-variable/inter-tight/index.css';
+@import '@fontsource-variable/jetbrains-mono/index.css';
+@import '@fontsource/tiro-devanagari-hindi/devanagari-400.css';
+@import '@fontsource-variable/noto-sans-devanagari/index.css';
+
+/* Night shift is a class (user choice), not the OS setting. */
+@custom-variant dark (&:where(.night, .night *));
+
+/*
+ * Chart palette, validated with the dataviz six-checks script
+ * (lightness band, chroma, CVD and normal-vision separation, contrast)
+ * against each surface. Series 1 = plum-violet, series 2 = marigold,
+ * abnormal = status red (always with a diamond mark and text).
+ */
+:root {
+  --chart-surface: #fdfaf4;
+  --chart-s1: #7d43a0;
+  --chart-s2: #c27a12;
+  --chart-alert: #c0262d;
+  --chart-grid: rgb(76 31 61 / 0.1);
+  --chart-ink: #21171c;
+  --chart-ink-2: #6b5a63;
+  --chart-band: rgb(125 67 160 / 0.09);
+}
+.night {
+  --chart-surface: #170712;
+  --chart-s1: #9b70c9;
+  --chart-s2: #c88628;
+  --chart-alert: #ec5a86;
+  --chart-grid: rgb(247 207 127 / 0.1);
+  --chart-ink: #f8f2e7;
+  --chart-ink-2: #c9b593;
+  --chart-band: rgb(155 112 201 / 0.14);
+}
+
+/*
+ * Pehli Saans design tokens.
+ * Aubergine (night, depth, care) · warm paper (the chart) · marigold (breath,
+ * life, the primary action). Clinical status colours are reserved for status
+ * and always travel with text or an icon (UI-010).
+ */
+@theme {
+  --color-plum-50: #fbf3f8;
+  --color-plum-100: #f3e2ec;
+  --color-plum-200: #e3c2d6;
+  --color-plum-300: #c993b3;
+  --color-plum-400: #a5628a;
+  --color-plum-500: #7f3d66;
+  --color-plum-600: #632b50;
+  --color-plum-700: #4c1f3d;
+  --color-plum-800: #36152c;
+  --color-plum-900: #260d1f;
+  --color-plum-950: #170712;
+
+  --color-paper-50: #fdfaf4;
+  --color-paper-100: #f8f2e7;
+  --color-paper-200: #efe5d3;
+  --color-paper-300: #e2d3b8;
+  --color-paper-400: #c9b593;
+
+  --color-marigold-300: #f7cf7f;
+  --color-marigold-400: #f2b84f;
+  --color-marigold-500: #e59a26;
+  --color-marigold-600: #c27a12;
+  /* Small amber text on paper: 4.8:1 or better. */
+  --color-marigold-700: #9a5c0a;
+
+  --color-ink: #21171c;
+  --color-ink-soft: #5b4b54;
+
+  --color-ok: #2f7d5b;
+  --color-ok-soft: #e1f1e8;
+  --color-pending: #8a5300;
+  --color-pending-soft: #fdf0d5;
+  --color-alert: #c0262d;
+  --color-alert-soft: #fbe3e2;
+  --color-info: #2f5f9c;
+  --color-info-soft: #e2ecf8;
+
+  --font-display: 'Instrument Serif', 'Tiro Devanagari Hindi', Georgia, serif;
+  --font-sans: 'Inter Tight Variable', 'Noto Sans Devanagari Variable', 'Nirmala UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
+  --font-deva: 'Tiro Devanagari Hindi', 'Noto Sans Devanagari Variable', serif;
+
+  --ease-breath: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-breathe: breathe 4.8s var(--ease-breath) infinite;
+  --animate-marquee: marquee 48s linear infinite;
+  --animate-pulse-ring: pulse-ring 1.8s var(--ease-breath) infinite;
+}
+
+/* Keyframes live at top level so inline styles can use them too. */
+@keyframes breathe {
+  0%, 100% { transform: scaleY(0.6); opacity: 0.75; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgb(229 154 38 / 0.55); }
+  80%, 100% { box-shadow: 0 0 0 18px rgb(229 154 38 / 0); }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-paper-50 text-ink font-sans antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+  ::selection {
+    @apply bg-marigold-300 text-plum-950;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-marigold-500);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  [dir='rtl'] {
+    unicode-bidi: plaintext;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* The Labour Care Guide's grid paper. */
+  .grid-paper {
+    background-image:
+      linear-gradient(to right, rgb(76 31 61 / 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(76 31 61 / 0.07) 1px, transparent 1px),
+      linear-gradient(to right, rgb(76 31 61 / 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(76 31 61 / 0.035) 1px, transparent 1px);
+    background-size: 64px 64px, 64px 64px, 16px 16px, 16px 16px;
+  }
+  .grid-paper-dark {
+    background-image:
+      linear-gradient(to right, rgb(247 207 127 / 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(247 207 127 / 0.07) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+  /* A frame with chamfered corners. */
+  .frame {
+    clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 18px, 100% calc(100% - 18px), calc(100% - 18px) 100%, 18px 100%, 0 calc(100% - 18px), 0 18px);
+  }
+  /* Decorative type drawn as generated content: not part of the text. */
+  .watermark::before {
+    content: attr(data-text);
+  }
+  .eyebrow {
+    @apply font-mono text-[11px] font-medium tracking-[0.22em] uppercase;
+  }
+  .kbd {
+    @apply inline-block rounded-md border border-white/25 bg-white/10 px-1.5 py-0.5 font-mono text-[0.8em] leading-none text-paper-50;
+  }
+  .clinical {
+    /* Main clinical workspace: body text at least 18 px (UI-009). */
+    font-size: 1.125rem;
+    line-height: 1.55;
+  }
+}
+
+@keyframes scrollcue {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(200%); }
+}
+
+/* Night shift: labour rooms work through the night. */
+.night {
+  color-scheme: dark;
+}
+.night body,
+body.night {
+  @apply bg-plum-950 text-paper-100;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}
