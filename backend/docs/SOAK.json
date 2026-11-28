@@ -1,0 +1,2174 @@
+{
+  "started": "2026-11-28T17:22:23.53329+05:30",
+  "elapsed": 3600137814917,
+  "requests": 39817,
+  "byStatus": {
+    "101": 790,
+    "200": 36788,
+    "409": 2239
+  },
+  "flows": {
+    "abandoned request": 2881,
+    "arm refused 409 PROPOSAL_EXPIRED": 11,
+    "cancel": 1595,
+    "confirm refused 409 PROPOSAL_EXPIRED": 12,
+    "confirm refused 409 STALE_ENCOUNTER": 2212,
+    "confirmed": 7122,
+    "query": 3900,
+    "record typed": 5546,
+    "record voice": 3049,
+    "revise": 769,
+    "revise refused 409 PROPOSAL_EXPIRED": 2,
+    "stream": 790
+  },
+  "deciles": [
+    {
+      "arm": 247.617,
+      "cancel": 224.999,
+      "confirm": 239.513,
+      "interpret": 414.777,
+      "query audit": 248.927,
+      "query due": 190.218,
+      "query handover/speech": 226.469,
+      "query metrics/pilot": 210.626,
+      "query notifications": 248.626,
+      "query ward": 214.327,
+      "revise": 230.884,
+      "stream": 2.015,
+      "voice-command": 660.497
+    },
+    {
+      "arm": 589.265,
+      "cancel": 557.927,
+      "confirm": 573.174,
+      "interpret": 907.031,
+      "query audit": 535.169,
+      "query due": 519.149,
+      "query handover/speech": 423.438,
+      "query metrics/pilot": 589.234,
+      "query notifications": 512.676,
+      "query ward": 544.057,
+      "revise": 609.838,
+      "stream": 1.988,
+      "voice-command": 1147.761
+    },
+    {
+      "arm": 870.356,
+      "cancel": 674.31,
+      "confirm": 866.399,
+      "interpret": 1278.215,
+      "query audit": 637.613,
+      "query due": 782.827,
+      "query handover/speech": 780.928,
+      "query metrics/pilot": 774.476,
+      "query notifications": 437.997,
+      "query ward": 853.889,
+      "revise": 769.591,
+      "stream": 2.134,
+      "voice-command": 1696.311
+    },
+    {
+      "arm": 990.625,
+      "cancel": 1087.605,
+      "confirm": 1058.892,
+      "interpret": 1538.68,
+      "query audit": 961.82,
+      "query due": 876.515,
+      "query handover/speech": 820.835,
+      "query metrics/pilot": 849.151,
+      "query notifications": 846.386,
+      "query ward": 831.856,
+      "revise": 978.351,
+      "stream": 801.533,
+      "voice-command": 1835.515
+    },
+    {
+      "arm": 1159.793,
+      "cancel": 1176.612,
+      "confirm": 1213.914,
+      "interpret": 1805.76,
+      "query audit": 870.66,
+      "query due": 1082.634,
+      "query handover/speech": 1270.696,
+      "query metrics/pilot": 1183.463,
+      "query notifications": 1144.181,
+      "query ward": 1162.982,
+      "revise": 967.509,
+      "stream": 1.472,
+      "voice-command": 2341.464
+    },
+    {
+      "arm": 1284.357,
+      "cancel": 1610.157,
+      "confirm": 1266.742,
+      "interpret": 1841.517,
+      "query audit": 1205.515,
+      "query due": 831.592,
+      "query handover/speech": 1194.228,
+      "query metrics/pilot": 1141.154,
+      "query notifications": 1049.81,
+      "query ward": 1334.69,
+      "revise": 1387.258,
+      "stream": 1.431,
+      "voice-command": 2324.587
+    },
+    {
+      "arm": 1390.978,
+      "cancel": 1303.453,
+      "confirm": 1367.424,
+      "interpret": 2160.42,
+      "query audit": 1159.469,
+      "query due": 1043.636,
+      "query handover/speech": 1202.639,
+      "query metrics/pilot": 1103.758,
+      "query notifications": 909.232,
+      "query ward": 1217.633,
+      "revise": 1135.563,
+      "stream": 1.808,
+      "voice-command": 2497.491
+    },
+    {
+      "arm": 1550.703,
+      "cancel": 1260.407,
+      "confirm": 1517.69,
+      "interpret": 2210.934,
+      "query audit": 1159.626,
+      "query due": 1152.029,
+      "query handover/speech": 1128.563,
+      "query metrics/pilot": 1008.664,
+      "query notifications": 1140.544,
+      "query ward": 1212.226,
+      "revise": 1241.834,
+      "stream": 1.234,
+      "voice-command": 3095.972
+    },
+    {
+      "arm": 1623.465,
+      "cancel": 1392.232,
+      "confirm": 1538.981,
+      "interpret": 2450.893,
+      "query audit": 1262.189,
+      "query due": 1243.761,
+      "query handover/speech": 1154.619,
+      "query metrics/pilot": 846.442,
+      "query notifications": 1356.544,
+      "query ward": 1277.55,
+      "revise": 1714.918,
+      "stream": 1.158,
+      "voice-command": 2693.341
+    },
+    {
+      "arm": 1873.321,
+      "cancel": 2088.401,
+      "confirm": 1918.251,
+      "interpret": 2825.047,
+      "query audit": 1621.56,
+      "query due": 1565.765,
+      "query handover/speech": 2118.228,
+      "query metrics/pilot": 1604.129,
+      "query notifications": 1209.517,
+      "query ward": 1751.065,
+      "revise": 1554.783,
+      "stream": 2.474,
+      "voice-command": 3905.428
+    }
+  ],
+  "samples": [
+    {
+      "atSeconds": 0.005213375,
+      "heapMb": 9.8828125,
+      "liveMb": 6.026580810546875,
+      "goroutines": 37,
+      "dbMb": 0.06287384033203125,
+      "requests": 0
+    },
+    {
+      "atSeconds": 15.004526208,
+      "heapMb": 9.125,
+      "liveMb": 5.186920166015625,
+      "goroutines": 18,
+      "dbMb": 6.36077880859375,
+      "requests": 890
+    },
+    {
+      "atSeconds": 30.005493292,
+      "heapMb": 10.546875,
+      "liveMb": 6.2254638671875,
+      "goroutines": 16,
+      "dbMb": 9.000083923339844,
+      "requests": 1812
+    },
+    {
+      "atSeconds": 45.006212625,
+      "heapMb": 9.8984375,
+      "liveMb": 5.3315887451171875,
+      "goroutines": 18,
+      "dbMb": 11.051986694335938,
+      "requests": 2601
+    },
+    {
+      "atSeconds": 60.0058255,
+      "heapMb": 11.6171875,
+      "liveMb": 6.798484802246094,
+      "goroutines": 19,
+      "dbMb": 12.874198913574219,
+      "requests": 3255
+    },
+    {
+      "atSeconds": 75.006015125,
+      "heapMb": 13.5,
+      "liveMb": 9.215789794921875,
+      "goroutines": 21,
+      "dbMb": 14.315673828125,
+      "requests": 3890
+    },
+    {
+      "atSeconds": 90.005777625,
+      "heapMb": 12.9375,
+      "liveMb": 7.671531677246094,
+      "goroutines": 20,
+      "dbMb": 16.35467529296875,
+      "requests": 4495
+    },
+    {
+      "atSeconds": 105.0067865,
+      "heapMb": 15.59375,
+      "liveMb": 10.804550170898438,
+      "goroutines": 24,
+      "dbMb": 16.10808563232422,
+      "requests": 5038
+    },
+    {
+      "atSeconds": 120.00618025,
+      "heapMb": 15.96875,
+      "liveMb": 11.229225158691406,
+      "goroutines": 24,
+      "dbMb": 17.704513549804688,
+      "requests": 5575
+    },
+    {
+      "atSeconds": 135.006687167,
+      "heapMb": 18.515625,
+      "liveMb": 13.092559814453125,
+      "goroutines": 29,
+      "dbMb": 19.22649383544922,
+      "requests": 6061
+    },
+    {
+      "atSeconds": 150.005777792,
+      "heapMb": 11.7578125,
+      "liveMb": 5.549072265625,
+      "goroutines": 22,
+      "dbMb": 20.635032653808594,
+      "requests": 6528
+    },
+    {
+      "atSeconds": 165.007537833,
+      "heapMb": 29.75,
+      "liveMb": 23.39234161376953,
+      "goroutines": 38,
+      "dbMb": 21.981002807617188,
+      "requests": 6970
+    },
+    {
+      "atSeconds": 180.006450875,
+      "heapMb": 19.09375,
+      "liveMb": 13.464431762695312,
+      "goroutines": 24,
+      "dbMb": 23.229156494140625,
+      "requests": 7388
+    },
+    {
+      "atSeconds": 195.007198542,
+      "heapMb": 25.7734375,
+      "liveMb": 21.120887756347656,
+      "goroutines": 28,
+      "dbMb": 24.442039489746094,
+      "requests": 7790
+    },
+    {
+      "atSeconds": 210.006942458,
+      "heapMb": 20.703125,
+      "liveMb": 14.109443664550781,
+      "goroutines": 28,
+      "dbMb": 25.52587890625,
+      "requests": 8162
+    },
+    {
+      "atSeconds": 225.008985125,
+      "heapMb": 24.8828125,
+      "liveMb": 19.84661102294922,
+      "goroutines": 31,
+      "dbMb": 26.62139129638672,
+      "requests": 8534
+    },
+    {
+      "atSeconds": 240.005392958,
+      "heapMb": 21.7890625,
+      "liveMb": 14.904556274414062,
+      "goroutines": 28,
+      "dbMb": 27.650428771972656,
+      "requests": 8883
+    },
+    {
+      "atSeconds": 255.006154583,
+      "heapMb": 18.1875,
+      "liveMb": 11.26263427734375,
+      "goroutines": 29,
+      "dbMb": 28.4951171875,
+      "requests": 9217
+    },
+    {
+      "atSeconds": 270.006332417,
+      "heapMb": 22.953125,
+      "liveMb": 15.448150634765625,
+      "goroutines": 33,
+      "dbMb": 29.1083984375,
+      "requests": 9525
+    },
+    {
+      "atSeconds": 285.006355208,
+      "heapMb": 22.40625,
+      "liveMb": 14.949752807617188,
+      "goroutines": 31,
+      "dbMb": 29.7294921875,
+      "requests": 9829
+    },
+    {
+      "atSeconds": 300.008464667,
+      "heapMb": 34.484375,
+      "liveMb": 28.0775146484375,
+      "goroutines": 33,
+      "dbMb": 30.3662109375,
+      "requests": 10116
+    },
+    {
+      "atSeconds": 315.007157833,
+      "heapMb": 23.828125,
+      "liveMb": 17.152122497558594,
+      "goroutines": 24,
+      "dbMb": 30.9638671875,
+      "requests": 10401
+    },
+    {
+      "atSeconds": 330.005442375,
+      "heapMb": 19.234375,
+      "liveMb": 11.374366760253906,
+      "goroutines": 24,
+      "dbMb": 28.265090942382812,
+      "requests": 10684
+    },
+    {
+      "atSeconds": 345.006289583,
+      "heapMb": 14.3046875,
+      "liveMb": 5.956382751464844,
+      "goroutines": 36,
+      "dbMb": 28.949371337890625,
+      "requests": 10962
+    },
+    {
+      "atSeconds": 360.008466833,
+      "heapMb": 35.21875,
+      "liveMb": 29.9608154296875,
+      "goroutines": 37,
+      "dbMb": 29.637535095214844,
+      "requests": 11230
+    },
+    {
+      "atSeconds": 375.007509125,
+      "heapMb": 25.6328125,
+      "liveMb": 17.766189575195312,
+      "goroutines": 32,
+      "dbMb": 30.278732299804688,
+      "requests": 11490
+    },
+    {
+      "atSeconds": 390.006571083,
+      "heapMb": 21.171875,
+      "liveMb": 12.782051086425781,
+      "goroutines": 35,
+      "dbMb": 30.9434814453125,
+      "requests": 11751
+    },
+    {
+      "atSeconds": 405.008808333,
+      "heapMb": 31.4765625,
+      "liveMb": 23.809463500976562,
+      "goroutines": 31,
+      "dbMb": 31.58081817626953,
+      "requests": 12004
+    },
+    {
+      "atSeconds": 420.0061535,
+      "heapMb": 24.65625,
+      "liveMb": 17.914718627929688,
+      "goroutines": 25,
+      "dbMb": 32.22203826904297,
+      "requests": 12249
+    },
+    {
+      "atSeconds": 435.00777825,
+      "heapMb": 26.0546875,
+      "liveMb": 18.48564910888672,
+      "goroutines": 33,
+      "dbMb": 32.85944366455078,
+      "requests": 12490
+    },
+    {
+      "atSeconds": 450.005448958,
+      "heapMb": 20.6171875,
+      "liveMb": 11.575721740722656,
+      "goroutines": 29,
+      "dbMb": 33.41063690185547,
+      "requests": 12728
+    },
+    {
+      "atSeconds": 465.007720833,
+      "heapMb": 26.6328125,
+      "liveMb": 19.646713256835938,
+      "goroutines": 24,
+      "dbMb": 34.00105285644531,
+      "requests": 12958
+    },
+    {
+      "atSeconds": 480.006253625,
+      "heapMb": 23.5703125,
+      "liveMb": 15.200790405273438,
+      "goroutines": 33,
+      "dbMb": 34.63843536376953,
+      "requests": 13184
+    },
+    {
+      "atSeconds": 495.008111208,
+      "heapMb": 30.15625,
+      "liveMb": 21.54864501953125,
+      "goroutines": 37,
+      "dbMb": 35.174049377441406,
+      "requests": 13414
+    },
+    {
+      "atSeconds": 510.0087545,
+      "heapMb": 34.125,
+      "liveMb": 28.615859985351562,
+      "goroutines": 33,
+      "dbMb": 35.78406524658203,
+      "requests": 13642
+    },
+    {
+      "atSeconds": 525.006808208,
+      "heapMb": 15.4921875,
+      "liveMb": 5.9740447998046875,
+      "goroutines": 32,
+      "dbMb": 36.34711456298828,
+      "requests": 13872
+    },
+    {
+      "atSeconds": 540.0067455,
+      "heapMb": 27.9296875,
+      "liveMb": 20.701370239257812,
+      "goroutines": 31,
+      "dbMb": 36.86708068847656,
+      "requests": 14099
+    },
+    {
+      "atSeconds": 555.008947,
+      "heapMb": 34.2578125,
+      "liveMb": 28.662986755371094,
+      "goroutines": 33,
+      "dbMb": 37.394927978515625,
+      "requests": 14321
+    },
+    {
+      "atSeconds": 570.006880542,
+      "heapMb": 27.9921875,
+      "liveMb": 20.654205322265625,
+      "goroutines": 38,
+      "dbMb": 37.93458557128906,
+      "requests": 14546
+    },
+    {
+      "atSeconds": 585.01033,
+      "heapMb": 45.6015625,
+      "liveMb": 38.72431945800781,
+      "goroutines": 37,
+      "dbMb": 38.46240997314453,
+      "requests": 14761
+    },
+    {
+      "atSeconds": 600.007492,
+      "heapMb": 37.59375,
+      "liveMb": 30.02832794189453,
+      "goroutines": 32,
+      "dbMb": 39.01764678955078,
+      "requests": 14974
+    },
+    {
+      "atSeconds": 615.009978958,
+      "heapMb": 42.796875,
+      "liveMb": 35.44642639160156,
+      "goroutines": 36,
+      "dbMb": 39.51812744140625,
+      "requests": 15191
+    },
+    {
+      "atSeconds": 630.009124792,
+      "heapMb": 57.4453125,
+      "liveMb": 51.46287536621094,
+      "goroutines": 27,
+      "dbMb": 40.04595184326172,
+      "requests": 15400
+    },
+    {
+      "atSeconds": 645.005866958,
+      "heapMb": 24.59375,
+      "liveMb": 14.746925354003906,
+      "goroutines": 37,
+      "dbMb": 40.56603240966797,
+      "requests": 15604
+    },
+    {
+      "atSeconds": 660.007306458,
+      "heapMb": 29.7109375,
+      "liveMb": 21.303558349609375,
+      "goroutines": 29,
+      "dbMb": 41.066490173339844,
+      "requests": 15813
+    },
+    {
+      "atSeconds": 675.006204667,
+      "heapMb": 30.265625,
+      "liveMb": 19.756500244140625,
+      "goroutines": 33,
+      "dbMb": 41.55522918701172,
+      "requests": 16020
+    },
+    {
+      "atSeconds": 690.007755833,
+      "heapMb": 31.9296875,
+      "liveMb": 23.9427490234375,
+      "goroutines": 36,
+      "dbMb": 42.05963897705078,
+      "requests": 16220
+    },
+    {
+      "atSeconds": 705.007589333,
+      "heapMb": 25.6015625,
+      "liveMb": 15.628402709960938,
+      "goroutines": 35,
+      "dbMb": 42.54833221435547,
+      "requests": 16409
+    },
+    {
+      "atSeconds": 720.005660583,
+      "heapMb": 16.796875,
+      "liveMb": 5.989082336425781,
+      "goroutines": 24,
+      "dbMb": 43.01365661621094,
+      "requests": 16605
+    },
+    {
+      "atSeconds": 735.012306417,
+      "heapMb": 51.6796875,
+      "liveMb": 42.34961700439453,
+      "goroutines": 37,
+      "dbMb": 43.49067687988281,
+      "requests": 16798
+    },
+    {
+      "atSeconds": 750.011946833,
+      "heapMb": 39.6796875,
+      "liveMb": 32.488975524902344,
+      "goroutines": 32,
+      "dbMb": 43.959861755371094,
+      "requests": 16973
+    },
+    {
+      "atSeconds": 765.008024125,
+      "heapMb": 34.21875,
+      "liveMb": 24.056068420410156,
+      "goroutines": 32,
+      "dbMb": 44.42518615722656,
+      "requests": 17153
+    },
+    {
+      "atSeconds": 780.007127708,
+      "heapMb": 25.0390625,
+      "liveMb": 16.195938110351562,
+      "goroutines": 35,
+      "dbMb": 44.86309814453125,
+      "requests": 17341
+    },
+    {
+      "atSeconds": 795.009260708,
+      "heapMb": 34.2421875,
+      "liveMb": 26.453460693359375,
+      "goroutines": 32,
+      "dbMb": 45.312774658203125,
+      "requests": 17526
+    },
+    {
+      "atSeconds": 810.009413708,
+      "heapMb": 44.0390625,
+      "liveMb": 35.985862731933594,
+      "goroutines": 37,
+      "dbMb": 45.76238250732422,
+      "requests": 17709
+    },
+    {
+      "atSeconds": 825.012348958,
+      "heapMb": 55.0703125,
+      "liveMb": 46.64404296875,
+      "goroutines": 36,
+      "dbMb": 46.204246520996094,
+      "requests": 17887
+    },
+    {
+      "atSeconds": 840.006679667,
+      "heapMb": 32.1640625,
+      "liveMb": 23.62213134765625,
+      "goroutines": 31,
+      "dbMb": 46.64213562011719,
+      "requests": 18065
+    },
+    {
+      "atSeconds": 855.009242625,
+      "heapMb": 44.1640625,
+      "liveMb": 37.631858825683594,
+      "goroutines": 36,
+      "dbMb": 47.095741271972656,
+      "requests": 18243
+    },
+    {
+      "atSeconds": 870.007645958,
+      "heapMb": 36.46875,
+      "liveMb": 28.22400665283203,
+      "goroutines": 31,
+      "dbMb": 47.525840759277344,
+      "requests": 18418
+    },
+    {
+      "atSeconds": 885.01005425,
+      "heapMb": 61.9296875,
+      "liveMb": 51.7708740234375,
+      "goroutines": 36,
+      "dbMb": 47.971588134765625,
+      "requests": 18587
+    },
+    {
+      "atSeconds": 900.005961958,
+      "heapMb": 28.734375,
+      "liveMb": 18.373321533203125,
+      "goroutines": 31,
+      "dbMb": 48.37425231933594,
+      "requests": 18762
+    },
+    {
+      "atSeconds": 915.0073495,
+      "heapMb": 37.046875,
+      "liveMb": 26.857032775878906,
+      "goroutines": 24,
+      "dbMb": 48.788726806640625,
+      "requests": 18942
+    },
+    {
+      "atSeconds": 930.007906458,
+      "heapMb": 31.3828125,
+      "liveMb": 20.52410125732422,
+      "goroutines": 33,
+      "dbMb": 49.2032470703125,
+      "requests": 19115
+    },
+    {
+      "atSeconds": 945.009460333,
+      "heapMb": 57.8828125,
+      "liveMb": 49.46165466308594,
+      "goroutines": 37,
+      "dbMb": 49.61772155761719,
+      "requests": 19281
+    },
+    {
+      "atSeconds": 960.00901425,
+      "heapMb": 28.7421875,
+      "liveMb": 17.570724487304688,
+      "goroutines": 35,
+      "dbMb": 50.03607940673828,
+      "requests": 19449
+    },
+    {
+      "atSeconds": 975.010978667,
+      "heapMb": 47.0078125,
+      "liveMb": 38.60368347167969,
+      "goroutines": 32,
+      "dbMb": 50.45055389404297,
+      "requests": 19613
+    },
+    {
+      "atSeconds": 990.008603208,
+      "heapMb": 29.015625,
+      "liveMb": 17.84270477294922,
+      "goroutines": 35,
+      "dbMb": 50.83757019042969,
+      "requests": 19784
+    },
+    {
+      "atSeconds": 1005.006793542,
+      "heapMb": 27.4765625,
+      "liveMb": 15.351264953613281,
+      "goroutines": 36,
+      "dbMb": 51.228607177734375,
+      "requests": 19945
+    },
+    {
+      "atSeconds": 1020.009096583,
+      "heapMb": 35.578125,
+      "liveMb": 26.39971160888672,
+      "goroutines": 38,
+      "dbMb": 51.63917541503906,
+      "requests": 20109
+    },
+    {
+      "atSeconds": 1035.010746292,
+      "heapMb": 40.9453125,
+      "liveMb": 34.1627197265625,
+      "goroutines": 37,
+      "dbMb": 52.03407287597656,
+      "requests": 20263
+    },
+    {
+      "atSeconds": 1050.012416958,
+      "heapMb": 66.0546875,
+      "liveMb": 59.460716247558594,
+      "goroutines": 35,
+      "dbMb": 52.436805725097656,
+      "requests": 20420
+    },
+    {
+      "atSeconds": 1065.007976167,
+      "heapMb": 40.25,
+      "liveMb": 28.369400024414062,
+      "goroutines": 32,
+      "dbMb": 52.81212615966797,
+      "requests": 20570
+    },
+    {
+      "atSeconds": 1080.015950292,
+      "heapMb": 73.265625,
+      "liveMb": 60.975608825683594,
+      "goroutines": 34,
+      "dbMb": 53.20704650878906,
+      "requests": 20732
+    },
+    {
+      "atSeconds": 1095.009941417,
+      "heapMb": 43.6796875,
+      "liveMb": 35.165870666503906,
+      "goroutines": 36,
+      "dbMb": 53.578529357910156,
+      "requests": 20900
+    },
+    {
+      "atSeconds": 1110.011418917,
+      "heapMb": 48.8515625,
+      "liveMb": 40.70013427734375,
+      "goroutines": 27,
+      "dbMb": 53.961708068847656,
+      "requests": 21060
+    },
+    {
+      "atSeconds": 1125.008395083,
+      "heapMb": 41.078125,
+      "liveMb": 31.18329620361328,
+      "goroutines": 33,
+      "dbMb": 54.35267639160156,
+      "requests": 21216
+    },
+    {
+      "atSeconds": 1140.008465625,
+      "heapMb": 38.2421875,
+      "liveMb": 27.614524841308594,
+      "goroutines": 34,
+      "dbMb": 54.72411346435547,
+      "requests": 21370
+    },
+    {
+      "atSeconds": 1155.010929042,
+      "heapMb": 49.5390625,
+      "liveMb": 40.19452667236328,
+      "goroutines": 37,
+      "dbMb": 55.10340881347656,
+      "requests": 21519
+    },
+    {
+      "atSeconds": 1170.009230292,
+      "heapMb": 55.8984375,
+      "liveMb": 46.52326965332031,
+      "goroutines": 33,
+      "dbMb": 55.498329162597656,
+      "requests": 21668
+    },
+    {
+      "atSeconds": 1185.012421708,
+      "heapMb": 60.625,
+      "liveMb": 54.667388916015625,
+      "goroutines": 37,
+      "dbMb": 55.850189208984375,
+      "requests": 21816
+    },
+    {
+      "atSeconds": 1200.007173792,
+      "heapMb": 46,
+      "liveMb": 34.9716796875,
+      "goroutines": 36,
+      "dbMb": 56.23334503173828,
+      "requests": 21959
+    },
+    {
+      "atSeconds": 1215.009609792,
+      "heapMb": 45.453125,
+      "liveMb": 33.45545196533203,
+      "goroutines": 37,
+      "dbMb": 56.616546630859375,
+      "requests": 22101
+    },
+    {
+      "atSeconds": 1230.01073525,
+      "heapMb": 52.625,
+      "liveMb": 41.36598205566406,
+      "goroutines": 31,
+      "dbMb": 56.97631072998047,
+      "requests": 22250
+    },
+    {
+      "atSeconds": 1245.006343542,
+      "heapMb": 29.5234375,
+      "liveMb": 15.84320068359375,
+      "goroutines": 38,
+      "dbMb": 57.351654052734375,
+      "requests": 22400
+    },
+    {
+      "atSeconds": 1260.012934375,
+      "heapMb": 65.8203125,
+      "liveMb": 54.89720916748047,
+      "goroutines": 38,
+      "dbMb": 57.703514099121094,
+      "requests": 22544
+    },
+    {
+      "atSeconds": 1275.009569083,
+      "heapMb": 35.4453125,
+      "liveMb": 23.752182006835938,
+      "goroutines": 37,
+      "dbMb": 58.043678283691406,
+      "requests": 22693
+    },
+    {
+      "atSeconds": 1290.009549667,
+      "heapMb": 46.4609375,
+      "liveMb": 36.02928161621094,
+      "goroutines": 33,
+      "dbMb": 58.422996520996094,
+      "requests": 22835
+    },
+    {
+      "atSeconds": 1305.012593083,
+      "heapMb": 52.4921875,
+      "liveMb": 45.024375915527344,
+      "goroutines": 36,
+      "dbMb": 58.73188781738281,
+      "requests": 22973
+    },
+    {
+      "atSeconds": 1320.011389917,
+      "heapMb": 52.6328125,
+      "liveMb": 42.71104431152344,
+      "goroutines": 36,
+      "dbMb": 59.09160614013672,
+      "requests": 23113
+    },
+    {
+      "atSeconds": 1335.01299725,
+      "heapMb": 61.78125,
+      "liveMb": 51.699180603027344,
+      "goroutines": 33,
+      "dbMb": 59.40435791015625,
+      "requests": 23260
+    },
+    {
+      "atSeconds": 1350.009911917,
+      "heapMb": 48.3046875,
+      "liveMb": 36.704254150390625,
+      "goroutines": 37,
+      "dbMb": 59.72889709472656,
+      "requests": 23391
+    },
+    {
+      "atSeconds": 1365.006570333,
+      "heapMb": 30.40625,
+      "liveMb": 16.622657775878906,
+      "goroutines": 38,
+      "dbMb": 60.06517791748047,
+      "requests": 23530
+    },
+    {
+      "atSeconds": 1380.008141958,
+      "heapMb": 48.5703125,
+      "liveMb": 37.02360534667969,
+      "goroutines": 36,
+      "dbMb": 60.436683654785156,
+      "requests": 23666
+    },
+    {
+      "atSeconds": 1395.009369458,
+      "heapMb": 48.6875,
+      "liveMb": 38.4830322265625,
+      "goroutines": 37,
+      "dbMb": 60.77684783935547,
+      "requests": 23804
+    },
+    {
+      "atSeconds": 1410.008863708,
+      "heapMb": 40.515625,
+      "liveMb": 30.183486938476562,
+      "goroutines": 37,
+      "dbMb": 61.081809997558594,
+      "requests": 23943
+    },
+    {
+      "atSeconds": 1425.011580125,
+      "heapMb": 54.5546875,
+      "liveMb": 44.631614685058594,
+      "goroutines": 37,
+      "dbMb": 61.41411590576172,
+      "requests": 24081
+    },
+    {
+      "atSeconds": 1440.008830458,
+      "heapMb": 42.1171875,
+      "liveMb": 30.421112060546875,
+      "goroutines": 32,
+      "dbMb": 61.734771728515625,
+      "requests": 24218
+    },
+    {
+      "atSeconds": 1455.010737542,
+      "heapMb": 42.734375,
+      "liveMb": 30.622093200683594,
+      "goroutines": 36,
+      "dbMb": 62.08274841308594,
+      "requests": 24353
+    },
+    {
+      "atSeconds": 1470.008690208,
+      "heapMb": 46.71875,
+      "liveMb": 37.187767028808594,
+      "goroutines": 33,
+      "dbMb": 62.39556884765625,
+      "requests": 24488
+    },
+    {
+      "atSeconds": 1485.010307625,
+      "heapMb": 33.2421875,
+      "liveMb": 20.659339904785156,
+      "goroutines": 34,
+      "dbMb": 62.72008514404297,
+      "requests": 24612
+    },
+    {
+      "atSeconds": 1500.01070175,
+      "heapMb": 58.7734375,
+      "liveMb": 45.223655700683594,
+      "goroutines": 37,
+      "dbMb": 63.03290557861328,
+      "requests": 24741
+    },
+    {
+      "atSeconds": 1515.007045083,
+      "heapMb": 31.828125,
+      "liveMb": 17.300949096679688,
+      "goroutines": 36,
+      "dbMb": 63.38874053955078,
+      "requests": 24872
+    },
+    {
+      "atSeconds": 1530.010313583,
+      "heapMb": 44.6875,
+      "liveMb": 33.55731201171875,
+      "goroutines": 32,
+      "dbMb": 63.7132568359375,
+      "requests": 25002
+    },
+    {
+      "atSeconds": 1545.011863875,
+      "heapMb": 39.9453125,
+      "liveMb": 29.393836975097656,
+      "goroutines": 37,
+      "dbMb": 64.02998352050781,
+      "requests": 25133
+    },
+    {
+      "atSeconds": 1560.0118715,
+      "heapMb": 54.5,
+      "liveMb": 46.06824493408203,
+      "goroutines": 38,
+      "dbMb": 64.33492279052734,
+      "requests": 25262
+    },
+    {
+      "atSeconds": 1575.007194625,
+      "heapMb": 42.78125,
+      "liveMb": 28.350860595703125,
+      "goroutines": 37,
+      "dbMb": 64.66729736328125,
+      "requests": 25396
+    },
+    {
+      "atSeconds": 1590.012194958,
+      "heapMb": 59.8125,
+      "liveMb": 50.90833282470703,
+      "goroutines": 37,
+      "dbMb": 64.97616577148438,
+      "requests": 25522
+    },
+    {
+      "atSeconds": 1605.009538917,
+      "heapMb": 42.359375,
+      "liveMb": 31.80596923828125,
+      "goroutines": 37,
+      "dbMb": 65.29291534423828,
+      "requests": 25647
+    },
+    {
+      "atSeconds": 1620.009708667,
+      "heapMb": 61.1640625,
+      "liveMb": 51.241844177246094,
+      "goroutines": 32,
+      "dbMb": 65.59394836425781,
+      "requests": 25772
+    },
+    {
+      "atSeconds": 1635.009285125,
+      "heapMb": 33.703125,
+      "liveMb": 22.86168670654297,
+      "goroutines": 36,
+      "dbMb": 65.92632293701172,
+      "requests": 25895
+    },
+    {
+      "atSeconds": 1650.00846375,
+      "heapMb": 51.234375,
+      "liveMb": 38.79884338378906,
+      "goroutines": 37,
+      "dbMb": 66.22740173339844,
+      "requests": 26022
+    },
+    {
+      "atSeconds": 1665.015834292,
+      "heapMb": 81.4765625,
+      "liveMb": 75.91403198242188,
+      "goroutines": 37,
+      "dbMb": 66.51671600341797,
+      "requests": 26143
+    },
+    {
+      "atSeconds": 1680.011807125,
+      "heapMb": 59.734375,
+      "liveMb": 47.66863250732422,
+      "goroutines": 36,
+      "dbMb": 66.82563018798828,
+      "requests": 26264
+    },
+    {
+      "atSeconds": 1695.012020125,
+      "heapMb": 58.4921875,
+      "liveMb": 47.90190887451172,
+      "goroutines": 37,
+      "dbMb": 67.1462173461914,
+      "requests": 26383
+    },
+    {
+      "atSeconds": 1710.010198375,
+      "heapMb": 35.03125,
+      "liveMb": 21.889022827148438,
+      "goroutines": 36,
+      "dbMb": 67.41990661621094,
+      "requests": 26492
+    },
+    {
+      "atSeconds": 1725.01331425,
+      "heapMb": 83.6875,
+      "liveMb": 69.94715881347656,
+      "goroutines": 36,
+      "dbMb": 67.72489166259766,
+      "requests": 26614
+    },
+    {
+      "atSeconds": 1740.008407625,
+      "heapMb": 48.6953125,
+      "liveMb": 36.73419189453125,
+      "goroutines": 36,
+      "dbMb": 68.03766632080078,
+      "requests": 26745
+    },
+    {
+      "atSeconds": 1755.011790417,
+      "heapMb": 45.59375,
+      "liveMb": 33.17506408691406,
+      "goroutines": 37,
+      "dbMb": 68.3153076171875,
+      "requests": 26876
+    },
+    {
+      "atSeconds": 1770.01106575,
+      "heapMb": 58.5703125,
+      "liveMb": 45.19227600097656,
+      "goroutines": 32,
+      "dbMb": 68.63594055175781,
+      "requests": 27012
+    },
+    {
+      "atSeconds": 1785.010296792,
+      "heapMb": 58.765625,
+      "liveMb": 44.623329162597656,
+      "goroutines": 32,
+      "dbMb": 68.93306732177734,
+      "requests": 27147
+    },
+    {
+      "atSeconds": 1800.009019792,
+      "heapMb": 50.6640625,
+      "liveMb": 37.83294677734375,
+      "goroutines": 37,
+      "dbMb": 69.26934814453125,
+      "requests": 27270
+    },
+    {
+      "atSeconds": 1815.006638833,
+      "heapMb": 22.5546875,
+      "liveMb": 6.648567199707031,
+      "goroutines": 35,
+      "dbMb": 69.61737060546875,
+      "requests": 27401
+    },
+    {
+      "atSeconds": 1830.010533667,
+      "heapMb": 58.546875,
+      "liveMb": 49.63664245605469,
+      "goroutines": 38,
+      "dbMb": 69.93014526367188,
+      "requests": 27529
+    },
+    {
+      "atSeconds": 1845.009243708,
+      "heapMb": 49.5390625,
+      "liveMb": 37.81181335449219,
+      "goroutines": 27,
+      "dbMb": 70.219482421875,
+      "requests": 27661
+    },
+    {
+      "atSeconds": 1860.013731,
+      "heapMb": 78.0703125,
+      "liveMb": 66.57343292236328,
+      "goroutines": 32,
+      "dbMb": 70.5479507446289,
+      "requests": 27786
+    },
+    {
+      "atSeconds": 1875.011044583,
+      "heapMb": 44.765625,
+      "liveMb": 32.870208740234375,
+      "goroutines": 35,
+      "dbMb": 70.87637329101562,
+      "requests": 27915
+    },
+    {
+      "atSeconds": 1890.008470333,
+      "heapMb": 35.6796875,
+      "liveMb": 23.92998504638672,
+      "goroutines": 36,
+      "dbMb": 71.17352294921875,
+      "requests": 28044
+    },
+    {
+      "atSeconds": 1905.009332833,
+      "heapMb": 47.828125,
+      "liveMb": 34.433738708496094,
+      "goroutines": 38,
+      "dbMb": 71.48243713378906,
+      "requests": 28167
+    },
+    {
+      "atSeconds": 1920.010854125,
+      "heapMb": 70.1875,
+      "liveMb": 61.20524597167969,
+      "goroutines": 37,
+      "dbMb": 71.7795639038086,
+      "requests": 28292
+    },
+    {
+      "atSeconds": 1935.011775208,
+      "heapMb": 57.7421875,
+      "liveMb": 49.016143798828125,
+      "goroutines": 33,
+      "dbMb": 72.1158218383789,
+      "requests": 28414
+    },
+    {
+      "atSeconds": 1950.017993542,
+      "heapMb": 55.2890625,
+      "liveMb": 44.665794372558594,
+      "goroutines": 37,
+      "dbMb": 72.41690063476562,
+      "requests": 28543
+    },
+    {
+      "atSeconds": 1965.011643,
+      "heapMb": 82.78125,
+      "liveMb": 69.29191589355469,
+      "goroutines": 36,
+      "dbMb": 72.73753356933594,
+      "requests": 28664
+    },
+    {
+      "atSeconds": 1980.014895167,
+      "heapMb": 95.65625,
+      "liveMb": 84.6307373046875,
+      "goroutines": 36,
+      "dbMb": 73.05037689208984,
+      "requests": 28789
+    },
+    {
+      "atSeconds": 1995.009949708,
+      "heapMb": 38.8671875,
+      "liveMb": 23.375404357910156,
+      "goroutines": 37,
+      "dbMb": 73.37094116210938,
+      "requests": 28906
+    },
+    {
+      "atSeconds": 2010.008901208,
+      "heapMb": 61.46875,
+      "liveMb": 49.941741943359375,
+      "goroutines": 32,
+      "dbMb": 73.68766784667969,
+      "requests": 29029
+    },
+    {
+      "atSeconds": 2025.007760542,
+      "heapMb": 22.9296875,
+      "liveMb": 6.7408447265625,
+      "goroutines": 36,
+      "dbMb": 73.97698211669922,
+      "requests": 29147
+    },
+    {
+      "atSeconds": 2040.009868917,
+      "heapMb": 38.6875,
+      "liveMb": 23.495330810546875,
+      "goroutines": 35,
+      "dbMb": 74.23895263671875,
+      "requests": 29268
+    },
+    {
+      "atSeconds": 2055.012406167,
+      "heapMb": 59.1875,
+      "liveMb": 50.92876434326172,
+      "goroutines": 35,
+      "dbMb": 74.55963134765625,
+      "requests": 29382
+    },
+    {
+      "atSeconds": 2070.011096292,
+      "heapMb": 59.5,
+      "liveMb": 48.34337615966797,
+      "goroutines": 29,
+      "dbMb": 74.8293685913086,
+      "requests": 29505
+    },
+    {
+      "atSeconds": 2085.006853542,
+      "heapMb": 35.2109375,
+      "liveMb": 18.916297912597656,
+      "goroutines": 33,
+      "dbMb": 75.1383285522461,
+      "requests": 29626
+    },
+    {
+      "atSeconds": 2100.009153667,
+      "heapMb": 48.1796875,
+      "liveMb": 36.02275848388672,
+      "goroutines": 34,
+      "dbMb": 75.41197204589844,
+      "requests": 29739
+    },
+    {
+      "atSeconds": 2115.007914458,
+      "heapMb": 51.234375,
+      "liveMb": 36.33184814453125,
+      "goroutines": 35,
+      "dbMb": 75.70526123046875,
+      "requests": 29860
+    },
+    {
+      "atSeconds": 2130.006482917,
+      "heapMb": 23.3828125,
+      "liveMb": 6.743171691894531,
+      "goroutines": 36,
+      "dbMb": 75.97895050048828,
+      "requests": 29976
+    },
+    {
+      "atSeconds": 2145.007191417,
+      "heapMb": 40.6015625,
+      "liveMb": 25.835227966308594,
+      "goroutines": 37,
+      "dbMb": 76.2604751586914,
+      "requests": 30093
+    },
+    {
+      "atSeconds": 2160.008331333,
+      "heapMb": 75.8203125,
+      "liveMb": 62.805152893066406,
+      "goroutines": 36,
+      "dbMb": 76.54590606689453,
+      "requests": 30212
+    },
+    {
+      "atSeconds": 2175.008226,
+      "heapMb": 23.671875,
+      "liveMb": 6.7313690185546875,
+      "goroutines": 36,
+      "dbMb": 76.84307861328125,
+      "requests": 30329
+    },
+    {
+      "atSeconds": 2190.008680292,
+      "heapMb": 62.2109375,
+      "liveMb": 49.29827880859375,
+      "goroutines": 36,
+      "dbMb": 77.12065124511719,
+      "requests": 30441
+    },
+    {
+      "atSeconds": 2205.015301,
+      "heapMb": 85.6640625,
+      "liveMb": 72.90492248535156,
+      "goroutines": 37,
+      "dbMb": 77.4021987915039,
+      "requests": 30557
+    },
+    {
+      "atSeconds": 2220.010935875,
+      "heapMb": 58.5078125,
+      "liveMb": 49.74567413330078,
+      "goroutines": 33,
+      "dbMb": 77.69153594970703,
+      "requests": 30670
+    },
+    {
+      "atSeconds": 2235.010805708,
+      "heapMb": 65.765625,
+      "liveMb": 55.266807556152344,
+      "goroutines": 36,
+      "dbMb": 77.99649810791016,
+      "requests": 30784
+    },
+    {
+      "atSeconds": 2250.014709667,
+      "heapMb": 95.78125,
+      "liveMb": 84.72679138183594,
+      "goroutines": 35,
+      "dbMb": 78.28974151611328,
+      "requests": 30902
+    },
+    {
+      "atSeconds": 2265.009971083,
+      "heapMb": 91.5859375,
+      "liveMb": 78.93885040283203,
+      "goroutines": 29,
+      "dbMb": 78.5634536743164,
+      "requests": 31015
+    },
+    {
+      "atSeconds": 2280.008147458,
+      "heapMb": 51.421875,
+      "liveMb": 37.43040466308594,
+      "goroutines": 37,
+      "dbMb": 78.84500122070312,
+      "requests": 31126
+    },
+    {
+      "atSeconds": 2295.0115395,
+      "heapMb": 68.1875,
+      "liveMb": 55.450408935546875,
+      "goroutines": 36,
+      "dbMb": 79.11085510253906,
+      "requests": 31234
+    },
+    {
+      "atSeconds": 2310.011044625,
+      "heapMb": 66.0078125,
+      "liveMb": 55.78436279296875,
+      "goroutines": 36,
+      "dbMb": 79.40019226074219,
+      "requests": 31342
+    },
+    {
+      "atSeconds": 2325.007782292,
+      "heapMb": 42.3046875,
+      "liveMb": 26.890945434570312,
+      "goroutines": 36,
+      "dbMb": 79.67781066894531,
+      "requests": 31467
+    },
+    {
+      "atSeconds": 2340.011942167,
+      "heapMb": 65.65625,
+      "liveMb": 53.449554443359375,
+      "goroutines": 37,
+      "dbMb": 79.95147705078125,
+      "requests": 31579
+    },
+    {
+      "atSeconds": 2355.007201042,
+      "heapMb": 42.4140625,
+      "liveMb": 26.888572692871094,
+      "goroutines": 28,
+      "dbMb": 80.23304748535156,
+      "requests": 31696
+    },
+    {
+      "atSeconds": 2370.01294425,
+      "heapMb": 94.6640625,
+      "liveMb": 86.80958557128906,
+      "goroutines": 37,
+      "dbMb": 80.4910888671875,
+      "requests": 31807
+    },
+    {
+      "atSeconds": 2385.016399125,
+      "heapMb": 94.546875,
+      "liveMb": 84.97731018066406,
+      "goroutines": 37,
+      "dbMb": 80.74524688720703,
+      "requests": 31918
+    },
+    {
+      "atSeconds": 2400.021730583,
+      "heapMb": 102.1796875,
+      "liveMb": 93.59219360351562,
+      "goroutines": 36,
+      "dbMb": 81.02286529541016,
+      "requests": 32018
+    },
+    {
+      "atSeconds": 2415.007982083,
+      "heapMb": 44.640625,
+      "liveMb": 29.08509063720703,
+      "goroutines": 37,
+      "dbMb": 81.29264831542969,
+      "requests": 32122
+    },
+    {
+      "atSeconds": 2430.009793458,
+      "heapMb": 41.0625,
+      "liveMb": 25.25914764404297,
+      "goroutines": 36,
+      "dbMb": 81.55461883544922,
+      "requests": 32237
+    },
+    {
+      "atSeconds": 2445.00995325,
+      "heapMb": 60.2890625,
+      "liveMb": 44.60609436035156,
+      "goroutines": 36,
+      "dbMb": 81.82049560546875,
+      "requests": 32347
+    },
+    {
+      "atSeconds": 2460.009381208,
+      "heapMb": 67.765625,
+      "liveMb": 55.177833557128906,
+      "goroutines": 33,
+      "dbMb": 82.10197448730469,
+      "requests": 32456
+    },
+    {
+      "atSeconds": 2475.011807583,
+      "heapMb": 68.78125,
+      "liveMb": 57.52924346923828,
+      "goroutines": 38,
+      "dbMb": 82.36798858642578,
+      "requests": 32566
+    },
+    {
+      "atSeconds": 2490.012684292,
+      "heapMb": 85.15625,
+      "liveMb": 71.95476531982422,
+      "goroutines": 37,
+      "dbMb": 82.62989044189453,
+      "requests": 32677
+    },
+    {
+      "atSeconds": 2505.007865125,
+      "heapMb": 47.5078125,
+      "liveMb": 32.42052459716797,
+      "goroutines": 32,
+      "dbMb": 82.86444854736328,
+      "requests": 32793
+    },
+    {
+      "atSeconds": 2520.009413083,
+      "heapMb": 39.5546875,
+      "liveMb": 25.667381286621094,
+      "goroutines": 36,
+      "dbMb": 83.1381607055664,
+      "requests": 32904
+    },
+    {
+      "atSeconds": 2535.008754292,
+      "heapMb": 65.0390625,
+      "liveMb": 50.25505828857422,
+      "goroutines": 36,
+      "dbMb": 83.40792083740234,
+      "requests": 33015
+    },
+    {
+      "atSeconds": 2550.016353167,
+      "heapMb": 87.4296875,
+      "liveMb": 74.37860107421875,
+      "goroutines": 37,
+      "dbMb": 83.65819549560547,
+      "requests": 33122
+    },
+    {
+      "atSeconds": 2565.007726208,
+      "heapMb": 40.1796875,
+      "liveMb": 22.64446258544922,
+      "goroutines": 36,
+      "dbMb": 83.9201431274414,
+      "requests": 33226
+    },
+    {
+      "atSeconds": 2580.010076958,
+      "heapMb": 63.4296875,
+      "liveMb": 49.861907958984375,
+      "goroutines": 36,
+      "dbMb": 84.18992614746094,
+      "requests": 33326
+    },
+    {
+      "atSeconds": 2595.009868,
+      "heapMb": 41.2890625,
+      "liveMb": 25.94933319091797,
+      "goroutines": 36,
+      "dbMb": 84.45194244384766,
+      "requests": 33427
+    },
+    {
+      "atSeconds": 2610.014264667,
+      "heapMb": 88.3125,
+      "liveMb": 80.68843078613281,
+      "goroutines": 35,
+      "dbMb": 84.7060546875,
+      "requests": 33528
+    },
+    {
+      "atSeconds": 2625.009171625,
+      "heapMb": 69.2890625,
+      "liveMb": 54.88829040527344,
+      "goroutines": 31,
+      "dbMb": 84.97976684570312,
+      "requests": 33637
+    },
+    {
+      "atSeconds": 2640.010145167,
+      "heapMb": 52.5078125,
+      "liveMb": 37.948829650878906,
+      "goroutines": 36,
+      "dbMb": 85.24562072753906,
+      "requests": 33739
+    },
+    {
+      "atSeconds": 2655.017315542,
+      "heapMb": 122.8125,
+      "liveMb": 108.73660278320312,
+      "goroutines": 34,
+      "dbMb": 85.48808288574219,
+      "requests": 33853
+    },
+    {
+      "atSeconds": 2670.008985667,
+      "heapMb": 57.234375,
+      "liveMb": 44.529823303222656,
+      "goroutines": 32,
+      "dbMb": 85.74221801757812,
+      "requests": 33960
+    },
+    {
+      "atSeconds": 2685.011545542,
+      "heapMb": 94.1015625,
+      "liveMb": 81.1700439453125,
+      "goroutines": 30,
+      "dbMb": 86.00028228759766,
+      "requests": 34062
+    },
+    {
+      "atSeconds": 2700.020241,
+      "heapMb": 142.3359375,
+      "liveMb": 133.66138458251953,
+      "goroutines": 36,
+      "dbMb": 86.2426986694336,
+      "requests": 34164
+    },
+    {
+      "atSeconds": 2715.01597275,
+      "heapMb": 117.1328125,
+      "liveMb": 108.34379577636719,
+      "goroutines": 37,
+      "dbMb": 86.49685668945312,
+      "requests": 34264
+    },
+    {
+      "atSeconds": 2730.007278083,
+      "heapMb": 46.9921875,
+      "liveMb": 30.80164337158203,
+      "goroutines": 36,
+      "dbMb": 86.73538970947266,
+      "requests": 34360
+    },
+    {
+      "atSeconds": 2745.009632542,
+      "heapMb": 55.6875,
+      "liveMb": 40.806541442871094,
+      "goroutines": 38,
+      "dbMb": 86.973876953125,
+      "requests": 34453
+    },
+    {
+      "atSeconds": 2760.013586458,
+      "heapMb": 98.5546875,
+      "liveMb": 89.78112030029297,
+      "goroutines": 32,
+      "dbMb": 87.21234130859375,
+      "requests": 34557
+    },
+    {
+      "atSeconds": 2775.012619375,
+      "heapMb": 71.0078125,
+      "liveMb": 56.29576110839844,
+      "goroutines": 37,
+      "dbMb": 87.44699096679688,
+      "requests": 34659
+    },
+    {
+      "atSeconds": 2790.013271958,
+      "heapMb": 98.9609375,
+      "liveMb": 91.27630615234375,
+      "goroutines": 37,
+      "dbMb": 87.69721984863281,
+      "requests": 34764
+    },
+    {
+      "atSeconds": 2805.014216917,
+      "heapMb": 72.8125,
+      "liveMb": 59.90806579589844,
+      "goroutines": 37,
+      "dbMb": 87.94356536865234,
+      "requests": 34866
+    },
+    {
+      "atSeconds": 2820.010230917,
+      "heapMb": 65.1796875,
+      "liveMb": 52.945701599121094,
+      "goroutines": 35,
+      "dbMb": 88.18595886230469,
+      "requests": 34977
+    },
+    {
+      "atSeconds": 2835.014162958,
+      "heapMb": 77.125,
+      "liveMb": 59.08186340332031,
+      "goroutines": 36,
+      "dbMb": 88.44795227050781,
+      "requests": 35074
+    },
+    {
+      "atSeconds": 2850.01465,
+      "heapMb": 97.3984375,
+      "liveMb": 83.89977264404297,
+      "goroutines": 32,
+      "dbMb": 88.68251037597656,
+      "requests": 35180
+    },
+    {
+      "atSeconds": 2865.011743333,
+      "heapMb": 79.8984375,
+      "liveMb": 67.71949005126953,
+      "goroutines": 37,
+      "dbMb": 88.94059753417969,
+      "requests": 35283
+    },
+    {
+      "atSeconds": 2880.013879708,
+      "heapMb": 87.9453125,
+      "liveMb": 80.26438903808594,
+      "goroutines": 32,
+      "dbMb": 89.18692016601562,
+      "requests": 35389
+    },
+    {
+      "atSeconds": 2895.009073583,
+      "heapMb": 61.28125,
+      "liveMb": 48.613807678222656,
+      "goroutines": 35,
+      "dbMb": 89.43717193603516,
+      "requests": 35493
+    },
+    {
+      "atSeconds": 2910.00960325,
+      "heapMb": 77.1328125,
+      "liveMb": 64.38160705566406,
+      "goroutines": 37,
+      "dbMb": 89.6834945678711,
+      "requests": 35593
+    },
+    {
+      "atSeconds": 2925.006503625,
+      "heapMb": 26.03125,
+      "liveMb": 6.902641296386719,
+      "goroutines": 36,
+      "dbMb": 89.90633392333984,
+      "requests": 35693
+    },
+    {
+      "atSeconds": 2940.0108775,
+      "heapMb": 66.6015625,
+      "liveMb": 52.7066650390625,
+      "goroutines": 36,
+      "dbMb": 90.15658569335938,
+      "requests": 35799
+    },
+    {
+      "atSeconds": 2955.008313333,
+      "heapMb": 54.515625,
+      "liveMb": 40.005043029785156,
+      "goroutines": 33,
+      "dbMb": 90.4029541015625,
+      "requests": 35903
+    },
+    {
+      "atSeconds": 2970.013692,
+      "heapMb": 117.6640625,
+      "liveMb": 108.89757537841797,
+      "goroutines": 36,
+      "dbMb": 90.64144134521484,
+      "requests": 36006
+    },
+    {
+      "atSeconds": 2985.010101958,
+      "heapMb": 65.984375,
+      "liveMb": 53.48426055908203,
+      "goroutines": 35,
+      "dbMb": 90.90341186523438,
+      "requests": 36110
+    },
+    {
+      "atSeconds": 3000.007050542,
+      "heapMb": 26.2734375,
+      "liveMb": 6.980499267578125,
+      "goroutines": 36,
+      "dbMb": 91.1497802734375,
+      "requests": 36219
+    },
+    {
+      "atSeconds": 3015.009292875,
+      "heapMb": 69.484375,
+      "liveMb": 53.64521026611328,
+      "goroutines": 37,
+      "dbMb": 91.38433837890625,
+      "requests": 36326
+    },
+    {
+      "atSeconds": 3030.016172042,
+      "heapMb": 103.9375,
+      "liveMb": 91.53718566894531,
+      "goroutines": 35,
+      "dbMb": 91.63068389892578,
+      "requests": 36426
+    },
+    {
+      "atSeconds": 3045.01497625,
+      "heapMb": 94.1015625,
+      "liveMb": 84.42313385009766,
+      "goroutines": 38,
+      "dbMb": 91.86131286621094,
+      "requests": 36517
+    },
+    {
+      "atSeconds": 3060.00914825,
+      "heapMb": 61.875,
+      "liveMb": 45.74012756347656,
+      "goroutines": 37,
+      "dbMb": 92.09984588623047,
+      "requests": 36614
+    },
+    {
+      "atSeconds": 3075.009602333,
+      "heapMb": 61.1796875,
+      "liveMb": 43.54313659667969,
+      "goroutines": 37,
+      "dbMb": 92.3422622680664,
+      "requests": 36715
+    },
+    {
+      "atSeconds": 3090.013068417,
+      "heapMb": 73.6640625,
+      "liveMb": 57.399925231933594,
+      "goroutines": 37,
+      "dbMb": 92.57686614990234,
+      "requests": 36816
+    },
+    {
+      "atSeconds": 3105.009408625,
+      "heapMb": 78.09375,
+      "liveMb": 58.24671936035156,
+      "goroutines": 36,
+      "dbMb": 92.80760955810547,
+      "requests": 36907
+    },
+    {
+      "atSeconds": 3120.010496167,
+      "heapMb": 48.4140625,
+      "liveMb": 28.09331512451172,
+      "goroutines": 35,
+      "dbMb": 93.0656509399414,
+      "requests": 37000
+    },
+    {
+      "atSeconds": 3135.015713792,
+      "heapMb": 88.1796875,
+      "liveMb": 70.4445571899414,
+      "goroutines": 36,
+      "dbMb": 93.28070068359375,
+      "requests": 37093
+    },
+    {
+      "atSeconds": 3150.009693333,
+      "heapMb": 60.2890625,
+      "liveMb": 43.35552215576172,
+      "goroutines": 33,
+      "dbMb": 93.54267120361328,
+      "requests": 37189
+    },
+    {
+      "atSeconds": 3165.010830833,
+      "heapMb": 58.765625,
+      "liveMb": 43.51524353027344,
+      "goroutines": 37,
+      "dbMb": 93.77334594726562,
+      "requests": 37282
+    },
+    {
+      "atSeconds": 3180.010348875,
+      "heapMb": 46.609375,
+      "liveMb": 28.281341552734375,
+      "goroutines": 32,
+      "dbMb": 94.01573944091797,
+      "requests": 37382
+    },
+    {
+      "atSeconds": 3195.0126415,
+      "heapMb": 60.984375,
+      "liveMb": 43.67456817626953,
+      "goroutines": 37,
+      "dbMb": 94.2464370727539,
+      "requests": 37476
+    },
+    {
+      "atSeconds": 3210.011002667,
+      "heapMb": 60.1171875,
+      "liveMb": 43.77202606201172,
+      "goroutines": 35,
+      "dbMb": 94.46153259277344,
+      "requests": 37571
+    },
+    {
+      "atSeconds": 3225.014942333,
+      "heapMb": 113.109375,
+      "liveMb": 103.50941467285156,
+      "goroutines": 37,
+      "dbMb": 94.6765365600586,
+      "requests": 37660
+    },
+    {
+      "atSeconds": 3240.011426958,
+      "heapMb": 79.625,
+      "liveMb": 65.50947570800781,
+      "goroutines": 36,
+      "dbMb": 94.90727996826172,
+      "requests": 37755
+    },
+    {
+      "atSeconds": 3255.009605708,
+      "heapMb": 60.3203125,
+      "liveMb": 45.70812225341797,
+      "goroutines": 36,
+      "dbMb": 95.13014221191406,
+      "requests": 37853
+    },
+    {
+      "atSeconds": 3270.011712667,
+      "heapMb": 86.984375,
+      "liveMb": 73.20155334472656,
+      "goroutines": 32,
+      "dbMb": 95.35686492919922,
+      "requests": 37946
+    },
+    {
+      "atSeconds": 3285.012713125,
+      "heapMb": 70.8046875,
+      "liveMb": 58.85227966308594,
+      "goroutines": 36,
+      "dbMb": 95.57975006103516,
+      "requests": 38038
+    },
+    {
+      "atSeconds": 3300.007710708,
+      "heapMb": 47.953125,
+      "liveMb": 29.98383331298828,
+      "goroutines": 33,
+      "dbMb": 95.81830596923828,
+      "requests": 38132
+    },
+    {
+      "atSeconds": 3315.009313583,
+      "heapMb": 76.46875,
+      "liveMb": 60.68585205078125,
+      "goroutines": 37,
+      "dbMb": 96.06072235107422,
+      "requests": 38218
+    },
+    {
+      "atSeconds": 3330.00784925,
+      "heapMb": 48.4453125,
+      "liveMb": 29.201866149902344,
+      "goroutines": 36,
+      "dbMb": 96.28746795654297,
+      "requests": 38314
+    },
+    {
+      "atSeconds": 3345.009647542,
+      "heapMb": 59.46875,
+      "liveMb": 44.582984924316406,
+      "goroutines": 37,
+      "dbMb": 96.5025405883789,
+      "requests": 38410
+    },
+    {
+      "atSeconds": 3360.015511292,
+      "heapMb": 96.1484375,
+      "liveMb": 79.83827209472656,
+      "goroutines": 37,
+      "dbMb": 96.71366119384766,
+      "requests": 38500
+    },
+    {
+      "atSeconds": 3375.010447208,
+      "heapMb": 59.7421875,
+      "liveMb": 44.720970153808594,
+      "goroutines": 34,
+      "dbMb": 96.9443588256836,
+      "requests": 38588
+    },
+    {
+      "atSeconds": 3390.017338625,
+      "heapMb": 103.6328125,
+      "liveMb": 88.26045227050781,
+      "goroutines": 36,
+      "dbMb": 97.15547943115234,
+      "requests": 38676
+    },
+    {
+      "atSeconds": 3405.007258583,
+      "heapMb": 47.1484375,
+      "liveMb": 26.707321166992188,
+      "goroutines": 36,
+      "dbMb": 97.38227081298828,
+      "requests": 38766
+    },
+    {
+      "atSeconds": 3420.012091583,
+      "heapMb": 70.1171875,
+      "liveMb": 59.7679443359375,
+      "goroutines": 36,
+      "dbMb": 97.6286392211914,
+      "requests": 38855
+    },
+    {
+      "atSeconds": 3435.010247083,
+      "heapMb": 62.5234375,
+      "liveMb": 45.21501922607422,
+      "goroutines": 36,
+      "dbMb": 97.86326599121094,
+      "requests": 38945
+    },
+    {
+      "atSeconds": 3450.009184125,
+      "heapMb": 59.671875,
+      "liveMb": 39.01153564453125,
+      "goroutines": 35,
+      "dbMb": 98.09003448486328,
+      "requests": 39035
+    },
+    {
+      "atSeconds": 3465.016421292,
+      "heapMb": 100.7109375,
+      "liveMb": 90.00695037841797,
+      "goroutines": 35,
+      "dbMb": 98.30896759033203,
+      "requests": 39125
+    },
+    {
+      "atSeconds": 3480.011935958,
+      "heapMb": 74.2109375,
+      "liveMb": 60.22931671142578,
+      "goroutines": 37,
+      "dbMb": 98.50053405761719,
+      "requests": 39216
+    },
+    {
+      "atSeconds": 3495.017774125,
+      "heapMb": 98.0625,
+      "liveMb": 88.6773452758789,
+      "goroutines": 37,
+      "dbMb": 98.70386505126953,
+      "requests": 39297
+    },
+    {
+      "atSeconds": 3510.013854708,
+      "heapMb": 79.1484375,
+      "liveMb": 68.13591766357422,
+      "goroutines": 36,
+      "dbMb": 98.8133773803711,
+      "requests": 39342
+    },
+    {
+      "atSeconds": 3525.015168625,
+      "heapMb": 93.5390625,
+      "liveMb": 75.42025756835938,
+      "goroutines": 37,
+      "dbMb": 99.00885009765625,
+      "requests": 39416
+    },
+    {
+      "atSeconds": 3540.01247725,
+      "heapMb": 110.640625,
+      "liveMb": 96.97142028808594,
+      "goroutines": 36,
+      "dbMb": 99.24742889404297,
+      "requests": 39514
+    },
+    {
+      "atSeconds": 3555.015387583,
+      "heapMb": 83.875,
+      "liveMb": 67.54291534423828,
+      "goroutines": 37,
+      "dbMb": 99.40767669677734,
+      "requests": 39583
+    },
+    {
+      "atSeconds": 3570.011172542,
+      "heapMb": 45.7890625,
+      "liveMb": 29.848175048828125,
+      "goroutines": 36,
+      "dbMb": 99.55241394042969,
+      "requests": 39639
+    },
+    {
+      "atSeconds": 3585.031162292,
+      "heapMb": 86.3125,
+      "liveMb": 68.77095794677734,
+      "goroutines": 38,
+      "dbMb": 99.74005126953125,
+      "requests": 39725
+    },
+    {
+      "atSeconds": 3600.014479792,
+      "heapMb": 99.8515625,
+      "liveMb": 83.23185729980469,
+      "goroutines": 9,
+      "dbMb": 99.94342803955078,
+      "requests": 39817
+    },
+    {
+      "atSeconds": 3600.137780917,
+      "heapMb": 27.3203125,
+      "liveMb": 7.0513916015625,
+      "goroutines": 4,
+      "dbMb": 99.94342803955078,
+      "requests": 39817
+    }
+  ],
+  "engine": {
+    "backup": {
+      "calls": 1150,
+      "duringOutage": 0,
+      "ok": 1150
+    },
+    "primary": {
+      "calls": 2886,
+      "duringOutage": 48,
+      "ok": 2689
+    }
+  },
+  "confirmedProposals": 7122,
+  "committedObservations": 7132,
+  "checks": [
+    {
+      "name": "no server errors",
+      "passed": true,
+      "detail": "0 responses with status ≥ 500 out of 39817"
+    },
+    {
+      "name": "no duplicate or lost writes",
+      "passed": true,
+      "detail": "7122 confirmed proposals; 0 committed without the client knowing, 0 acknowledged but missing, 0 with different observations"
+    },
+    {
+      "name": "no runaway recogniser retries",
+      "passed": true,
+      "detail": "4036 engine calls and 3839 successful transcriptions for 3839 distinct utterances (voice commands and streamed; bound: 2 calls, 1 success each)"
+    },
+    {
+      "name": "breaker stops calls to a failed engine",
+      "passed": true,
+      "detail": "48 calls reached the primary during 13 outages while 601 voice commands were sent in them (bound 65: 3 failures to open plus one probe per 30 s)"
+    },
+    {
+      "name": "no memory leak",
+      "passed": true,
+      "detail": "live heap after GC: 6.0 MB before the load, 7.1 MB after it stopped and every handler returned (peak heap in use under load: 142.3 MB)"
+    },
+    {
+      "name": "goroutines return to baseline",
+      "passed": true,
+      "detail": "6 goroutines before the load, 4 after it stopped"
+    }
+  ],
+  "snapshotBytes": {
+    "alerts": 62830,
+    "audit": 3219172,
+    "observations": 4549438,
+    "proposals": 9232488,
+    "total": 17066759
+  },
+  "snapshotCounts": {
+    "alerts": 147,
+    "audit": 9647,
+    "observations": 7132,
+    "proposals": 10956,
+    "terminalProposals": 10947
+  }
+}

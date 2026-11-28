@@ -1,7 +1,7 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION:v%=%)
 
-.PHONY: all build test race vet fmt lint cover run clean train eval-speech eval-languages eval-human openapi
+.PHONY: all build test race vet fmt lint cover run clean train eval-speech eval-languages eval-human openapi soak
 
 all: lint test build
 
@@ -50,6 +50,12 @@ eval-languages:
 # eval-human scores the frozen human-recording set (docs/RECORDING_PROTOCOL.md).
 eval-human:
 	go run ./cmd/human-eval run -dir evaldata/recordings
+
+# soak runs the one-hour reliability soak and writes docs/SOAK.md; override
+# with SOAK_DURATION=10m.
+SOAK_DURATION ?= 1h
+soak:
+	go run ./cmd/soak -duration $(SOAK_DURATION)
 
 # openapi regenerates docs/openapi.json from the route table; the httpapi
 # tests fail when the committed file is stale.

@@ -195,6 +195,7 @@ When transcription opt-in returns an `audioClipId`, pass it together with the un
 | 0.5.0 | HTTP integration, reports, handover, roles, and batch sync |
 | 0.6.0 | Offline observation receipts, source clip retention, concurrent retry coverage, and a database migration smoke test |
 | 0.6.1 | Package separation, API compatibility checks, and regression coverage for atomic audio and ward changes |
+| 1.6.0 | One-hour soak test with injected engine faults: no duplicate writes, bounded retries, breakers, no leak; snapshot growth measured |
 | 1.5.0 | Container images (distroless API, whisper.cpp from a pinned release, Piper), compose stack with hash-checked model download, CI workflow, `--healthcheck`, vulnerable x/text upgraded |
 | 1.4.0 | Frozen held-out human-recording set: manifest with consent and pseudonyms, hash lock with re-freeze history, `human-eval`, recording protocol, trainer refuses held-out transcripts |
 | 1.3.0 | Marathi, Bengali and Tamil front-ends from CLDR numbers and closed vocabularies, release gate with two synthetic voices (all three fail it and stay disabled) |

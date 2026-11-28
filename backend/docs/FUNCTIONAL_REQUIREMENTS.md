@@ -255,7 +255,13 @@ v1.5 verification: `docker compose config` parses (the token guard refuses an em
 
 | ID | Requirement | Status |
 |---|---|---|
-| BFR-SOAK-01 | `cmd/soak` runs the real handler and SQLite store for a set duration (one hour by default) with scripted command flows: interpret → arm → confirm, cancellations, revisions, queries, retries with the same idempotency key, and clients that abandon requests mid-flight. | Planned |
-| BFR-SOAK-02 | Engine faults are injected behind the real failover chain: errors, timeouts and slow replies. | Planned |
-| BFR-SOAK-03 | Checks: every committed observation matches exactly one confirmed proposal (no duplicate writes); engine calls are bounded by requests × engines (no runaway retries); open breakers stop calls; heap after GC and goroutine counts reach a plateau; no 500 responses. | Planned |
-| BFR-SOAK-04 | A report (`docs/SOAK.md`) records duration, request mix, latencies and the result of each check. | Planned |
+| BFR-SOAK-01 | `cmd/soak` runs the real handler and SQLite store for a set duration (one hour by default) with scripted command flows: interpret → arm → confirm, cancellations, revisions, queries, retries with the same idempotency key, and clients that abandon requests mid-flight. | Done v1.6 |
+| BFR-SOAK-02 | Engine faults are injected behind the real failover chain: errors, timeouts and slow replies. | Done v1.6 |
+| BFR-SOAK-03 | Checks: every committed observation matches exactly one confirmed proposal (no duplicate writes); engine calls are bounded by requests × engines (no runaway retries); open breakers stop calls; heap after GC and goroutine counts reach a plateau; no 500 responses. | Done v1.6 |
+| BFR-SOAK-04 | A report (`docs/SOAK.md`) records duration, request mix, latencies and the result of each check. | Done v1.6 |
+
+v1.6 result (docs/SOAK.md): one hour, 39,817 requests at about 11 per second, 7,122 confirmed proposals, all six checks passed. There were no server errors; no duplicate or lost writes despite 2,700 abandoned requests retried under the same key; 4,036 engine calls for 3,839 utterances; 48 calls reached the failed engine across 13 outages; live heap went from 6.0 MB to 7.1 MB; goroutines returned to baseline.
+
+Two harness lessons: (1) one GC leaves pooled JSON buffers in sync.Pool's victim cache, so leak checks collect twice; (2) a flow interrupted by the end of the run must still finish, as a real client retries until it knows the outcome.
+
+**Finding:** latency grows with history. The ward is one JSON snapshot decoded and re-encoded by every request, and it reached 16.3 MB: 54% terminal proposals, 27% observations, 19% audit rows. Interpret p95 rose from 0.4 s to 2.8 s over the hour. The hour held about seven shifts of data, so a real shift is unaffected, but a long-running ward would be. That is the next storage change (BFR-NXT-08).
