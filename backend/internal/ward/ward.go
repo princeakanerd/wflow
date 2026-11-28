@@ -68,6 +68,10 @@ type State struct {
 	Shifts       []*Shift         `json:"shifts"`
 	HandoverAcks []HandoverAck    `json:"handoverAcks"`
 	Notes        []*Note          `json:"notes,omitempty"`
+	// FollowUps and CommunityTasks carry postpartum care after discharge
+	// [BFR-FUP].
+	FollowUps      []*FollowUp      `json:"followUps,omitempty"`
+	CommunityTasks []*CommunityTask `json:"communityTasks,omitempty"`
 }
 
 // Record appends an audit row for an action taken outside this package.

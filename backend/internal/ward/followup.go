@@ -1,0 +1,646 @@
+package ward
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"pehli-saans/backend/internal/fault"
+	"pehli-saans/backend/internal/i18n"
+	"pehli-saans/backend/internal/input"
+)
+
+// Postpartum follow-up after discharge [BFR-FUP]. Haemorrhage, sepsis and
+// pre-eclampsia can strike days after birth, at home. The mother is asked
+// four yes/no danger-sign questions in her own language at fixed check-ins;
+// a "yes" tells her to come in at once and raises an urgent task for her
+// ASHA, and silence raises a home-visit task. Nothing here writes to the
+// clinical chart: replies are the mother's report, not observations.
+//
+// Messages use a transactional outbox: the ward transaction only queues
+// them, and a background dispatcher sends them afterwards with leases and
+// retries, so a crash can neither lose a message nor enqueue it twice.
+// Clinical timing uses the ward clock (so demonstrations can advance it);
+// transport timing (leases, retry back-off) uses wall time.
+
+// Check-ins after discharge. 24 h and 48 h cover WHO's 48-72 hour postnatal
+// contact for a mother discharged after the recommended 24 hours in the
+// facility; day 7 and week 6 match WHO's 7-14 day and week-six contacts
+// (WHO recommendations on maternal and newborn care for a positive
+// postnatal experience, 2022, recommendation 44).
+var checkInSchedule = []struct {
+	label string
+	after time.Duration
+}{{"24h", 24 * time.Hour}, {"48h", 48 * time.Hour}, {"day7", 7 * 24 * time.Hour}, {"week6", 42 * 24 * time.Hour}}
+
+// FollowUpQuestions are asked in this order; every "yes" is a danger sign.
+var FollowUpQuestions = []string{"bleeding", "mother", "feeding", "baby"}
+
+const (
+	followUpReminderAfter    = 6 * time.Hour
+	followUpUnreachableAfter = 12 * time.Hour
+	maxUnclearReplies        = 2
+	maxSendAttempts          = 3
+	sendLease                = 2 * time.Minute
+)
+
+type ASHA struct {
+	Name    string `json:"name"`
+	Phone   string `json:"phone,omitempty"`
+	Village string `json:"village,omitempty"`
+}
+
+type ReplyButton struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+}
+
+type FollowUpMessage struct {
+	ID        string `json:"id"`
+	CheckInID string `json:"checkInId,omitempty"`
+	Direction string `json:"direction"` // out or in
+	// Kind: opening, question, reminder, unclear, danger, safe (out); reply (in).
+	Kind     string        `json:"kind"`
+	Question string        `json:"question,omitempty"`
+	Text     string        `json:"text"`
+	Language string        `json:"language"`
+	Buttons  []ReplyButton `json:"buttons,omitempty"`
+	// Template marks a business-initiated message, which WhatsApp only
+	// delivers as a pre-approved template.
+	Template bool `json:"template,omitempty"`
+	// Status: queued, sending, sent, delivered, read, failed, cancelled (out); received (in).
+	Status        string   `json:"status"`
+	Attempts      int      `json:"attempts,omitempty"`
+	ProviderID    string   `json:"providerId,omitempty"`
+	Error         string   `json:"error,omitempty"`
+	At            Instant  `json:"at"`
+	SentAt        *Instant `json:"sentAt,omitempty"`
+	LeaseUntilMS  int64    `json:"leaseUntilMs,omitempty"`
+	NextAttemptMS int64    `json:"nextAttemptMs,omitempty"`
+}
+
+type CheckInAnswer struct {
+	Question  string  `json:"question"`
+	Answer    string  `json:"answer"` // yes, no or unclear
+	At        Instant `json:"at"`
+	MessageID string  `json:"messageId"`
+}
+
+type CheckIn struct {
+	ID             string          `json:"id"`
+	Label          string          `json:"label"`
+	DueAt          Instant         `json:"dueAt"`
+	Status         string          `json:"status"` // scheduled, in_progress, completed, no_response, cancelled
+	StartedAt      *Instant        `json:"startedAt,omitempty"`
+	CompletedAt    *Instant        `json:"completedAt,omitempty"`
+	LastActivityAt *Instant        `json:"lastActivityAt,omitempty"`
+	Current        int             `json:"current"`
+	Answers        []CheckInAnswer `json:"answers"`
+	Reminded       bool            `json:"reminded"`
+	Unclear        int             `json:"unclear"`
+	Replied        bool            `json:"replied"`
+	DangerSigns    []string        `json:"dangerSigns"`
+	Outcome        string          `json:"outcome,omitempty"` // safe, danger, unclear, unreachable
+}
+
+type FollowUp struct {
+	ID              string             `json:"id"`
+	EncounterID     string             `json:"encounterId"`
+	MotherName      string             `json:"motherName"`
+	Phone           string             `json:"phone"`
+	Language        string             `json:"language"`
+	Channel         string             `json:"channel"`
+	Facility        string             `json:"facility"`
+	EmergencyNumber string             `json:"emergencyNumber"`
+	ASHA            *ASHA              `json:"asha,omitempty"`
+	ConsentAt       Instant            `json:"consentAt"`
+	EnrolledBy      string             `json:"enrolledBy"`
+	DischargedAt    Instant            `json:"dischargedAt"`
+	Status          string             `json:"status"` // active, completed, stopped
+	StopReason      string             `json:"stopReason,omitempty"`
+	CheckIns        []*CheckIn         `json:"checkIns"`
+	Messages        []*FollowUpMessage `json:"messages"`
+}
+
+type TaskEvent struct {
+	Type    string  `json:"type"`
+	Note    string  `json:"note,omitempty"`
+	ActorID string  `json:"actorId"`
+	At      Instant `json:"at"`
+}
+
+// CommunityTask is work for the mother's ASHA (accredited social health
+// activist): an urgent visit after a danger sign, or a routine one when the
+// mother could not be reached or her answers were unclear.
+type CommunityTask struct {
+	ID          string      `json:"id"`
+	FollowUpID  string      `json:"followUpId"`
+	CheckInID   string      `json:"checkInId"`
+	EncounterID string      `json:"encounterId"`
+	MotherName  string      `json:"motherName"`
+	Phone       string      `json:"phone"`
+	ASHA        *ASHA       `json:"asha,omitempty"`
+	Kind        string      `json:"kind"`     // danger_sign, unreachable, unclear
+	Priority    string      `json:"priority"` // urgent, routine
+	DangerSigns []string    `json:"dangerSigns"`
+	Status      string      `json:"status"` // open, acknowledged, visited, referred, closed
+	CreatedAt   Instant     `json:"createdAt"`
+	Version     int         `json:"version"`
+	Events      []TaskEvent `json:"events"`
+}
+
+type FollowUpInput struct {
+	Phone    string `json:"phone"`
+	Language string `json:"language,omitempty"`
+	// Consent must be true: the mother agreed to be contacted.
+	Consent bool  `json:"consent"`
+	ASHA    *ASHA `json:"asha,omitempty"`
+}
+
+// FollowUpSettings come from server configuration.
+type FollowUpSettings struct {
+	Channel, Facility, EmergencyNumber string
+}
+
+type ReplyInput struct {
+	Text     string `json:"text,omitempty"`
+	ButtonID string `json:"buttonId,omitempty"`
+	// ProviderID makes a redelivered webhook message a no-op.
+	ProviderID string `json:"providerId,omitempty"`
+}
+
+type StopInput struct {
+	Reason string `json:"reason"`
+}
+
+type TaskEventInput struct {
+	Type            string `json:"type"` // acknowledge, visited, referred, close
+	ExpectedVersion int    `json:"expectedVersion"`
+	Note            string `json:"note,omitempty"`
+}
+
+// Outbound is a claimed message with what a channel needs to send it.
+type Outbound struct {
+	FollowUpID string
+	To         string
+	Locale     string
+	MotherName string
+	Facility   string
+	Message    FollowUpMessage
+}
+
+func (s *State) followUp(id string) (*FollowUp, error) {
+	for _, f := range s.FollowUps {
+		if f.ID == id {
+			return f, nil
+		}
+	}
+	return nil, fault.New(404, "FOLLOWUP_NOT_FOUND", "Follow-up not found.")
+}
+
+// FollowUpByID returns a follow-up for callers outside the package.
+func (s *State) FollowUpByID(id string) (*FollowUp, error) { return s.followUp(id) }
+
+func birthRecorded(e *Encounter) bool {
+	return slices.ContainsFunc(e.StageHistory, func(ev StageEvent) bool { return ev.Stage == "birth" })
+}
+
+// EnrollFollowUp schedules the check-ins when a mother leaves after birth.
+func (s *State) EnrollFollowUp(actor Actor, encounterID string, in FollowUpInput, cfg FollowUpSettings, now Instant) (*FollowUp, error) {
+	if err := actor.RequireWriter(); err != nil {
+		return nil, err
+	}
+	e, err := s.encounter(encounterID)
+	if err != nil {
+		return nil, err
+	}
+	if !birthRecorded(e) || (e.Stage != "birth" && e.Stage != "closed") {
+		return nil, fault.Conflict("FOLLOWUP_NOT_ELIGIBLE", "Follow-up starts after a recorded birth.")
+	}
+	if !in.Consent {
+		return nil, fault.Invalid("CONSENT_REQUIRED", "Record the mother's consent to be contacted.")
+	}
+	phone, ok := input.IndianMobile(in.Phone)
+	if !ok {
+		return nil, fault.Invalid("INVALID_PHONE", "Enter a 10-digit Indian mobile number.")
+	}
+	language := in.Language
+	if language == "" {
+		language = e.Language
+	}
+	if language == "" {
+		language = "hi-IN"
+	}
+	if !i18n.Has(language) {
+		return nil, fault.Invalid("INVALID_OPTION", "language must be one from GET /languages.")
+	}
+	var asha *ASHA
+	if in.ASHA != nil {
+		a := *in.ASHA
+		if !input.Label(a.Name, 80) || a.Village != "" && !input.Label(a.Village, 80) {
+			return nil, fault.Invalid("INVALID_TEXT", "Enter the ASHA's name, and her village if known.")
+		}
+		if a.Phone != "" {
+			if a.Phone, ok = input.IndianMobile(a.Phone); !ok {
+				return nil, fault.Invalid("INVALID_PHONE", "Enter the ASHA's 10-digit mobile number.")
+			}
+		}
+		asha = &a
+	}
+	for _, f := range s.FollowUps {
+		if f.EncounterID == e.ID && f.Status == "active" {
+			return nil, fault.Conflict("FOLLOWUP_EXISTS", "This mother is already enrolled.")
+		}
+	}
+	f := &FollowUp{ID: NewID(), EncounterID: e.ID, MotherName: e.Name, Phone: phone, Language: language,
+		Channel: cfg.Channel, Facility: cfg.Facility, EmergencyNumber: cfg.EmergencyNumber, ASHA: asha,
+		ConsentAt: now, EnrolledBy: actor.ID, DischargedAt: now, Status: "active",
+		CheckIns: []*CheckIn{}, Messages: []*FollowUpMessage{}}
+	for _, step := range checkInSchedule {
+		f.CheckIns = append(f.CheckIns, &CheckIn{ID: NewID(), Label: step.label, DueAt: At(now.Add(step.after)),
+			Status: "scheduled", Answers: []CheckInAnswer{}, DangerSigns: []string{}})
+	}
+	s.FollowUps = append(s.FollowUps, f)
+	s.audit(actor, "followup_enrolled", e.ID, now, map[string]any{"followUpId": f.ID, "channel": f.Channel,
+		"language": language, "checkIns": len(f.CheckIns), "ashaAssigned": asha != nil})
+	return f, nil
+}
+
+func (f *FollowUp) catalog() *i18n.Catalog { return i18n.Get(f.Language) }
+
+func (f *FollowUp) queue(c *CheckIn, kind, question, text string, template bool, now Instant) *FollowUpMessage {
+	m := &FollowUpMessage{ID: NewID(), CheckInID: c.ID, Direction: "out", Kind: kind, Question: question,
+		Text: text, Language: f.Language, Template: template, Status: "queued", At: now}
+	if question != "" {
+		cat := f.catalog()
+		m.Buttons = []ReplyButton{
+			{ID: c.ID + ":" + question + ":yes", Title: cat.FollowUpText("yes")},
+			{ID: c.ID + ":" + question + ":no", Title: cat.FollowUpText("no")},
+		}
+	}
+	f.Messages = append(f.Messages, m)
+	return m
+}
+
+// ask sends the current question. Before the mother has replied in this
+// check-in, WhatsApp's session is closed, so the greeting and question go
+// together as one approved template.
+func (f *FollowUp) ask(c *CheckIn, kind string, now Instant) {
+	cat := f.catalog()
+	q := FollowUpQuestions[c.Current]
+	text := cat.FollowUpText(q)
+	if !c.Replied {
+		text = cat.FollowUpText("intro", f.MotherName, f.Facility) + "\n\n" + text
+		f.queue(c, kind, q, text, true, now)
+		return
+	}
+	f.queue(c, kind, q, text, false, now)
+}
+
+func (s *State) raiseTask(f *FollowUp, c *CheckIn, kind, priority string, now Instant) *CommunityTask {
+	for _, t := range s.CommunityTasks {
+		if t.CheckInID == c.ID && t.Kind == kind && t.Status != "closed" {
+			t.DangerSigns = slices.Clone(c.DangerSigns)
+			t.Version++
+			return t
+		}
+	}
+	t := &CommunityTask{ID: NewID(), FollowUpID: f.ID, CheckInID: c.ID, EncounterID: f.EncounterID,
+		MotherName: f.MotherName, Phone: f.Phone, ASHA: f.ASHA, Kind: kind, Priority: priority,
+		DangerSigns: slices.Clone(c.DangerSigns), Status: "open", CreatedAt: now, Version: 1, Events: []TaskEvent{}}
+	s.CommunityTasks = append(s.CommunityTasks, t)
+	s.audit(systemActor, "community_task_raised", f.EncounterID, now, map[string]any{"taskId": t.ID, "kind": kind,
+		"priority": priority, "followUpId": f.ID})
+	return t
+}
+
+func (s *State) finishCheckIn(f *FollowUp, c *CheckIn, status, outcome string, now Instant) {
+	c.Status, c.Outcome, c.CompletedAt = status, outcome, &now
+	s.audit(systemActor, "followup_checkin_"+status, f.EncounterID, now, map[string]any{
+		"followUpId": f.ID, "checkInId": c.ID, "label": c.Label, "outcome": outcome})
+	if !slices.ContainsFunc(f.CheckIns, func(x *CheckIn) bool { return x.Status == "scheduled" || x.Status == "in_progress" }) {
+		f.Status = "completed"
+	}
+}
+
+// FollowUpWork advances every active follow-up to now: it starts due
+// check-ins, re-asks once after six quiet hours, and hands a mother who
+// stays silent for twelve hours to her ASHA. It reports whether anything
+// changed.
+func (s *State) FollowUpWork(now Instant) bool {
+	changed := false
+	for _, f := range s.FollowUps {
+		if f.Status != "active" {
+			continue
+		}
+		for _, c := range f.CheckIns {
+			switch {
+			case c.Status == "scheduled" && !now.Before(c.DueAt.Time):
+				c.Status, c.StartedAt, c.LastActivityAt = "in_progress", &now, &now
+				f.ask(c, "opening", now)
+				s.audit(systemActor, "followup_checkin_started", f.EncounterID, now,
+					map[string]any{"followUpId": f.ID, "checkInId": c.ID, "label": c.Label})
+				changed = true
+			case c.Status == "in_progress":
+				quiet := now.Sub(c.LastActivityAt.Time)
+				switch {
+				case quiet >= followUpUnreachableAfter:
+					outcome := "unreachable"
+					if len(c.DangerSigns) > 0 {
+						outcome = "danger"
+					}
+					s.finishCheckIn(f, c, "no_response", outcome, now)
+					s.raiseTask(f, c, "unreachable", "routine", now)
+					changed = true
+				case quiet >= followUpReminderAfter && !c.Reminded:
+					c.Reminded = true
+					f.ask(c, "reminder", now)
+					changed = true
+				}
+			}
+		}
+	}
+	return changed
+}
+
+// parseButton splits a reply button ID: checkIn:question:yes|no.
+func parseButton(id string) (checkIn, question, answer string, ok bool) {
+	parts := strings.Split(id, ":")
+	if len(parts) != 3 || (parts[2] != "yes" && parts[2] != "no") || !slices.Contains(FollowUpQuestions, parts[1]) {
+		return "", "", "", false
+	}
+	return parts[0], parts[1], parts[2], true
+}
+
+// ReceiveFollowUpReply applies the mother's reply. A button carries its
+// answer; typed or spoken text arrives already classified (textAnswer: yes,
+// no or unclear) because classification lives with the speech grammar.
+func (s *State) ReceiveFollowUpReply(actor Actor, followUpID string, in ReplyInput, textAnswer string, now Instant) (*FollowUp, error) {
+	f, err := s.followUp(followUpID)
+	if err != nil {
+		return nil, err
+	}
+	if in.Text == "" && in.ButtonID == "" {
+		return nil, fault.Invalid("REPLY_REQUIRED", "Send the reply text or the tapped button.")
+	}
+	if in.Text != "" && !input.Label(in.Text, 1000) {
+		return nil, fault.Invalid("INVALID_TEXT", "The reply is too long or malformed.")
+	}
+	if in.ProviderID != "" {
+		for _, m := range f.Messages {
+			if m.Direction == "in" && m.ProviderID == in.ProviderID {
+				return f, nil // redelivered webhook
+			}
+		}
+	}
+	var c *CheckIn
+	for _, x := range f.CheckIns {
+		if x.Status == "in_progress" {
+			c = x
+		}
+	}
+	text := strings.TrimSpace(in.Text)
+	reply := &FollowUpMessage{ID: NewID(), Direction: "in", Kind: "reply", Text: text, Language: f.Language,
+		Status: "received", ProviderID: in.ProviderID, At: now}
+	f.Messages = append(f.Messages, reply)
+	if f.Status != "active" || c == nil {
+		// Kept for staff to read; no check-in is waiting for it.
+		return f, nil
+	}
+	reply.CheckInID = c.ID
+	c.Replied, c.LastActivityAt = true, &now
+	question, answer := FollowUpQuestions[c.Current], textAnswer
+	if in.ButtonID != "" {
+		cid, q, a, ok := parseButton(in.ButtonID)
+		if !ok || cid != c.ID || q != question {
+			// A tap on an earlier, already answered question.
+			return f, nil
+		}
+		answer = a
+		if reply.Text == "" {
+			reply.Text = f.catalog().FollowUpText(a)
+		}
+	}
+	reply.Question = question
+	if answer != "yes" && answer != "no" {
+		c.Unclear++
+		if c.Unclear < maxUnclearReplies {
+			f.queue(c, "unclear", "", f.catalog().FollowUpText("unclear"), false, now)
+			f.ask(c, "question", now)
+			return f, nil
+		}
+		answer = "unclear"
+	}
+	c.Unclear = 0
+	c.Answers = append(c.Answers, CheckInAnswer{Question: question, Answer: answer, At: now, MessageID: reply.ID})
+	s.audit(actor, "followup_answer", f.EncounterID, now, map[string]any{"followUpId": f.ID, "checkInId": c.ID,
+		"question": question, "answer": answer})
+	if answer == "yes" {
+		first := len(c.DangerSigns) == 0
+		c.DangerSigns = append(c.DangerSigns, question)
+		if first {
+			f.queue(c, "danger", "", f.catalog().FollowUpText("danger", f.EmergencyNumber), false, now)
+		}
+		s.raiseTask(f, c, "danger_sign", "urgent", now)
+	}
+	c.Current++
+	if c.Current < len(FollowUpQuestions) {
+		f.ask(c, "question", now)
+		return f, nil
+	}
+	unclear := slices.ContainsFunc(c.Answers, func(a CheckInAnswer) bool { return a.Answer == "unclear" })
+	switch {
+	case len(c.DangerSigns) > 0:
+		s.finishCheckIn(f, c, "completed", "danger", now)
+	case unclear:
+		s.finishCheckIn(f, c, "completed", "unclear", now)
+		s.raiseTask(f, c, "unclear", "routine", now)
+	default:
+		f.queue(c, "safe", "", f.catalog().FollowUpText("safe"), false, now)
+		s.finishCheckIn(f, c, "completed", "safe", now)
+	}
+	return f, nil
+}
+
+// StopFollowUp ends contact, for instance when the mother withdraws consent
+// or is readmitted. Unsent messages are cancelled.
+func (s *State) StopFollowUp(actor Actor, id string, in StopInput, now Instant) (*FollowUp, error) {
+	if err := actor.RequireWriter(); err != nil {
+		return nil, err
+	}
+	f, err := s.followUp(id)
+	if err != nil {
+		return nil, err
+	}
+	if f.Status != "active" {
+		return nil, fault.Conflict("FOLLOWUP_INACTIVE", "This follow-up has already ended.")
+	}
+	if !input.Label(in.Reason, 300) {
+		return nil, fault.Invalid("REASON_REQUIRED", "Enter why follow-up is stopping.")
+	}
+	f.Status, f.StopReason = "stopped", strings.TrimSpace(in.Reason)
+	for _, c := range f.CheckIns {
+		if c.Status == "scheduled" || c.Status == "in_progress" {
+			c.Status = "cancelled"
+		}
+	}
+	for _, m := range f.Messages {
+		if m.Direction == "out" && (m.Status == "queued" || m.Status == "sending") {
+			m.Status = "cancelled"
+		}
+	}
+	s.audit(actor, "followup_stopped", f.EncounterID, now, map[string]any{"followUpId": f.ID, "reason": f.StopReason})
+	return f, nil
+}
+
+var taskTransitions = map[string]string{"acknowledge": "acknowledged", "visited": "visited", "referred": "referred", "close": "closed"}
+
+// RecordTaskEvent moves a community task through its lifecycle.
+func (s *State) RecordTaskEvent(actor Actor, id string, in TaskEventInput, now Instant) (*CommunityTask, error) {
+	if err := actor.RequireWriter(); err != nil {
+		return nil, err
+	}
+	var t *CommunityTask
+	for _, x := range s.CommunityTasks {
+		if x.ID == id {
+			t = x
+		}
+	}
+	if t == nil {
+		return nil, fault.New(404, "TASK_NOT_FOUND", "Community task not found.")
+	}
+	status, ok := taskTransitions[in.Type]
+	if !ok {
+		return nil, fault.Invalid("INVALID_OPTION", "Type must be acknowledge, visited, referred or close.")
+	}
+	if t.Version != in.ExpectedVersion {
+		return nil, fault.Conflict("STALE_TASK", "The task changed. Refresh and review it again.")
+	}
+	if t.Status == "closed" {
+		return nil, fault.Conflict("TASK_CLOSED", "This task is closed.")
+	}
+	if in.Note != "" && !input.Label(in.Note, 500) || in.Type == "close" && in.Note == "" {
+		return nil, fault.Invalid("NOTE_REQUIRED", "Closing a task needs a note on what was done.")
+	}
+	t.Status = status
+	t.Version++
+	t.Events = append(t.Events, TaskEvent{Type: in.Type, Note: strings.TrimSpace(in.Note), ActorID: actor.ID, At: now})
+	s.audit(actor, "community_task_"+in.Type, t.EncounterID, now, map[string]any{"taskId": t.ID})
+	return t, nil
+}
+
+// ClaimOutbound leases the next unsent message of each follow-up for
+// sending. Messages of one follow-up go strictly in order, so the mother
+// never sees a question before its greeting.
+func (s *State) ClaimOutbound(wallMS int64, limit int) []Outbound {
+	out := []Outbound{}
+	for _, f := range s.FollowUps {
+		if len(out) >= limit {
+			break
+		}
+		for _, m := range f.Messages {
+			if m.Direction != "out" || m.Status != "queued" && m.Status != "sending" {
+				continue
+			}
+			claimable := m.Status == "queued" && m.NextAttemptMS <= wallMS || m.Status == "sending" && m.LeaseUntilMS <= wallMS
+			if claimable {
+				m.Status, m.LeaseUntilMS = "sending", wallMS+sendLease.Milliseconds()
+				m.Attempts++
+				out = append(out, Outbound{FollowUpID: f.ID, To: f.Phone, Locale: f.Language,
+					MotherName: f.MotherName, Facility: f.Facility, Message: *m})
+			}
+			break // the earliest unsent message blocks the rest
+		}
+	}
+	return out
+}
+
+// RecordSend stores a channel's result. A message that keeps failing ends
+// its check-in and asks the ASHA to visit, because the mother cannot be
+// reached this way.
+func (s *State) RecordSend(followUpID, messageID, providerID, sendErr string, wallMS int64, now Instant) bool {
+	f, err := s.followUp(followUpID)
+	if err != nil {
+		return false
+	}
+	for _, m := range f.Messages {
+		if m.ID != messageID || m.Status != "sending" {
+			continue
+		}
+		m.LeaseUntilMS = 0
+		if sendErr == "" {
+			m.Status, m.ProviderID, m.SentAt, m.Error = "sent", providerID, &now, ""
+			return true
+		}
+		m.Error = sendErr
+		if m.Attempts < maxSendAttempts {
+			m.Status = "queued"
+			m.NextAttemptMS = wallMS + int64(m.Attempts*m.Attempts)*30_000 // 30 s, 2 min
+			return true
+		}
+		m.Status = "failed"
+		for _, c := range f.CheckIns {
+			if c.ID == m.CheckInID && c.Status == "in_progress" {
+				s.finishCheckIn(f, c, "no_response", "unreachable", now)
+				s.raiseTask(f, c, "unreachable", "routine", now)
+			}
+		}
+		// Later messages of the same check-in can no longer make sense.
+		for _, later := range f.Messages {
+			if later.Direction == "out" && later.CheckInID == m.CheckInID && later.Status == "queued" {
+				later.Status = "cancelled"
+			}
+		}
+		s.audit(systemActor, "followup_message_failed", f.EncounterID, now,
+			map[string]any{"followUpId": f.ID, "messageId": m.ID, "attempts": m.Attempts})
+		return true
+	}
+	return false
+}
+
+// RecordDeliveryStatus applies a channel's delivery receipt (delivered,
+// read or failed) to the message with that provider ID.
+func (s *State) RecordDeliveryStatus(providerID, status string) bool {
+	rank := map[string]int{"sent": 1, "delivered": 2, "read": 3}
+	for _, f := range s.FollowUps {
+		for _, m := range f.Messages {
+			if m.Direction != "out" || m.ProviderID != providerID || providerID == "" {
+				continue
+			}
+			if status == "failed" || rank[status] > rank[m.Status] {
+				m.Status = status
+				return true
+			}
+			return false
+		}
+	}
+	return false
+}
+
+// ActiveFollowUpByPhone finds the follow-up a channel's inbound message
+// belongs to: the active one for that number with a check-in under way,
+// else the most recent active one.
+func (s *State) ActiveFollowUpByPhone(phone string) (*FollowUp, error) {
+	var found *FollowUp
+	for _, f := range s.FollowUps {
+		if f.Phone != phone || f.Status != "active" {
+			continue
+		}
+		if slices.ContainsFunc(f.CheckIns, func(c *CheckIn) bool { return c.Status == "in_progress" }) {
+			return f, nil
+		}
+		found = f
+	}
+	if found == nil {
+		return nil, fault.New(404, "FOLLOWUP_NOT_FOUND", fmt.Sprintf("No active follow-up for %s.", maskPhone(phone)))
+	}
+	return found, nil
+}
+
+func maskPhone(p string) string {
+	if len(p) < 4 {
+		return "••••"
+	}
+	return "••••••" + p[len(p)-4:]
+}

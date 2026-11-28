@@ -1,0 +1,85 @@
+# Postpartum follow-up after discharge
+
+Postpartum haemorrhage, sepsis and pre-eclampsia can start days after birth, at home. Pehli Saans keeps watching after discharge: it asks the mother four yes/no danger-sign questions in her own language at fixed check-ins, and turns a "yes", or silence, into work for her ASHA (accredited social health activist). Requirements: BFR-FUP-01 to 05 in [FUNCTIONAL_REQUIREMENTS.md](FUNCTIONAL_REQUIREMENTS.md).
+
+## Flow
+
+```
+birth charted ──► enrol (consent, mobile, ASHA) ──► check-ins at 24 h · 48 h · day 7 · week 6
+                                                        │
+                              opening message: greeting + Q1, Yes/No buttons
+                                                        │
+                ┌───────────── reply "no" ──────────────┼──── reply "yes" ─────────────┐
+                ▼                                        │                              ▼
+          next question                                  │       "come to hospital / call 108" to the mother
+          … after Q4: reassurance                        │       urgent ASHA task (signs listed)
+                                                         │
+                         unclear reply ──► asked once more, then recorded as unclear (routine visit)
+                         no reply 6 h  ──► one reminder
+                         no reply 12 h ──► check-in ends "unreachable", routine home-visit task
+```
+
+The schedule follows WHO's 2022 postnatal care recommendation 44 (contacts at 48–72 hours, 7–14 days and week six, after at least 24 hours in the facility). Replies are the mother's report: they never write to the clinical chart.
+
+## Questions
+
+Every "yes" is a danger sign. Wording matches the existing danger-sign counselling scripts in each language (`followup` in `internal/i18n/locales/*.json`).
+
+| Key | English |
+|---|---|
+| bleeding | Are you bleeding heavily? |
+| mother | Do you have fever, a severe headache, blurred vision, fits or difficulty breathing? |
+| feeding | Is your baby not feeding well? |
+| baby | Does your baby have a fever, feel cold, breathe fast or have fits? |
+
+The danger advice names the emergency number from `PEHLI_EMERGENCY_NUMBER` (108 by default).
+
+## Channels
+
+| `PEHLI_FOLLOWUP_CHANNEL` | Use |
+|---|---|
+| `simulator` (default) | Demonstrations and tests. Messages are "delivered" at once; the web app shows them on a simulated phone and posts the mother's taps, typed or spoken replies to `POST /followups/{id}/replies` and `/replies/audio`. |
+| `whatsapp` | WhatsApp Business Cloud API (Graph API v27.0). |
+
+A voice-call (IVR) provider can implement the same `messaging.Channel` interface: synthesize each message with the configured TTS and collect DTMF or speech replies.
+
+### WhatsApp setup
+
+1. Create a Meta business app with the WhatsApp product and a phone number; note its **phone number ID** and a **system-user token**.
+2. Submit a **utility template** per language (for example `postnatal_checkin`) whose body is the greeting followed by the first question, with two parameters and two quick-reply buttons:
+
+   ```
+   Namaste {{1}}. {{2}} is checking on you and your baby. Please answer with Yes or No.
+
+   Are you bleeding heavily?
+   [Yes] [No]
+   ```
+
+   `{{1}}` is the mother's name, `{{2}}` the facility. Use the `intro` and `bleeding` texts of each catalogue for the other languages; the template language code is the locale's first part (`hi`, `bn`, `ta`…).
+3. Set the webhook URL to `https://<host>/webhooks/whatsapp` with a verify token, and subscribe to `messages`.
+4. Configure the server:
+
+   ```sh
+   PEHLI_FOLLOWUP_CHANNEL=whatsapp
+   PEHLI_WHATSAPP_PHONE_ID=<phone number ID>
+   PEHLI_WHATSAPP_TOKEN=<access token>
+   PEHLI_WHATSAPP_TEMPLATE=postnatal_checkin
+   PEHLI_WHATSAPP_APP_SECRET=<app secret>      # verifies X-Hub-Signature-256
+   PEHLI_WHATSAPP_VERIFY_TOKEN=<verify token>  # answers the subscription challenge
+   ```
+
+Why a template: WhatsApp delivers a business-initiated message only as a pre-approved template; free-form and interactive messages are allowed for 24 hours after the user last wrote. So a check-in (and its reminder, if she has not replied yet) opens with the template; once she replies, the remaining questions go as interactive reply-button messages. Button IDs (`<checkIn>:<question>:yes|no`) come back in the webhook, so a tap is unambiguous; typed replies are classified with the catalogue's Yes/No words and the speech grammar. Voice notes are recorded as unclear and asked again in text, because downloading WhatsApp media is not implemented yet.
+
+## Reliability
+
+The ward transaction only **queues** messages (a transactional outbox). The background worker, every `PEHLI_SWEEP_SECONDS`:
+
+1. starts due check-ins and applies the reminder and unreachable rules (ward clock, so `POST /demo/advance` can fast-forward a demonstration);
+2. leases the oldest unsent message of each mother for two minutes (wall clock) and sends it outside the transaction;
+3. records the result in a short transaction: sent, or back to the queue after 30 s and then 2 min; after three failures the check-in ends and the ASHA is asked to visit.
+
+One message per mother is in flight at a time, so a question can never overtake its greeting. Delivery is at-least-once: a crash between sending and recording can resend one message. Webhook replies carry the provider's message ID, so a redelivered webhook changes nothing; delivery receipts only move a message forward (sent → delivered → read).
+
+## Privacy
+
+Follow-up needs the mother's recorded consent. Audit rows hold IDs, question keys and yes/no answers, never phone numbers or reply text. Error messages from WhatsApp keep its error code and drop the recipient and text. Stopping a follow-up (`POST /followups/{id}/stop`, for example on readmission or withdrawn consent) cancels every unsent message.

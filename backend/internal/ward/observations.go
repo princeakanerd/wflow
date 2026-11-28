@@ -55,7 +55,7 @@ func sourceFrom(in *SourceInput) (Source, error) {
 		if s.Transcript != nil {
 			return Source{}, fault.Invalid("INVALID_SOURCE", "Manual input cannot claim a transcript.")
 		}
-	case "speech", "typed", "fixture":
+	case "speech", "typed", "dictation", "fixture":
 		if s.Transcript == nil || !input.Label(*s.Transcript, 1200) {
 			return Source{}, fault.Invalid("INVALID_SOURCE", "A source transcript is required.")
 		}

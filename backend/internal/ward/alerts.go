@@ -60,6 +60,14 @@ func (s *State) RefreshAlerts(now Instant) []string {
 		for _, o := range rows {
 			active[o.ID] = true
 		}
+		// A second-stage alert's source is the stage event itself. It stays
+		// valid after birth (so the alert is "no longer current", not
+		// "invalidated", which is reserved for corrected data).
+		for _, ev := range e.StageHistory {
+			if ev.Stage == "second" && !ev.Pushing {
+				active["stage:"+e.ID+":"+ev.EffectiveAt.UTC().Format(timestampLayout)] = true
+			}
+		}
 		findings := currentFindings(e, rows, now)
 		activeCodes := map[string]bool{}
 		for _, f := range findings {
@@ -248,6 +256,9 @@ func (s *State) Notifications(now Instant) []Notification {
 var actionAlerts = map[string]bool{"PPH_TRIGGER": true, "UTERUS_SOFT": true}
 
 func findingMessage(f Finding, c *i18n.Catalog) string {
+	if f.Code == "SECOND_STAGE_LONG" {
+		return c.Msg("secondStage", duration(float64(f.ThresholdMinutes), c)) + c.End
+	}
 	r := Reading{Field: f.Field, Value: f.Value}
 	def := readingDefinitions[f.Field]
 	if def.unit != "" {

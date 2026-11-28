@@ -56,7 +56,7 @@ func Readback(p *Proposal, lang string) []ReadbackLine {
 				}
 			}
 			for _, a := range p.Ambiguities {
-				if a.Bed == entry.Bed && (a.Code == "LOW_CONFIDENCE" || a.Code == "CONFIDENCE_UNKNOWN") {
+				if a.Bed == entry.Bed && (a.Code == "LOW_CONFIDENCE" || a.Code == "CONFIDENCE_UNKNOWN" || a.Code == "UNVALIDATED_LANGUAGE") {
 					details = append(details, c.Msg("unclear"))
 					break
 				}
@@ -107,7 +107,7 @@ func Readback(p *Proposal, lang string) []ReadbackLine {
 		bed := c.Msg("bed", entry.Bed)
 		if flagged && entry.Name != "" {
 			// An identity cue guards against a misheard bed number [PAT-007].
-			bed += ", " + entry.Name
+			bed += c.ListSep() + entry.Name
 		}
 		lines = append(lines, ReadbackLine{entry.Bed,
 			fmt.Sprintf("%s. %s. %s", bed, strings.Join(details, ". "), c.Msg("confirm"))})

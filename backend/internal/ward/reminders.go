@@ -88,7 +88,8 @@ func (s *State) reminders(e *Encounter, now Instant, latest map[string]*Observat
 		}
 	}
 	if e.postpartum() && latest["breastfeeding"] == nil {
-		// Breastfeeding should start within an hour of birth (NFHS-5: 41.8%).
+		// Breastfeeding should start within an hour of birth; only 50.1% of
+		// babies are (NFHS-6, 2023-24; 41.8% in NFHS-5).
 		due := At(e.StageStartedAt.Add(breastfeedingDue))
 		r := Reminder{Field: "breastfeeding", IntervalMinutes: int(breastfeedingDue.Minutes()), DueAt: due, Status: "upcoming"}
 		if !now.Before(due.Time) {

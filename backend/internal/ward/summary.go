@@ -55,7 +55,7 @@ func valueText(o *Observation) string {
 
 func bedSentence(bed BedView, now Instant, loc *time.Location, c *i18n.Catalog) string {
 	e := bed.Encounter
-	parts := []string{fmt.Sprintf("%s, %s, %s", c.Msg("bed", bed.Bed), e.Name, c.StageName(e.Stage))}
+	parts := []string{strings.Join([]string{c.Msg("bed", bed.Bed), e.Name, c.StageName(e.Stage)}, c.ListSep())}
 	if p := bed.Progress; p != nil {
 		parts = append(parts, c.Msg("cervix", p.Value, clockTime(p.FirstAt, loc), duration(p.ElapsedMinutes, c), clockTime(p.LatestAt, loc)))
 		if p.ReassessmentDue {
@@ -87,7 +87,7 @@ func bedSentence(bed BedView, now Instant, loc *time.Location, c *i18n.Catalog) 
 		}
 	}
 	if len(due) > 0 {
-		parts = append(parts, c.Msg("duePrefix")+strings.Join(due, ", "))
+		parts = append(parts, c.Msg("duePrefix")+strings.Join(due, c.ListSep()))
 	}
 	var open []string
 	for _, a := range bed.Alerts {
@@ -96,7 +96,7 @@ func bedSentence(bed BedView, now Instant, loc *time.Location, c *i18n.Catalog) 
 		}
 	}
 	if len(open) > 0 {
-		parts = append(parts, c.Msg("openReview")+strings.Join(open, ", "))
+		parts = append(parts, c.Msg("openReview")+strings.Join(open, c.ListSep()))
 	}
 	return strings.Join(parts, c.Sentence) + strings.TrimSpace(c.Sentence)
 }
@@ -216,6 +216,8 @@ func Profile() map[string]any {
 		{"id": "RULE-006", "field": "duration", "low": "<20", "high": ">60", "unit": "s"},
 		{"id": "RULE-007", "field": "dilation", "lagMinutes": map[string]int{"5": 360, "6": 300, "7": 180, "8": 150, "9": 120}},
 		{"id": "RULE-009", "field": "liquor", "flags": []string{"blood", "meconium_3"}},
+		{"id": "RULE-013", "field": "second_stage", "nulliparousMinutes": secondStageNulliparous,
+			"multiparousMinutes": secondStageMultiparous, "unknownParity": "multiparous threshold", "source": secondStageSource},
 	}
 	sched := []map[string]any{}
 	for _, r := range schedule {
@@ -225,5 +227,8 @@ func Profile() map[string]any {
 		"clinicalValidation": "not validated for patient care", "bedCount": BedCount, "rules": rules, "schedule": sched,
 		"alertRepeatMinutes": int(alertRepeat / time.Minute), "proposalWindowSeconds": 120, "replyWindowSeconds": 15,
 		"exceptionsRequiringRecheck": []string{"fhr <50 or >220", "contractions >7 per 10 min", "cervix lower than previous"},
-		"muteMaxMinutes":             30}
+		"muteMaxMinutes":             30,
+		"sentinel": map[string]any{"watchFraction": watchFraction, "referralPrepareMinutes": int(referralPrepareAfter / time.Minute),
+			"referralNowCodes": []string{"DILATION_LAG", "SECOND_STAGE_LONG", "PPH_TRIGGER"},
+			"note":             "Countdown start and referral timing are product configuration, not WHO figures."}}
 }

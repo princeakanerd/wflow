@@ -21,7 +21,7 @@ type Ambiguity struct {
 	Alternatives []float64 `json:"alternatives,omitempty"`
 }
 
-var ambiguityCodes = []string{"CONFUSABLE_NUMBER", "LOW_CONFIDENCE", "CONFIDENCE_UNKNOWN", "KEYWORD_REPAIRED"}
+var ambiguityCodes = []string{"CONFUSABLE_NUMBER", "LOW_CONFIDENCE", "CONFIDENCE_UNKNOWN", "UNVALIDATED_LANGUAGE", "KEYWORD_REPAIRED"}
 
 func checkAmbiguities(list []Ambiguity, entries []ProposalEntry) error {
 	if len(list) > 20 {

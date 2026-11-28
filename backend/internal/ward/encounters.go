@@ -45,6 +45,8 @@ type Encounter struct {
 	// Language is the mother's preferred language, for counselling, the
 	// interpreter phrasebook and referral explanations [BFR-LNG-12].
 	Language string `json:"language,omitempty"`
+	// ABHA is the mother's Ayushman Bharat Health Account [BFR-ABD-01].
+	ABHA *ABHALink `json:"abha,omitempty"`
 }
 
 func (e *Encounter) monitored() bool { return e.Stage == "first" || e.Stage == "second" }

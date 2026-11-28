@@ -11,16 +11,19 @@ func DemoState() *State {
 		Encounters: []*Encounter{}, Assignments: []*Assignment{}, Observations: []*Observation{},
 		Proposals: []*Proposal{}, Alerts: []*Alert{}, Deferrals: []Deferral{}, Audit: []map[string]any{}}
 	seed := Actor{ID: "seed", Initials: "DEMO", Role: "seed", DeviceID: "seed"}
+	// Parity follows the prototype brief: Sunita's second baby, Rukhsana's
+	// and Pooja's first, Meena's third.
 	fixtures := []struct {
-		name                             string
-		age, bed, cm, since, fhr, ageFHR int
+		name                                     string
+		age, parity, bed, cm, since, fhr, ageFHR int
 	}{
-		{"Sunita", 24, 1, 5, 160, 136, 30}, {"Rukhsana", 19, 2, 5, 50, 132, 50},
-		{"Meena", 28, 3, 7, 70, 142, 20}, {"Pooja", 22, 4, 6, 310, 138, 35},
+		{"Sunita", 24, 1, 1, 5, 160, 136, 30}, {"Rukhsana", 19, 0, 2, 5, 50, 132, 50},
+		{"Meena", 28, 2, 3, 7, 70, 142, 20}, {"Pooja", 22, 0, 4, 6, 310, 138, 35},
 	}
 	for _, fixture := range fixtures {
 		start := At(now.Add(-time.Duration(fixture.since) * time.Minute))
-		e, _, err := s.Admit(seed, AdmitInput{Name: fixture.name, Age: &fixture.age, Bed: fixture.bed, Stage: "first"}, start)
+		e, _, err := s.Admit(seed, AdmitInput{Name: fixture.name, Age: &fixture.age, Parity: &fixture.parity,
+			Bed: fixture.bed, Stage: "first"}, start)
 		if err != nil {
 			panic(err)
 		}

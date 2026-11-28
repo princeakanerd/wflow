@@ -150,6 +150,9 @@ func currentFindings(e *Encounter, rows []*Observation, now Instant) []Finding {
 			}
 		}
 	}
+	if f := secondStageFinding(e, now); f != nil {
+		out = append(out, *f)
+	}
 	if e.Stage == "first" {
 		p := dilationProgress(rows, now)
 		if p != nil && !p.ReassessmentDue && !p.Conflicting {

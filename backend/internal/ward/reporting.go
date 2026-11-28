@@ -27,6 +27,9 @@ type BedDetails struct {
 	Reminders         []Reminder              `json:"reminders"`
 	Alerts            []*Alert                `json:"alerts"`
 	PendingCount      *int                    `json:"pendingCount,omitempty"`
+	// Insights are the Labour Sentinel's countdowns and prepared referral
+	// packets for this bed [BFR-SEN].
+	Insights []Insight `json:"insights"`
 }
 
 type WardView struct {
@@ -64,7 +67,8 @@ func (s *State) View(now Instant) WardView {
 			}
 		}
 		bed.BedDetails = &BedDetails{Latest: last, ConflictingFields: conflicts,
-			Progress: dilationProgress(rows, now), Reminders: s.reminders(e, now, last), Alerts: s.encounterAlerts(e.ID)}
+			Progress: dilationProgress(rows, now), Reminders: s.reminders(e, now, last), Alerts: s.encounterAlerts(e.ID),
+			Insights: s.insights(bed.Bed, e, rows, now)}
 	}
 	return view
 }

@@ -340,3 +340,64 @@ The research in [RESEARCH.md](RESEARCH.md) drove this section. In Bengaluru, 48%
 | BFR-NXT-11 | Native-speaker clinical review of all twelve non-English catalogues, the vocabularies and the counselling scripts, recorded per catalogue. | Machine-authored wording is unreviewed. |
 | BFR-NXT-12 | Collect the consented human recordings (docs/RECORDING_PROTOCOL.md) in every language. | Every accuracy number so far is synthetic. |
 | BFR-NXT-13 | ABDM integration: FHIR export of the encounter and its observations, linked to an ABHA ID. | Interoperability with India's national health stack. |
+
+BFR-NXT-13 is delivered in version 2.1 (section 14) as far as it can be without NHA registration: FHIR export and ABHA linking are done; the ABDM gateway exchange is designed in [ABDM_INTEGRATION.md](ABDM_INTEGRATION.md).
+
+## 14. Version 2.1: care continuity beyond the labour room
+
+Version 2.0 made the chart speak every language. Version 2.1 follows the mother: the chart looks ahead instead of only reacting, travels with her as a standard record, and keeps watching after she goes home. The browser app that drives all of it lives in `frontend/` (see its README); the backend serves it.
+
+### 14.1 Labour Sentinel (BFR-SEN)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-SEN-01 | A countdown per bed to each time-based review threshold, starting at 75% of it: cervical lag at the current dilatation (Labour Care Guide lag times) and second-stage duration. Each insight states elapsed time, time left, the threshold, its basis and its published source, in all thirteen languages. It reads the chart and writes nothing. | Done v2.1 |
+| BFR-SEN-02 | Second-stage review alert `SECOND_STAGE_LONG` (rule RULE-013): 3 h for a first birth, 2 h otherwise (WHO 2018 intrapartum care guideline). The Labour Care Guide chart has no second-stage time alert, so this is a separately configured, cited policy (CLN-011). Unknown parity takes the shorter threshold. The alert's source is the stage event; after birth it becomes "no longer current", never "invalidated" (which is reserved for corrected data). | Done v2.1 |
+| BFR-SEN-03 | A referral packet (referral summary plus FHIR record) is marked ready at once for stalled progress or a postpartum-haemorrhage trigger, and for any other review alert left unresolved for 15 minutes. It is phrased as readiness for the doctor's decision, never as a recommendation to refer (CLN-013). | Done v2.1 |
+| BFR-SEN-04 | `GET /insights` (soonest threshold first) and `insights` on every bed of `GET /ward`. Countdown start (75%) and the 15-minute packet rule are product configuration and are disclosed in `GET /config`. | Done v2.1 |
+
+### 14.2 Interoperability: FHIR and ABDM (BFR-FHR, BFR-ABD)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-FHR-01 | `GET /encounters/{id}/fhir` returns an HL7 FHIR R4 document Bundle (`application/fhir+json`): Composition (LOINC 15508-5), mother, Encounter, facility, current observations, oxytocin as MedicationAdministration and review alerts as Flags. Every reference resolves inside the bundle; resource IDs are stable across exports. | Done v2.1 |
+| BFR-FHR-02 | Codes were checked against the LOINC database: FHR 55283-6, cervical dilation 115641-3, measured blood loss 81661-1, Apgar 9272-6/9274-2, birth weight 8339-4, amniotic fluid appearance 1887-9, parity 11977-6, delivery time 93857-1, and the FHIR vital-signs codes for pulse, BP (85354-9 with 8480-6/8462-4) and temperature. Fields without a LOINC term use the product's own code system, never an invented LOINC code. Amended readings export as `amended`; voided ones are not exported. | Done v2.1 |
+| BFR-FHR-03 | Mother and newborn are linked as the HL7 Longitudinal Maternal & Infant Health IG expects: the newborn is a Patient with birth date and time, a RelatedPerson (v3-RoleCode NMTH) names the mother, and the mother's `Patient.link` points to it. Newborn observations (Apgar, birth weight, skin-to-skin) have the newborn as subject. | Done v2.1 |
+| BFR-ABD-01 | `POST /encounters/{id}/abha` links the mother's ABHA number (14 digits) and/or ABHA address (`name@abdm`, `@sbx` in the sandbox), or removes the link with a reason. The link is `self-declared` until gateway verification exists. Audit rows keep only the last four digits. The FHIR export carries it with the ABDM identifier system `https://healthid.ndhm.gov.in`. | Done v2.1 |
+| BFR-ABD-02 | ABDM HIE-CM exchange (milestones M1 to M3: ABHA verification, care-context linking, consent-based health-information push). | Designed, not built: needs facility registration with the National Health Authority ([ABDM_INTEGRATION.md](ABDM_INTEGRATION.md)) |
+
+### 14.3 Postpartum follow-up after discharge (BFR-FUP)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-FUP-01 | `POST /encounters/{id}/followup` enrols a mother after a recorded birth, with her consent, an Indian mobile number and optionally her ASHA. Check-ins at 24 h, 48 h, day 7 and week 6 after discharge (WHO 2022 postnatal contacts). | Done v2.1 |
+| BFR-FUP-02 | Each check-in asks four yes/no danger-sign questions in the mother's language (heavy bleeding; fever, severe headache, blurred vision, fits or breathlessness; baby not feeding; baby fever, cold, fast breathing or fits), with the wording of the existing danger-sign counselling. A "yes" immediately tells her to come in or call the configured emergency number and raises an urgent ASHA task; an all-clear ends with reassurance. Unclear replies are asked once more; silence brings one reminder at 6 h and a routine ASHA home-visit task at 12 h. Replies never write to the clinical chart. | Done v2.1 |
+| BFR-FUP-03 | Channels behind one interface: the in-app simulator (default) and the WhatsApp Business Cloud API v27 (template opening for the business-initiated message, then interactive reply buttons; signed webhooks `GET/POST /webhooks/whatsapp` for replies and delivery receipts). Spoken replies: `POST /followups/{id}/replies/audio`. A voice-call (IVR) channel can implement the same interface. | Done v2.1 (WhatsApp tested against the documented contract; live use needs a Meta business account) |
+| BFR-FUP-04 | Transactional outbox: messages are queued inside the ward transaction and sent by the background worker with a 2-minute lease, at most three attempts with back-off, one message in flight per mother so the order is kept, and a redelivered webhook is a no-op. A message that cannot be delivered ends the check-in and asks the ASHA to visit. | Done v2.1 |
+| BFR-FUP-05 | ASHA tasks (`GET /followups`, `POST /community-tasks/{id}/events`): acknowledge, visited, referred, close (with a note), with optimistic versioning. Audit rows never hold phone numbers or reply text. | Done v2.1 |
+
+### 14.4 Web app (BFR-WEB)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-WEB-01 | `PEHLI_WEB_DIR` serves the built web app at `/`: client routes fall back to `index.html`, fingerprinted assets are cached for a year, HTML carries a strict Content-Security-Policy, and unknown `/api/` paths still answer JSON. | Done v2.1 |
+| BFR-WEB-02 | Requests from the served app's own origin are not cross-origin and need no `PEHLI_ORIGIN`; any other browser origin is still refused, and the loopback-host and bearer-token checks are unchanged. | Done v2.1 |
+
+### 14.5 Every language for commands (BFR-LNG-15, BFR-LNG-16)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-LNG-15 | Commands are interpreted in all thirteen languages. Typed text in the eleven front-end languages is exact on all 28 scripted cases each, with no critical outcome (`internal/evaluation/typed_languages_test.go`); the release gate measures something else, the recogniser on audio. Language `auto` keeps every detected language with a grammar (Tamil script is Tamil, not silently Hindi) and falls back to the caller's `fallbackLanguage`. Evidence quotes the nurse's own words, so front-end proposals pass the evidence check. `GET /languages` serves each language's tested example commands. | Done v2.1 |
+| BFR-LNG-16 | Spoken commands in a language that has not passed the recorded-speech gate (BFR-LNG-05) carry the `UNVALIDATED_LANGUAGE` ambiguity: every value is read back digit by digit with "verify every value" and must be confirmed. The gate report recorded zero critical outcomes for Marathi, Bengali and Tamil; they failed on exact rate (10–13% against 50%), almost entirely from recogniser misspellings. `spokenValidated` on `GET /languages` says which languages passed. | Done v2.1 |
+| BFR-LNG-17 | Dictation apps. Text that a dictation app such as Wispr Flow types into the command box is read like a command: digits ("140", "140/90", "37.5", native-script digits, "4ের"), punctuation (danda, the Urdu full stop "۔", the Urdu decimal "٫"), Hinglish, and full sentences ("Bed No. 3: the FHR is 140 bpm", "बेड 3 की धड़कन 140 है", "Beds 1 and 4, FHR 138 and 144", "6 cm dilated", "each lasting 40 seconds", "Yes, that's correct"). The rules (`internal/speech/dictation.go`) only drop words that carry no value or spell a bed one way; they never change a number, and wording that still does not state a value plainly is asked again. Source kind `dictation` (provider `wispr-flow`) is read back as `CONFIDENCE_UNKNOWN` whatever confidence the client claims, with the confusable alternatives. Every scripted case is exact in 30 written forms (15 languages, Latin and native digits, Hinglish; `internal/evaluation/flow_test.go`). The web app's Flow mode sends what Flow typed once it stops typing, keeps the box focused for the dictated "haan", and never sends after a hand edit. Wispr's MCP server is not used: it reads meetings, not dictation, and is closed to HIPAA-covered accounts. | Done v2.1 |
+| BFR-LNG-18 | Nepali and Sindhi, the two scheduled languages in Wispr Flow's language list that the product lacked (Census 2011: 29,26,168 and 27,72,264 speakers). Nepali reads CLDR number words; its "छ" is both six and "is", and is read as "is" only at the end of a clause after something that cannot take a number ("१४० छ" is 140, "बेड छ" is bed 6, "एक सय छ" is 106). Sindhi has no CLDR rules and reads digits, in either Arabic-Indic block; it is right-to-left. Both have full catalogues (machine-authored, unreviewed), 28/28 typed and 29/29 dictated cases exact, Indic Parler-TTS and eSpeak NG voices, and Whisper and IndicConformer recognition. Language `auto`: Sindhi and Urdu are told apart by letters only one of them writes; a model guess between languages that share a script never overrides the nurse's own language when it reads the text as a command (`internal/evaluation/autodetect_test.go`). Without that rule the model alone moved 17 of 51 Bengali commands to Assamese. | Done v2.1 |
+
+Data sources checked for v2.1 (all public, none of it patient data; demo patients stay synthetic): NFHS-6 2023-24 (MoHFW press release, 29 May 2026: institutional births 90.6%, newborn postnatal check within two days 85.3%, breastfed within an hour 50.1%); Census of India 2011 first-language speakers for the fifteen languages (C-16 language abstract); UN IGME *Standing Up for Stillbirth* (2024: 46% of stillbirths are intrapartum); Chaturvedi et al., BMJ Open 2015 (partograph in 6% of 1,466 records, Madhya Pradesh); Sanghvi et al., Global Health: Science and Practice 2019 (electronic partogram, 56% lower likelihood of suboptimal fetal outcomes, Kenya); WHO Labour Care Guide and 2018/2022 guidelines; LOINC via the NLM Clinical Tables service.
+
+### 14.6 Version plan
+
+| Version | Theme | Requirements |
+|---|---|---|
+| 2.1.0 | Care continuity: Labour Sentinel, FHIR/ABHA, postpartum follow-up, web app | BFR-SEN-01–04, BFR-FHR-01–03, BFR-ABD-01, BFR-FUP-01–05, BFR-WEB-01–02 |
+
+New catalogue keys (alert, sentinel and follow-up wording) exist in all thirteen languages and pass the key and format-verb test. They are machine-authored: Hindi, the one natively reviewed catalogue, lists them under `pendingReview` until a clinician signs them off (BFR-NXT-11). Adding them changed the language identifier's held-out set (541 to 566 sentences); the retrained model commits on 86% of sentences (was 83%) at 82.2% accuracy (was 82.4%).
