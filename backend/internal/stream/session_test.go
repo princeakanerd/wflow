@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -144,7 +145,7 @@ func TestStreamFinalsAndInterpretations(t *testing.T) {
 	if len(finals) != 2 || len(interps) != 2 {
 		t.Fatalf("finals %d, interpretations %d: %+v", len(finals), len(interps), conn.events)
 	}
-	if finals[0]["utterance"] != 1.0 || finals[1]["utterance"] != 2.0 || interps[1]["idempotencyKey"] != "ward-s1-u2" {
+	if finals[0]["utterance"] != 1.0 || finals[1]["utterance"] != 2.0 || !sameStream(interps[0]["idempotencyKey"], interps[1]["idempotencyKey"]) {
 		t.Fatalf("ordering or keys: %+v", conn.events)
 	}
 	dropped := 0
@@ -230,4 +231,13 @@ func TestStreamRejectsBadStartsAndIdles(t *testing.T) {
 	if e := conn.ofType("error"); len(e) != 1 || e[0]["code"] != "IDLE_TIMEOUT" {
 		t.Fatalf("idle error: %+v", conn.events)
 	}
+}
+
+// sameStream: keys are "<session>-<stream>-u<n>", unique per connection
+// and shared by its utterances.
+func sameStream(a, b any) bool {
+	x, _ := a.(string)
+	y, _ := b.(string)
+	return strings.HasPrefix(x, "ward-s1-") && strings.HasSuffix(x, "-u1") && strings.HasSuffix(y, "-u2") &&
+		strings.TrimSuffix(x, "-u1") == strings.TrimSuffix(y, "-u2") && x != "ward-s1-u1"
 }

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { Bell, BellOff, Clipboard, Home, Moon, Pulse, Settings, Sun, Users, WifiOff } from '../components/icons';
 import { BreathMark, Logo } from '../components/Logo';
+import { SiriEdgeGlow } from '../components/SiriEdgeGlow';
 import { Button, Dialog, ErrorNote, Field, inputClass } from '../components/ui';
 import { useI18n } from '../i18n';
 import { ApiError, setToken } from '../lib/api';
@@ -120,6 +121,7 @@ function Shell() {
       </nav>
 
       <SignIn open={unauthorized} />
+      <SiriEdgeGlow />
     </div>
   );
 }
