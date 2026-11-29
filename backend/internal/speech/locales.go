@@ -1,6 +1,7 @@
 package speech
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
@@ -108,7 +109,10 @@ func ReadbackLocale(locale string) string {
 // not consulted for them [BFR-LNG-04].
 func InterpretLocale(raw, locale string, captured ward.Instant, opts Options) Command {
 	if f := lang.Get(locale); f != nil {
-		text, _ := f.Canonical(raw)
+		// "The baby's heartbeat" in Hindi wording reaches other Devanagari
+		// front-ends too, when a Hindi sentence is detected as Marathi or
+		// Nepali; it is the fetal heart rate in any of them.
+		text, _ := f.Canonical(rxBabyHeartDeva.ReplaceAllString(raw, "धड़कन"))
 		cmd := interpret(text, captured, opts, nil)
 		// Evidence quotes what the nurse said, not the canonical form the
 		// front-end produced; the proposal checks it against the transcript.
@@ -124,3 +128,5 @@ func InterpretLocale(raw, locale string, captured ward.Instant, opts Options) Co
 	}
 	return InterpretWith(raw, captured, opts)
 }
+
+var rxBabyHeartDeva = regexp.MustCompile(`(?:बच्चे|बच्चा|बच्चें)\s+(?:की|का|के)\s+(?:धड़कन|धड़कन|धडकन)`)
