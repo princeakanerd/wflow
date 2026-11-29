@@ -56,12 +56,19 @@ if [ "${ASSISTANT:-1}" != 0 ] && command -v llama-server >/dev/null && [ -s "$gg
   echo "Follow-up assistant ready on :8081"
 fi
 
-# Native-speaker voices for Punjabi, Assamese and Odia (Meta MMS, CC-BY-NC:
-# demonstrations only), when DEMO_MMS=1.
-if [ "${DEMO_MMS:-0}" = 1 ] && command -v uv >/dev/null; then
+# Punjabi, Assamese and Odia (Meta MMS, CC-BY-NC: demonstrations only):
+# native-speaker voices, and a recogniser for them (Whisper has no Odia).
+# On by default for the demo; DEMO_MMS=0 leaves them out. The first start
+# downloads about 4 GB.
+if [ "${DEMO_MMS:-1}" = 1 ] && command -v uv >/dev/null; then
   $low uv run --python 3.12 --with torch --with transformers --with scipy tools/mms-tts/server.py --port 5056 >/tmp/pehli-mms.log 2>&1 &
   pids="$pids $!"
+  $low uv run --python 3.12 --with torch --with torchaudio --with transformers --with fastapi --with uvicorn \
+    --with python-multipart --with soundfile tools/mms-asr/server.py --port 5058 >/tmp/pehli-mms-asr.log 2>&1 &
+  pids="$pids $!"
   wait_port "MMS voices" 5056 && export PEHLI_MMS_TTS_URL=http://127.0.0.1:5056
+  i=0; until curl -s http://127.0.0.1:5058/health | grep -q '"ok"'; do i=$((i+1)); [ $i -gt 600 ] && break; sleep 1; done
+  curl -s http://127.0.0.1:5058/health | grep -q '"ok"' && export PEHLI_MMS_ASR_URL=http://127.0.0.1:5058/v1 && echo "MMS recogniser ready on :5058"
 fi
 
 [ -d ../frontend/dist ] || (cd ../frontend && npm run build)

@@ -9,6 +9,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"strings"
 	"time"
 
 	"pehli-saans/backend/internal/fault"
@@ -157,6 +158,10 @@ func (c *Client) Transcribe(ctx context.Context, audio []byte, mime, locale stri
 	if err != nil {
 		return speech.Transcription{}, fault.New(502, "VOICE_PROVIDER_ERROR", "Speech recognition returned an invalid response.")
 	}
+	// Whisper puts each sentence on its own line ("Heart rate 140.\n Bed
+	// 3."): one spoken command, so the lines are joined. Before this, any
+	// command said as two sentences was rejected as too long.
+	parsed.Text = strings.Join(strings.Fields(parsed.Text), " ")
 	if parsed.AllSilent || parsed.Text == "" {
 		return speech.Transcription{}, fault.Invalid("NO_SPEECH", "No intelligible speech was detected. Please repeat.")
 	}

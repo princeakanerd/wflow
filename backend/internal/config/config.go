@@ -47,6 +47,9 @@ type Voice struct {
 	// MMSTTSURL is the opt-in Meta MMS voice server (tools/mms-tts) for
 	// Punjabi, Assamese and Odia. CC-BY-NC: demonstrations only.
 	MMSTTSURL string
+	// MMSASRURL is the opt-in Meta MMS-1B recogniser (tools/mms-asr) for
+	// Punjabi, Odia and Assamese. CC-BY-NC: demonstrations only.
+	MMSASRURL string
 
 	// IndicASRURL is an OpenAI-compatible IndicConformer server
 	// (tools/indic-asr); IndicTTSURL a Piper-protocol Indic Parler-TTS
@@ -284,7 +287,7 @@ func credentials(getenv func(string) string) ([]Credential, error) {
 	return list, nil
 }
 
-var knownSTT = map[string]bool{"indic": true, "whisper": true, "openai": true, "sarvam": true}
+var knownSTT = map[string]bool{"indic": true, "mms": true, "whisper": true, "openai": true, "sarvam": true}
 var knownTTS = map[string]bool{"piper": true, "indic": true, "espeak": true, "sarvam": true, "macos": true, "mms": true}
 
 func providerList(text string, known map[string]bool, variable string) ([]string, error) {
@@ -317,6 +320,7 @@ func voice(getenv func(string) string, or func(string, string) string, authentic
 		MacosSay:      getenv("PEHLI_MACOS_SAY"),
 		MMSTTSURL:     strings.TrimRight(getenv("PEHLI_MMS_TTS_URL"), "/"),
 		IndicASRURL:   strings.TrimRight(getenv("PEHLI_INDIC_ASR_URL"), "/"),
+		MMSASRURL:     strings.TrimRight(getenv("PEHLI_MMS_ASR_URL"), "/"),
 		IndicTTSURL:   strings.TrimRight(getenv("PEHLI_INDIC_TTS_URL"), "/"),
 		TranslateURL:  strings.TrimRight(getenv("PEHLI_TRANSLATE_URL"), "/"),
 	}
@@ -336,7 +340,7 @@ func voice(getenv func(string) string, or func(string, string) string, authentic
 	if v.PiperVoices, err = voiceMap(getenv("PEHLI_PIPER_VOICES")); err != nil {
 		return Voice{}, err
 	}
-	if v.STT, err = providerList(or("PEHLI_STT_PROVIDERS", "indic,whisper,openai,sarvam"), knownSTT, "PEHLI_STT_PROVIDERS"); err != nil {
+	if v.STT, err = providerList(or("PEHLI_STT_PROVIDERS", "indic,mms,whisper,openai,sarvam"), knownSTT, "PEHLI_STT_PROVIDERS"); err != nil {
 		return Voice{}, err
 	}
 	if v.TTS, err = providerList(or("PEHLI_TTS_PROVIDERS", "sarvam,indic,macos,piper,mms,espeak"), knownTTS, "PEHLI_TTS_PROVIDERS"); err != nil {

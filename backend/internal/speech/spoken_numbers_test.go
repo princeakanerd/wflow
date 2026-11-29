@@ -20,3 +20,11 @@ func TestSpokenNumbers(t *testing.T) {
 		}
 	}
 }
+
+func TestSpokenNumbersAnyLanguage(t *testing.T) {
+	for _, s := range []string{"बेड तीन, ठोके एकशे चाळीस", "ବେଡ୍ ତିନି, ହୃଦସ୍ପନ୍ଦନ ଶହେ ଚାଳିଶ", "ਬੈੱਡ ਤਿੰਨ, ਧੜਕਣ ਇੱਕ ਸੌ ਚਾਲੀ"} {
+		if got := SpokenNumbersAny(s); !slices.Contains(got, 140) {
+			t.Errorf("%q: %v lacks 140", s, got)
+		}
+	}
+}

@@ -155,3 +155,14 @@ func SpokenNumbers(raw, locale string) []float64 {
 	}
 	return out
 }
+
+// SpokenNumbersAny lists the numbers in what was said under every
+// language's number words, for when the detected language may be wrong
+// (Marathi read as Hindi, Odia read as Bengali).
+func SpokenNumbersAny(raw string) []float64 {
+	out := SpokenNumbers(raw, "")
+	for _, l := range lang.Locales() {
+		out = append(out, SpokenNumbers(raw, l)...)
+	}
+	return out
+}

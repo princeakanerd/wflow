@@ -140,21 +140,25 @@ func (app *Service) understandCommand(ctx context.Context, state *ward.State, in
 		r.Intent = "record"
 	}
 	// Every number must be one she said (in this or the completing turn).
-	heard := speech.SpokenNumbers(said, in.Language)
-	if in.Language != "hi-IN" {
-		heard = append(heard, speech.SpokenNumbers(said, "hi-IN")...)
-	}
+	heard := speech.SpokenNumbersAny(said)
+	// Every number must be one she said. Accepting a value the words do not
+	// show was tried and rejected: misspelled number words ("एकशे चाईस")
+	// then became wrong values (142 for 140) offered for a quick "haan".
+	// Asking again is safer.
 	var kept []assistant.Spoken
 	for _, x := range readings {
 		// A model that wrote the number as text ("132", "ek sau chalis")
 		// for a numeric reading: read it, if it is exactly one number.
 		if x.Value == nil && x.Field != "liquor" && x.Field != "uterine_tone" && x.Field != "breastfeeding" && x.Field != "skin_to_skin" {
-			if ns := speech.SpokenNumbers(x.Text, "hi-IN"); len(uniq(ns)) == 1 {
+			if ns := speech.SpokenNumbersAny(x.Text); len(uniq(ns)) == 1 {
 				v := ns[0]
 				x.Value, x.Text = &v, ""
 			}
 		}
-		if !slices.Contains(assistant.Fields, x.Field) || !grounded(x, heard) {
+		if !slices.Contains(assistant.Fields, x.Field) {
+			continue
+		}
+		if !grounded(x, heard) {
 			continue
 		}
 		kept = append(kept, x)
