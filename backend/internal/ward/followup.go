@@ -80,7 +80,9 @@ type FollowUpMessage struct {
 	Template bool     `json:"template,omitempty"`
 	Params   []string `json:"params,omitempty"`
 	// Status: queued, sending, sent, delivered, read, failed, cancelled (out); received (in).
-	Status        string   `json:"status"`
+	Status string `json:"status"`
+	// Source says what read an incoming reply: rules or assistant.
+	Source        string   `json:"source,omitempty"`
 	Attempts      int      `json:"attempts,omitempty"`
 	ProviderID    string   `json:"providerId,omitempty"`
 	Error         string   `json:"error,omitempty"`
@@ -115,22 +117,25 @@ type CheckIn struct {
 }
 
 type FollowUp struct {
-	ID              string             `json:"id"`
-	EncounterID     string             `json:"encounterId"`
-	MotherName      string             `json:"motherName"`
-	Phone           string             `json:"phone"`
-	Language        string             `json:"language"`
-	Channel         string             `json:"channel"`
-	Facility        string             `json:"facility"`
-	EmergencyNumber string             `json:"emergencyNumber"`
-	ASHA            *ASHA              `json:"asha,omitempty"`
-	ConsentAt       Instant            `json:"consentAt"`
-	EnrolledBy      string             `json:"enrolledBy"`
-	DischargedAt    Instant            `json:"dischargedAt"`
-	Status          string             `json:"status"` // active, completed, stopped
-	StopReason      string             `json:"stopReason,omitempty"`
-	CheckIns        []*CheckIn         `json:"checkIns"`
-	Messages        []*FollowUpMessage `json:"messages"`
+	ID              string  `json:"id"`
+	EncounterID     string  `json:"encounterId"`
+	MotherName      string  `json:"motherName"`
+	Phone           string  `json:"phone"`
+	Language        string  `json:"language"`
+	Channel         string  `json:"channel"`
+	Facility        string  `json:"facility"`
+	EmergencyNumber string  `json:"emergencyNumber"`
+	ASHA            *ASHA   `json:"asha,omitempty"`
+	ConsentAt       Instant `json:"consentAt"`
+	EnrolledBy      string  `json:"enrolledBy"`
+	DischargedAt    Instant `json:"dischargedAt"`
+	Status          string  `json:"status"` // active, completed, stopped
+	// LanguageConfirmed is set once the mother confirmed or chose the
+	// language on a call; until then each call starts by offering it.
+	LanguageConfirmed bool               `json:"languageConfirmed,omitempty"`
+	StopReason        string             `json:"stopReason,omitempty"`
+	CheckIns          []*CheckIn         `json:"checkIns"`
+	Messages          []*FollowUpMessage `json:"messages"`
 }
 
 type TaskEvent struct {
@@ -187,6 +192,11 @@ type ReplyInput struct {
 	ButtonID string `json:"buttonId,omitempty"`
 	// ProviderID makes a redelivered webhook message a no-op.
 	ProviderID string `json:"providerId,omitempty"`
+	// Set by the service, never by API callers: what decided the answer
+	// (rules or assistant), and the assistant's reply to a question she
+	// asked, sent before the next question [BFR-FUP-10].
+	AnswerSource  string `json:"-"`
+	AssistantText string `json:"-"`
 }
 
 type StopInput struct {
@@ -564,6 +574,10 @@ func (s *State) ReceiveFollowUpReply(actor Actor, followUpID string, in ReplyInp
 		}
 	}
 	reply.Question = question
+	reply.Source = in.AnswerSource
+	if in.AssistantText != "" {
+		f.queue(c, "assistant", "", in.AssistantText, false, now)
+	}
 	if answer != "yes" && answer != "no" {
 		c.Unclear++
 		if c.Unclear < maxUnclearReplies {
@@ -576,7 +590,7 @@ func (s *State) ReceiveFollowUpReply(actor Actor, followUpID string, in ReplyInp
 	c.Unclear = 0
 	c.Answers = append(c.Answers, CheckInAnswer{Question: question, Answer: answer, At: now, MessageID: reply.ID})
 	s.audit(actor, "followup_answer", f.EncounterID, now, map[string]any{"followUpId": f.ID, "checkInId": c.ID,
-		"question": question, "answer": answer})
+		"question": question, "answer": answer, "source": firstNonEmpty(in.AnswerSource, "rules")})
 	if answer == "yes" {
 		first := len(c.DangerSigns) == 0
 		c.DangerSigns = append(c.DangerSigns, question)
@@ -817,6 +831,9 @@ type CallTurn struct {
 	// CheckInID and Question name the question being asked; empty when the
 	// call should end.
 	CheckInID, Question string
+	// Menu is "language" when the call must first confirm or choose the
+	// language; nothing else is said until it is.
+	Menu string
 	// Seq counts the replies received so far. An answer carries the Seq it
 	// was asked under, so a redelivered webhook is recognised while a new
 	// answer to a question asked again is not mistaken for one.
@@ -843,6 +860,10 @@ func (s *State) AnswerCall(followUpID, messageID, callID string, now Instant) (C
 	}
 	turn := CallTurn{Language: f.Language}
 	if f.Status != "active" {
+		return turn, nil
+	}
+	if !f.LanguageConfirmed {
+		turn.Menu = "language"
 		return turn, nil
 	}
 	for _, m := range f.Messages {
@@ -901,4 +922,61 @@ func (s *State) takeForCall(f *FollowUp, callID string, now Instant) []FollowUpM
 		}
 	}
 	return out
+}
+
+// CallLanguages is the order languages are offered on a call: by number of
+// speakers (Census 2011), so the most common need the fewest keys.
+var CallLanguages = []string{"hi-IN", "en-IN", "bn-IN", "mr-IN", "te-IN", "ta-IN", "gu-IN", "ur-IN", "kn-IN",
+	"or-IN", "ml-IN", "pa-IN", "as-IN", "ne-IN", "sd-IN"}
+
+// ChooseCallLanguage records the language the mother confirmed or picked on
+// a call [BFR-FUP-11]. The question waiting to be spoken (messageID) and
+// anything queued are re-worded in it; messages already spoken stay as
+// they were. Later calls and messages use it too.
+func (s *State) ChooseCallLanguage(followUpID, messageID, locale string, now Instant) error {
+	f, err := s.followUp(followUpID)
+	if err != nil {
+		return err
+	}
+	if !i18n.Has(locale) {
+		return fault.Invalid("INVALID_OPTION", "Unknown language.")
+	}
+	old := f.Language
+	f.Language, f.LanguageConfirmed = locale, true
+	if old != locale {
+		for _, m := range f.Messages {
+			if m.Direction != "out" || m.Recipient != "" || (m.ID != messageID && m.Status != "queued") {
+				continue
+			}
+			f.reword(m)
+		}
+	}
+	s.audit(systemActor, "followup_language_chosen", f.EncounterID, now,
+		map[string]any{"followUpId": f.ID, "from": old, "to": locale})
+	return nil
+}
+
+// reword writes a queued question again in the follow-up's language.
+func (f *FollowUp) reword(m *FollowUpMessage) {
+	cat := f.catalog()
+	m.Language = f.Language
+	switch m.Kind {
+	case "opening", "reminder", "question":
+		text := cat.FollowUpText(m.Question)
+		if m.Template {
+			text = cat.FollowUpText("intro", f.MotherName, f.Facility) + "\n\n" + text
+		}
+		m.Text = text
+		for i := range m.Buttons {
+			if strings.HasSuffix(m.Buttons[i].ID, ":yes") {
+				m.Buttons[i].Title = cat.FollowUpText("yes")
+			} else {
+				m.Buttons[i].Title = cat.FollowUpText("no")
+			}
+		}
+	case "unclear", "safe":
+		m.Text = cat.FollowUpText(m.Kind)
+	case "danger":
+		m.Text = cat.FollowUpText("danger", f.EmergencyNumber)
+	}
 }

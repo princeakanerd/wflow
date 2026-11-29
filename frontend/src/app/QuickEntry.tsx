@@ -104,8 +104,8 @@ export function QuickEntry() {
 
   return (
     <>
-      <button type="button" onClick={() => { setOpen(true); setDone(null); }} className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-white/20 py-3 text-sm text-paper-200 hover:bg-white/5">
-        <Plus size={16} /> {t('quick.trigger')}
+      <button type="button" onClick={() => { setOpen(true); setDone(null); }} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] py-2.5 text-xs font-medium text-paper-200 transition hover:bg-white/10">
+        <Plus size={15} /> {t('quick.trigger')}
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title={t('quick.title')} wide>
         <div className="clinical grid grid-cols-1 gap-6 md:grid-cols-[1fr_1fr]">

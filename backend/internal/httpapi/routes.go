@@ -13,7 +13,7 @@ import (
 
 // ContractVersion is the version of the documented API contract. It moves
 // with the release whenever a route, parameter or schema changes.
-const ContractVersion = "2.6.0"
+const ContractVersion = "2.7.0"
 
 // route binds one documented operation to its handler. Exactly one of
 // handle (authenticated, under /api/v1) and raw (served as-is) is set.
@@ -84,6 +84,10 @@ func (a *api) routes() []route {
 		replyAs(v1("GET", "/audio/{id}", "getAudioClip", "A retained source-audio clip.", "voice", a.audio, nil), "audio/*"),
 		v1("GET", "/voice/providers", "getVoiceProviders", "Configured speech engines and their circuit-breaker state.", "voice", a.voiceProviders, nil),
 
+		withQuery(rawBody(v1("POST", "/voice/flow", "flowDictation", "Push-to-talk dictation: a 16 kHz WAV clip transcribed by the Wispr Flow API, or the ward's recogniser without a key.", "voice", a.dictateClip, service.DictationResult{}), "audio/wav"),
+			openapi.Param{Name: "language", Required: true, Description: "The nurse's language, e.g. hi-IN."}),
+		v1("GET", "/settings", "settings", "Which dictation and assistant engines are set up (never the keys).", "platform", query(func(context.Context) (map[string]any, error) { return a.app.DictationStatus(), nil }), obj{}),
+		withBody(v1("PUT", "/settings", "updateSettings", "Set the Wispr Flow API key or the follow-up assistant; an empty value clears it. Keys are stored on the server only.", "platform", a.updateSettings, obj{}), service.SettingsInput{}),
 		withQuery(rawBody(v1("POST", "/voice/transcribe", "transcribe", "Transcribe a WAV clip with the failover chain.", "voice", a.transcribe, speech.Transcription{}), audioBody),
 			languageQuery, openapi.Param{Name: "retain", Description: "true to keep the clip for 24 h.", Schema: obj{"type": "boolean"}}),
 		replyAs(withBody(v1("POST", "/voice/speak", "speak", "Speak a proposal read-back, alert or due answer as WAV.", "voice", a.speak, nil), service.SpeakInput{}), "audio/wav"),
@@ -134,6 +138,8 @@ func (a *api) routes() []route {
 			query(app.FollowUps), obj{"asOf": ward.Instant{}, "channel": "", "followUps": []ward.FollowUp{}, "tasks": []ward.CommunityTask{}, "questions": []string{}}),
 		created(withBody(v1("POST", "/encounters/{id}/followup", "enrollFollowUp", "Enrol a mother in postpartum follow-up after birth (consent required).", "followup",
 			a.enrollFollowUp, obj{"followUp": ward.FollowUp{}}), ward.FollowUpInput{})),
+		withBody(v1("PUT", "/followups/{id}/language", "setFollowUpLanguage", "Change the language of a follow-up, as the mother does by pressing 9 on a call; the question waiting to be asked is re-worded.", "followup",
+			a.setFollowUpLanguage, obj{"followUp": ward.FollowUp{}}), service.FollowUpLanguageInput{}),
 		withBody(v1("POST", "/followups/{id}/replies", "replyFollowUp", "Apply the mother's reply: a tapped button or typed text in her language.", "followup",
 			a.followUpReply, obj{"followUp": ward.FollowUp{}}), ward.ReplyInput{}),
 		rawBody(v1("POST", "/followups/{id}/replies/audio", "voiceReplyFollowUp", "Transcribe and apply the mother's spoken reply.", "followup",
@@ -162,6 +168,9 @@ func (a *api) routes() []route {
 		{doc: openapi.Op{Method: "POST", Path: "/webhooks/voice/gather", ID: "voiceCallGather", Tag: "followup", Public: true, ResponseMedia: "text/xml",
 			Summary:     "Twilio: apply a key press (1 yes, 2 no) or spoken answer and return the next question (query f, c, q, n, s).",
 			Description: "Form body from Twilio (Digits, SpeechResult, CallSid); requires a valid `X-Twilio-Signature`. Returns TwiML.", LenientBody: true}, raw: a.callGather},
+		{doc: openapi.Op{Method: "POST", Path: "/webhooks/voice/language", ID: "voiceCallLanguage", Tag: "followup", Public: true, ResponseMedia: "text/xml",
+			Summary:     "Twilio: the language question at the start of a call: 1 continues, 9 lists every language (query f, m, step).",
+			Description: "Form body from Twilio; requires a valid `X-Twilio-Signature`. Returns TwiML.", LenientBody: true}, raw: a.callLanguageAnswer},
 		{doc: openapi.Op{Method: "POST", Path: "/webhooks/voice/status", ID: "voiceCallStatus", Tag: "followup", Public: true,
 			Summary:     "Twilio: a follow-up call's final status (completed, busy, no-answer, failed, canceled).",
 			Description: "Form body from Twilio; requires a valid `X-Twilio-Signature`.", LenientBody: true}, raw: a.callStatus},

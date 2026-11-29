@@ -171,3 +171,74 @@ export function isRTL(locale: Locale): boolean {
 export function maskPhone(phone: string): string {
   return phone.length > 4 ? `••••••${phone.slice(-4)}` : phone;
 }
+
+const NAME_DEVA: Record<string, string> = {
+  sunita: 'सुनीता', rukhsana: 'रुखसाना', meena: 'मीना', pooja: 'पूजा', puja: 'पूजा',
+  kamla: 'कमला', asha: 'आशा', rani: 'रानी', priya: 'प्रिया', kavita: 'कविता',
+  anjali: 'अंजली', neha: 'नेहा', fatima: 'फातिमा', radha: 'राधा', sita: 'सीता',
+  geeta: 'गीता', gita: 'गीता', rekha: 'रेखा', deepika: 'दीपिका', lakshmi: 'लक्ष्मी',
+  laxmi: 'लक्ष्मी', aarti: 'आरती', zoya: 'जोया', kiran: 'किरन', anita: 'अनीता',
+  savita: 'सविता', sarita: 'सरिता', mamta: 'ममता', seema: 'सीमा', reena: 'रीना',
+  heena: 'हीना', shabnam: 'शबनम', ayesha: 'आयशा', salma: 'सलमा', farida: 'फरीदा',
+  devi: 'देवी', kumari: 'कुमारी', kaur: 'कौर', begum: 'बेगम', khan: 'खान',
+};
+
+const NAME_URDU: Record<string, string> = {
+  sunita: 'سُنیتا', rukhsana: 'رُخسانہ', meena: 'مینا', pooja: 'پُوجا', puja: 'پُوجا',
+  kamla: 'کملا', asha: 'آشا', rani: 'رانی', priya: 'پریا', kavita: 'کویتا',
+  anjali: 'انجلی', neha: 'نیہا', fatima: 'فاطمہ', radha: 'رادھا', sita: 'سیتا',
+  geeta: 'گیتا', gita: 'گیتا', rekha: 'ریکھا', deepika: 'دیپیکا', lakshmi: 'لکشمی',
+  anita: 'انیتا', savita: 'سویتا', sarita: 'سریتا', mamta: 'ممتا', seema: 'سیما',
+  shabnam: 'شبنم', ayesha: 'عائشہ', salma: 'سلمیٰ', farida: 'فریدہ', zoya: 'زویا',
+  devi: 'دیوی', begum: 'بیگم', khan: 'خان',
+};
+
+const SCRIPT_OFFSET: Partial<Record<string, number>> = {
+  bn: 0x0980 - 0x0900, as: 0x0980 - 0x0900, pa: 0x0A00 - 0x0900, gu: 0x0A80 - 0x0900,
+  or: 0x0B00 - 0x0900, ta: 0x0B80 - 0x0900, te: 0x0C00 - 0x0900, kn: 0x0C80 - 0x0900, ml: 0x0D00 - 0x0900,
+};
+
+function devaToBrahmic(deva: string, code: string): string {
+  const offset = SCRIPT_OFFSET[code];
+  if (!offset) return deva;
+  let out = '';
+  for (const ch of deva) {
+    let cp = ch.codePointAt(0)!;
+    if (cp < 0x0900 || cp > 0x097F) {
+      out += ch;
+      continue;
+    }
+    if (ch === '़') continue;
+    if (code === 'ta') {
+      const taFold: Record<string, string> = {
+        ख: 'क', ग: 'क', घ: 'क', छ: 'च', झ: 'च', ठ: 'ट', ड: 'ट', ढ: 'ट',
+        थ: 'त', द: 'त', ध: 'त', फ: 'प', ब: 'प', भ: 'प', श: 'स',
+      };
+      if (ch === 'ं') { out += 'ம்'; continue; }
+      if (taFold[ch]) cp = taFold[ch]!.codePointAt(0)!;
+    } else if (code === 'bn' && ch === 'व') {
+      out += 'ব';
+      continue;
+    } else if (code === 'as') {
+      if (ch === 'व') { out += 'ৱ'; continue; }
+      if (ch === 'र') { out += 'ৰ'; continue; }
+    } else if (code === 'pa' && ch === 'ष') {
+      cp = 'श'.codePointAt(0)!;
+    }
+    out += String.fromCodePoint(cp + offset);
+  }
+  return out;
+}
+
+/** Display a Latin patient name in the selected Indian language's script. */
+export function localizeName(name: string, locale: Locale): string {
+  const code = locale.split('-')[0] ?? 'en';
+  if (code === 'en' || !/[A-Za-z]/.test(name)) return name;
+  return name.replace(/[A-Za-z]+/g, (word) => {
+    const low = word.toLowerCase();
+    if (code === 'ur' || code === 'sd') return NAME_URDU[low] ?? word;
+    const deva = NAME_DEVA[low];
+    if (!deva) return word;
+    return code === 'hi' || code === 'mr' || code === 'ne' ? deva : devaToBrahmic(deva, code);
+  });
+}

@@ -231,3 +231,31 @@ func (a *api) linkCareContext(w http.ResponseWriter, r *http.Request, actor ward
 	jsonReply(w, http.StatusAccepted, data)
 	return nil
 }
+
+// callLanguageAnswer applies the language question at the start of a call.
+func (a *api) callLanguageAnswer(w http.ResponseWriter, r *http.Request) {
+	form, ok := a.callForm(w, r)
+	if !ok {
+		return
+	}
+	q := r.URL.Query()
+	body, err := a.app.CallLanguage(r.Context(), q.Get("f"), q.Get("m"), q.Get("step"), form.Get("CallSid"), form.Get("Digits"))
+	if err != nil {
+		a.respondError(w, err)
+		return
+	}
+	twiml(w, body)
+}
+
+func (a *api) setFollowUpLanguage(w http.ResponseWriter, r *http.Request, actor ward.Actor) error {
+	body, err := jsonBody(w, r)
+	if err != nil {
+		return err
+	}
+	data, err := a.app.SetFollowUpLanguage(r.Context(), actor, r.PathValue("id"), body)
+	if err != nil {
+		return err
+	}
+	jsonReply(w, http.StatusOK, data)
+	return nil
+}

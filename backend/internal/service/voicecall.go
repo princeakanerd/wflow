@@ -85,6 +85,63 @@ func (app *Service) CallAnswered(ctx context.Context, followUpID, messageID, cal
 		return nil, err
 	}
 	app.metrics.Inc("pehli_followup_calls_total", "Follow-up call events.", "event", "answered")
+	if turn.Menu == "language" {
+		return app.languageConfirm(followUpID, messageID, turn.Language), nil
+	}
+	return app.renderTurn(followUpID, turn, 0), nil
+}
+
+// languageConfirm opens a call by naming its language [BFR-FUP-11]: 1 (or
+// silence) continues in it, 9 lists the others.
+func (app *Service) languageConfirm(followUpID, messageID, locale string) []byte {
+	c := i18n.Get(locale)
+	g := &messaging.Gather{}
+	if t, ok := app.twilio(); ok {
+		g.Action = t.CallbackURL("/webhooks/voice/language", url.Values{"f": {followUpID}, "m": {messageID}, "step": {"confirm"}})
+	}
+	return messaging.TwiML([]messaging.Prompt{app.prompt(c.FollowUpText("callLanguage", c.Native), locale)}, g)
+}
+
+// languageMenu offers every language, each named in its own voice.
+func (app *Service) languageMenu(followUpID, messageID string) []byte {
+	var prompts []messaging.Prompt
+	for i, l := range ward.CallLanguages {
+		prompts = append(prompts, app.prompt(i18n.Get(l).FollowUpText("callPick", i+1), l))
+	}
+	g := &messaging.Gather{Digits: 2}
+	if t, ok := app.twilio(); ok {
+		g.Action = t.CallbackURL("/webhooks/voice/language", url.Values{"f": {followUpID}, "m": {messageID}, "step": {"pick"}})
+	}
+	return messaging.TwiML(prompts, g)
+}
+
+// CallLanguage applies the mother's answer to the language question, then
+// carries on with the call in the language now set.
+func (app *Service) CallLanguage(ctx context.Context, followUpID, messageID, step, callID, digits string) ([]byte, error) {
+	if step == "confirm" && digits == "9" {
+		return app.languageMenu(followUpID, messageID), nil
+	}
+	var turn ward.CallTurn
+	err := app.store.Mutate(ctx, func(s *ward.State) (bool, error) {
+		f, err := s.FollowUpByID(followUpID)
+		if err != nil {
+			return false, err
+		}
+		locale := f.Language
+		if n, err := strconv.Atoi(digits); step == "pick" && err == nil && n >= 1 && n <= len(ward.CallLanguages) {
+			locale = ward.CallLanguages[n-1]
+		}
+		now := s.Now(app.clock())
+		if err := s.ChooseCallLanguage(followUpID, messageID, locale, now); err != nil {
+			return false, err
+		}
+		turn, err = s.AnswerCall(followUpID, messageID, callID, now)
+		return true, err
+	})
+	if err != nil {
+		return nil, err
+	}
+	app.metrics.Inc("pehli_followup_calls_total", "Follow-up call events.", "event", "language_"+step)
 	return app.renderTurn(followUpID, turn, 0), nil
 }
 

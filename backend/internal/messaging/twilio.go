@@ -163,6 +163,9 @@ type Gather struct {
 	// SpeechLocale enables a spoken answer as well as keys; empty takes
 	// keys only.
 	SpeechLocale string
+	// Digits is how many keys to take (1 by default); with more than one,
+	// # ends the entry early.
+	Digits int
 }
 
 type twimlSay struct {
@@ -186,6 +189,7 @@ type twimlGather struct {
 	Method        string   `xml:"method,attr"`
 	Language      string   `xml:"language,attr,omitempty"`
 	SpeechTimeout string   `xml:"speechTimeout,attr,omitempty"`
+	FinishOnKey   string   `xml:"finishOnKey,attr,omitempty"`
 	Prompts       []any    `xml:",any"`
 }
 
@@ -223,6 +227,9 @@ func TwiML(prompts []Prompt, g *Gather) []byte {
 		resp.Verbs = append(resp.Verbs, twimlHangup{})
 	} else {
 		gather := twimlGather{Input: "dtmf", NumDigits: 1, Timeout: 8, Action: g.Action, Method: "POST"}
+		if g.Digits > 1 {
+			gather.NumDigits, gather.FinishOnKey, gather.Timeout = g.Digits, "#", 5
+		}
 		if g.SpeechLocale != "" {
 			gather.Input, gather.Language, gather.SpeechTimeout = "dtmf speech", g.SpeechLocale, "auto"
 		}

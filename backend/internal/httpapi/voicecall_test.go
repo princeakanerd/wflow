@@ -126,7 +126,12 @@ func TestVoiceCallFollowUp(t *testing.T) {
 	if code, _ := a.twilioPost(t, answerPath, call, "bad"); code != 401 {
 		t.Fatalf("bad signature: %d", code)
 	}
+	// The call first names its language; 1 continues in it.
 	code, twiml := a.twilioPost(t, answerPath, call, "")
+	if code != 200 || !strings.Contains(twiml, "यह कॉल हिन्दी में है") || strings.Contains(twiml, "खून") {
+		t.Fatalf("language question first: %d %s", code, twiml)
+	}
+	code, twiml = a.twilioPost(t, nextAction(t, twiml), url.Values{"CallSid": {"CA-test-1"}, "Digits": {"1"}}, "")
 	if code != 200 || !strings.Contains(twiml, "नमस्ते") || !strings.Contains(twiml, "क्या आपको बहुत खून आ रहा है?") ||
 		!strings.Contains(twiml, "हाँ के लिए 1 दबाएँ") || !strings.Contains(twiml, `voice="Google.hi-IN-Standard-A"`) {
 		t.Fatalf("answer: %d %s", code, twiml)
@@ -222,7 +227,8 @@ func TestVoiceCallInALanguageTwilioCannotSpeak(t *testing.T) {
 		t.Fatal(err)
 	}
 	u, _ := url.Parse(fake.calls[0].Get("Url"))
-	code, twiml := a.twilioPost(t, u.RequestURI(), url.Values{"CallSid": {"CA-ur"}}, "")
+	_, twiml := a.twilioPost(t, u.RequestURI(), url.Values{"CallSid": {"CA-ur"}}, "")
+	code, twiml := a.twilioPost(t, nextAction(t, twiml), url.Values{"CallSid": {"CA-ur"}, "Digits": {"1"}}, "")
 	plays := regexp.MustCompile(`<Play>https://ward\.example(/webhooks/voice/audio/[0-9a-f]+)</Play>`).FindAllStringSubmatch(twiml, -1)
 	if code != 200 || len(plays) < 2 || strings.Contains(twiml, "<Say") || strings.Contains(twiml, `input="dtmf speech"`) {
 		t.Fatalf("Urdu is played, keys only: %d %s", code, twiml)
@@ -292,5 +298,53 @@ func TestUnansweredCallIsRetriedByTheReminder(t *testing.T) {
 	}
 	if len(fake.calls) != 2 {
 		t.Fatal("the ASHA is messaged, not called")
+	}
+}
+
+// TestCallerChoosesAnotherLanguage covers BFR-FUP-11: enrolled in Hindi, the
+// mother presses 9 and then 6 for Tamil; the question is asked in Tamil
+// and later messages stay in Tamil.
+func TestCallerChoosesAnotherLanguage(t *testing.T) {
+	a, app, fake := newVoiceAPI(t)
+	a.post(t, "/demo/advance", map[string]int{"minutes": 12}).require(t, 200)
+	born := a.confirm(t, asProposal(t, a.post(t, "/voice/interpret",
+		map[string]any{"sessionId": "lang", "transcript": "Bed 1 baby hua, 10:52, ladki, roya"}))).Encounters[0]
+	a.post(t, "/encounters/"+born.ID+"/followup", map[string]any{"phone": "98765 43210", "consent": true,
+		"language": "hi-IN", "contact": "call"}).require(t, 201)
+	a.post(t, "/demo/advance", map[string]int{"minutes": 24 * 60}).require(t, 200)
+	if err := app.RunFollowUps(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	u, _ := url.Parse(fake.calls[0].Get("Url"))
+	call := func(path string, digits string) string {
+		t.Helper()
+		form := url.Values{"CallSid": {"CA-lang"}}
+		if digits != "" {
+			form.Set("Digits", digits)
+		}
+		code, body := a.twilioPost(t, path, form, "")
+		if code != 200 {
+			t.Fatalf("%s: %d %s", path, code, body)
+		}
+		return body
+	}
+	twiml := call(u.RequestURI(), "")
+	menu := call(nextAction(t, twiml), "9")
+	for _, want := range []string{"हिंदी के लिए 1 दबाएँ", "தமிழுக்கு 6 ஐ அழுத்தவும்", `numDigits="2"`, `finishOnKey="#"`} {
+		if !strings.Contains(menu, want) {
+			t.Fatalf("menu lacks %q: %s", want, menu)
+		}
+	}
+	twiml = call(nextAction(t, menu), "6")
+	if !strings.Contains(twiml, "அதிக இரத்தப்போக்கு") || !strings.Contains(twiml, `language="ta-IN"`) || strings.Contains(twiml, "खून") {
+		t.Fatalf("the question in Tamil: %s", twiml)
+	}
+	twiml = call(nextAction(t, twiml), "2")
+	if !strings.Contains(twiml, "காய்ச்சல்") {
+		t.Fatalf("the next question stays in Tamil: %s", twiml)
+	}
+	f := parsed[followUpList](t, a.get(t, "/followups")).FollowUps[0]
+	if f.Language != "ta-IN" || !f.LanguageConfirmed {
+		t.Fatalf("follow-up language: %s %v", f.Language, f.LanguageConfirmed)
 	}
 }

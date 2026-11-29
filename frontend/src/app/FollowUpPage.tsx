@@ -4,8 +4,9 @@ import { AlertTriangle, Check, Clock, Phone, Users } from '../components/icons';
 import { Badge, Button, Empty, ErrorNote } from '../components/ui';
 import { useI18n, type I18nKey } from '../i18n';
 import { clock, day, isRTL, LOCALES, maskPhone } from '../lib/format';
-import { useClock, useFollowUpReply, useFollowUps, useStopFollowUp, useTaskEvent } from '../lib/queries';
-import type { CheckIn, CommunityTask, FollowUp, FollowUpMessage } from '../lib/types';
+import { useClock, useFollowUpReply, useFollowUps, useStopFollowUp, useFollowUpLanguage, useTaskEvent } from '../lib/queries';
+import type { CheckIn, CommunityTask, FollowUp, FollowUpMessage, Locale } from '../lib/types';
+import { speak } from '../lib/voice';
 
 export function FollowUpPage() {
   const { t, followUpStatus, describeError } = useI18n();
@@ -89,10 +90,26 @@ function PhoneSimulator({ followUp }: { followUp: FollowUp }) {
   const waiting = followUp.checkIns.find((c) => c.status === 'in_progress');
   const rtl = isRTL(followUp.language);
   const call = followUp.channel === 'voice';
+  const setLanguage = useFollowUpLanguage();
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
   }, [messages.length]);
+
+  // A simulated call speaks each new prompt aloud in her language, with
+  // the ward's Indian voices, as the real call does.
+  const spokenId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!call) return;
+    if (spokenId.current === null) {
+      // What is already on the phone when the page opens is history.
+      spokenId.current = lastOut?.id ?? '';
+      return;
+    }
+    if (!lastOut || lastOut.id === spokenId.current) return;
+    spokenId.current = lastOut.id;
+    void speak({ text: lastOut.text, language: followUp.language });
+  }, [call, lastOut, followUp.language]);
 
   return (
     <section aria-label={t('followup.conversationAria', { name: followUp.motherName })} className="mx-auto w-full max-w-[420px]">
@@ -104,6 +121,13 @@ function PhoneSimulator({ followUp }: { followUp: FollowUp }) {
               <p className="truncate font-semibold">{followUp.facility}</p>
               <p className="text-xs opacity-75">{t('followup.motherPhone', { name: followUp.motherName })} · {call ? t('followup.voiceCall') : followUp.channel}</p>
             </div>
+            {call && followUp.status === 'active' && (
+              <select aria-label={t('handover.languageLabel')} value={followUp.language}
+                onChange={(e) => setLanguage.mutate({ followUpId: followUp.id, language: e.target.value as Locale })}
+                className="ml-auto h-9 max-w-[8.5rem] rounded-full bg-white/15 px-2 text-xs text-white">
+                {LOCALES.map((l) => <option key={l.locale} value={l.locale} className="text-ink">{l.native}</option>)}
+              </select>
+            )}
           </div>
           <div className="flex-1 space-y-2 overflow-y-auto px-3 py-4 text-[0.95rem]" dir={rtl ? 'rtl' : 'ltr'} lang={followUp.language}>
             {messages.length === 0 && (

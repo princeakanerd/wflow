@@ -27,7 +27,7 @@ import (
 )
 
 // version is overridden at build time with -ldflags "-X main.version=...".
-var version = "2.6.0"
+var version = "2.7.0"
 
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "--version" {
@@ -107,7 +107,11 @@ func run() error {
 	if cfg.Voice.TranslateURL != "" {
 		app = app.WithTranslator(translate.NewHTTP(cfg.Voice.TranslateURL, cfg.Voice.Timeout))
 	}
-	app = app.WithFollowUps(followUpConfig(cfg.FollowUp)).WithFacilityRegistryID(cfg.HFRID)
+	app = app.WithFollowUps(followUpConfig(cfg.FollowUp)).WithFacilityRegistryID(cfg.HFRID).WithWisprURL(cfg.WisprURL)
+	if app, err = app.WithSettings(cfg.SettingsFile, service.Settings{WisprKey: cfg.WisprKey,
+		LLMURL: cfg.LLMURL, LLMKey: cfg.LLMKey, LLMModel: cfg.LLMModel}); err != nil {
+		return err
+	}
 	if a := cfg.ABDM; a.ClientID != "" {
 		app = app.WithABDM(&abdm.Gateway{Base: a.Gateway, ClientID: a.ClientID, ClientSecret: a.ClientSecret,
 			CMID: a.CMID, HIPID: cfg.HFRID, JWKSURL: a.JWKSURL})

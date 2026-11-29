@@ -119,3 +119,35 @@ One message per mother is in flight at a time, so a question can never overtake 
 ## Privacy
 
 Follow-up needs the mother's recorded consent. Audit rows hold IDs, question keys and yes/no answers, never phone numbers or reply text. Error messages from WhatsApp keep its error code and drop the recipient and text. Stopping a follow-up (`POST /followups/{id}/stop`, for example on readmission or withdrawn consent) cancels every unsent message.
+
+## How a reply is decided
+
+The check-in asks four questions in order: heavy bleeding; the mother's fever, headache, blurred vision, fits or breathlessness; the baby not feeding; the baby's fever, cold, fast breathing or fits. Every "yes" is a danger sign.
+
+| She replies | Decided by | What happens next |
+|---|---|---|
+| Taps a button, or presses 1 or 2 on a call | Rules | Recorded exactly. |
+| A bare yes or no in any of the fifteen languages ("haan", "nahi", "ஆம்"…) | Rules | Recorded exactly. A spoken "no" (voice note, call) is asked again with buttons or keys, because a misheard "no" would hide a danger sign. |
+| A sentence that starts with yes or no ("हाँ, बहुत खून आ रहा है") | Rules | Recorded, unless the sentence also contains the opposite answer. |
+| Anything else: a sentence, a question, a worry ("bleeding is less but I feel dizzy", "can I eat rice?") | The assistant (a language model), when one is set up | It may read the reply as **yes** (a danger sign), and anything it judges urgent (dizziness, fainting, severe pain, a limp or yellow baby) also counts as a danger sign; it may read an unclear typed reply as **no** only if she asked nothing ("can I bathe?" is not a no). It can never turn a yes into a no, and a spoken no is still asked again. If she asked something, it answers in one or two sentences in her language, only from the hospital's counselling text, and the same question is asked again. Without an assistant, the question is asked again and after a second unclear reply the answer is recorded as unclear and her ASHA visits. |
+
+Example, "haan, nahi, haan" to the first three questions:
+
+1. **Bleeding: haan.** She is told at once to come to the hospital or call 108 and that her ASHA has been told. An urgent ASHA task is raised, and the ASHA is messaged in her own language with the danger sign and the mother's number. Then the second question.
+2. **Fever: nahi.** The third question.
+3. **Baby not feeding: haan.** The danger sign is added to the same urgent task (no second message to the ASHA, no repeated advice). Then the fourth question.
+4. After the fourth answer the check-in closes with outcome "danger". The next check-in (48 hours) still happens.
+
+The assistant runs on any OpenAI-compatible chat endpoint. The default is a local model through llama.cpp (Gemma 3 12B instruct, offline, about 7 GB):
+
+```sh
+llama-server -hf ggml-org/gemma-3-12b-it-GGUF:Q4_K_M --port 8081 --jinja
+```
+
+Tested on ten replies in seven languages (Hindi, Tamil, Telugu, Bengali, Gujarati, English, Marathi): all ten read correctly, about 3 seconds each on an M4 Pro. A reply that is not in her script is dropped. Its wording is machine-written and can be stiff; it never decides on its own.
+
+Then set it in the app (System → Connections → Follow-up assistant: `http://127.0.0.1:8081/v1/chat/completions`), or with `PEHLI_LLM_URL`, `PEHLI_LLM_MODEL` and `PEHLI_LLM_KEY`. The audit log records for every answer whether the rules or the assistant decided it.
+
+## The language on a call
+
+Every call opens by naming its language: "This call is in हिन्दी. Press 1 to continue, or 9 to choose another language." Pressing 9 lists all fifteen languages, each named in its own voice ("हिंदी के लिए 1 दबाएँ", "தமிழுக்கு 6 ஐ அழுத்தவும்"…), in order of the number of speakers; she enters one or two keys. The question waiting to be asked is re-worded in the chosen language, and every later message and call uses it. In the web app's call simulator the same choice is the language selector on the simulated phone.

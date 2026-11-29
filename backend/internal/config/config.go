@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -40,6 +41,12 @@ type Voice struct {
 	PiperVoices map[string]string // locale -> Piper voice ID
 
 	EspeakPath string // espeak-ng binary; empty auto-detects on PATH, "off" disables it
+	// MacosSay is the macOS `say` binary for its Indian voices; empty
+	// auto-detects it, "off" disables it.
+	MacosSay string
+	// MMSTTSURL is the opt-in Meta MMS voice server (tools/mms-tts) for
+	// Punjabi, Assamese and Odia. CC-BY-NC: demonstrations only.
+	MMSTTSURL string
 
 	// IndicASRURL is an OpenAI-compatible IndicConformer server
 	// (tools/indic-asr); IndicTTSURL a Piper-protocol Indic Parler-TTS
@@ -70,7 +77,13 @@ type Config struct {
 	// nurse. For a public demo link only; never with real data.
 	OpenDemo bool
 	HFRID    string
-	ABDM     ABDM
+	// SettingsFile holds keys set from the app (System page); defaults sit
+	// beside the database. WisprKey and the LLM settings seed it from the
+	// environment.
+	SettingsFile             string
+	WisprKey, WisprURL       string
+	LLMURL, LLMKey, LLMModel string
+	ABDM                     ABDM
 }
 
 // ABDM configures the ABDM gateway as a Health Information Provider; it is
@@ -164,6 +177,9 @@ func Load(getenv func(string) string) (Config, error) {
 	c.WebDir = strings.TrimSpace(getenv("PEHLI_WEB_DIR"))
 	// The facility's ABDM Health Facility Registry ID, for ABDM exports.
 	c.HFRID = strings.TrimSpace(getenv("PEHLI_HFR_ID"))
+	c.SettingsFile = or("PEHLI_SETTINGS_FILE", filepath.Join(filepath.Dir(c.DB), "settings.json"))
+	c.WisprKey, c.WisprURL = strings.TrimSpace(getenv("PEHLI_WISPR_API_KEY")), strings.TrimSpace(getenv("PEHLI_WISPR_URL"))
+	c.LLMURL, c.LLMKey, c.LLMModel = strings.TrimSpace(getenv("PEHLI_LLM_URL")), getenv("PEHLI_LLM_KEY"), strings.TrimSpace(getenv("PEHLI_LLM_MODEL"))
 	c.ABDM = ABDM{Gateway: strings.TrimRight(or("PEHLI_ABDM_GATEWAY", "https://dev.abdm.gov.in/api/hiecm"), "/"),
 		ClientID: strings.TrimSpace(getenv("PEHLI_ABDM_CLIENT_ID")), ClientSecret: getenv("PEHLI_ABDM_CLIENT_SECRET"),
 		CMID: or("PEHLI_ABDM_CM_ID", "sbx"), JWKSURL: strings.TrimSpace(getenv("PEHLI_ABDM_JWKS_URL"))}
@@ -269,7 +285,7 @@ func credentials(getenv func(string) string) ([]Credential, error) {
 }
 
 var knownSTT = map[string]bool{"indic": true, "whisper": true, "openai": true, "sarvam": true}
-var knownTTS = map[string]bool{"piper": true, "indic": true, "espeak": true, "sarvam": true}
+var knownTTS = map[string]bool{"piper": true, "indic": true, "espeak": true, "sarvam": true, "macos": true, "mms": true}
 
 func providerList(text string, known map[string]bool, variable string) ([]string, error) {
 	out := []string{}
@@ -298,6 +314,8 @@ func voice(getenv func(string) string, or func(string, string) string, authentic
 		OpenAIModel:   or("PEHLI_OPENAI_STT_MODEL", "whisper-large-v3-turbo"),
 		PiperURL:      strings.TrimRight(getenv("PEHLI_PIPER_URL"), "/"),
 		EspeakPath:    getenv("PEHLI_ESPEAK_PATH"),
+		MacosSay:      getenv("PEHLI_MACOS_SAY"),
+		MMSTTSURL:     strings.TrimRight(getenv("PEHLI_MMS_TTS_URL"), "/"),
 		IndicASRURL:   strings.TrimRight(getenv("PEHLI_INDIC_ASR_URL"), "/"),
 		IndicTTSURL:   strings.TrimRight(getenv("PEHLI_INDIC_TTS_URL"), "/"),
 		TranslateURL:  strings.TrimRight(getenv("PEHLI_TRANSLATE_URL"), "/"),
@@ -321,7 +339,7 @@ func voice(getenv func(string) string, or func(string, string) string, authentic
 	if v.STT, err = providerList(or("PEHLI_STT_PROVIDERS", "indic,whisper,openai,sarvam"), knownSTT, "PEHLI_STT_PROVIDERS"); err != nil {
 		return Voice{}, err
 	}
-	if v.TTS, err = providerList(or("PEHLI_TTS_PROVIDERS", "piper,indic,espeak,sarvam"), knownTTS, "PEHLI_TTS_PROVIDERS"); err != nil {
+	if v.TTS, err = providerList(or("PEHLI_TTS_PROVIDERS", "sarvam,indic,macos,piper,mms,espeak"), knownTTS, "PEHLI_TTS_PROVIDERS"); err != nil {
 		return Voice{}, err
 	}
 	for _, url := range []struct{ name, value string }{

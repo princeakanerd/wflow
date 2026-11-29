@@ -18,25 +18,25 @@ export function CarePanel({ bed }: { bed: BedView }) {
   const nextCheckIn = followUp?.checkIns.find((c) => c.status === 'scheduled' || c.status === 'in_progress')?.label;
 
   return (
-    <section aria-label={t('care.title')} className="rounded-[26px] bg-white p-5 shadow-sm dark:bg-plum-900">
-      <h3 className="font-display text-2xl text-plum-900 dark:text-paper-50">{t('care.title')}</h3>
-      {error && <div className="mt-3"><ErrorNote onDismiss={() => setError(null)}>{error}</ErrorNote></div>}
-      <div className="mt-3 space-y-3">
-        <Row icon={<LinkIcon size={18} />} title="ABHA" detail={e.abha ? `${e.abha.number ? `••-••••-••••-${e.abha.number.slice(-4)}` : ''}${e.abha.address ? ` ${e.abha.address}` : ''} · ${e.abha.method}` : t('care.notLinked')}>
+    <section aria-label={t('care.title')} className="rounded-2xl border border-plum-900/8 bg-white p-4 dark:border-white/10 dark:bg-plum-900 sm:p-5">
+      <h3 className="font-display text-xl text-plum-900 dark:text-paper-50">{t('care.title')}</h3>
+      {error && <div className="mt-2.5"><ErrorNote onDismiss={() => setError(null)}>{error}</ErrorNote></div>}
+      <div className="mt-2 divide-y divide-plum-900/8 dark:divide-white/8">
+        <Row icon={<LinkIcon size={16} />} title="ABHA" detail={e.abha ? `${e.abha.number ? `••-••••-••••-${e.abha.number.slice(-4)}` : ''}${e.abha.address ? ` ${e.abha.address}` : ''} · ${e.abha.method}` : t('care.notLinked')}>
           <Button size="sm" variant="outline" onClick={() => setDialog('abha')}>{e.abha ? t('care.change') : t('care.linkAbha')}</Button>
         </Row>
-        <Row icon={<Download size={18} />} title={t('care.fhirTitle')} detail={t('care.fhirDetail')}>
+        <Row icon={<Download size={16} />} title={t('care.fhirTitle')} detail={t('care.fhirDetail')}>
           <span className="flex gap-1.5">
             <Button size="sm" variant="outline" onClick={() => downloadFHIR(e.id, e.name).catch((err) => setError(describeError(err)))}>{t('common.download')}</Button>
             <Button size="sm" variant="ghost" aria-label={t('care.abdmAria')} title={t('care.abdmTitle')}
               onClick={() => downloadFHIR(e.id, e.name, 'abdm').catch((err) => setError(describeError(err)))}>ABDM</Button>
           </span>
         </Row>
-        <Row icon={<Check size={18} />} title={t('care.referralTitle')} detail={t('care.referralDetail')}>
+        <Row icon={<Check size={16} />} title={t('care.referralTitle')} detail={t('care.referralDetail')}>
           <Button size="sm" variant="outline" onClick={() => setDialog('referral')}>{t('common.open')}</Button>
         </Row>
         {born && (
-          <Row icon={<Users size={18} />} title={t('care.followUpTitle')}
+          <Row icon={<Users size={16} />} title={t('care.followUpTitle')}
             detail={followUp ? t('care.activeNext', { next: nextCheckIn ? checkIn(nextCheckIn) : '—' }) : t('care.notEnrolled')}>
             {followUp ? <Link to="/app/follow-up" className="text-sm font-semibold text-plum-700 underline underline-offset-4 dark:text-marigold-300">{t('common.open')}</Link>
               : <Button size="sm" variant="primary" onClick={() => setDialog('enrol')}>{t('care.enrol')}</Button>}
@@ -52,11 +52,11 @@ export function CarePanel({ bed }: { bed: BedView }) {
 
 function Row({ icon, title, detail, children }: { icon: React.ReactNode; title: string; detail: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-plum-900/[0.04] p-3.5 dark:bg-white/5">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-plum-700 shadow-sm dark:bg-plum-800 dark:text-marigold-300">{icon}</span>
+    <div className="flex items-center gap-3 py-3 first:pt-1.5 last:pb-0">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-plum-900/[0.04] text-plum-700 dark:bg-white/8 dark:text-marigold-300">{icon}</span>
       <div className="min-w-0 flex-1">
-        <p className="font-semibold">{title}</p>
-        <p className="truncate text-sm text-ink-soft dark:text-paper-300">{detail}</p>
+        <p className="text-sm font-semibold leading-tight">{title}</p>
+        <p className="mt-0.5 truncate text-xs text-ink-soft dark:text-paper-300">{detail}</p>
       </div>
       {children}
     </div>

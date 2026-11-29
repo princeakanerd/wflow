@@ -9,6 +9,7 @@ import (
 
 	"pehli-saans/backend/internal/fault"
 	"pehli-saans/backend/internal/i18n"
+	"pehli-saans/backend/internal/speech/lang"
 )
 
 // Spoken answers are fixed templates filled only with chart data
@@ -55,7 +56,11 @@ func valueText(o *Observation) string {
 
 func bedSentence(bed BedView, now Instant, loc *time.Location, c *i18n.Catalog) string {
 	e := bed.Encounter
-	parts := []string{strings.Join([]string{c.Msg("bed", bed.Bed), e.Name, c.StageName(e.Stage)}, c.ListSep())}
+	head := []string{c.Msg("bed", bed.Bed), lang.TransliterateName(e.Name, c.Locale)}
+	if st := c.StageName(e.Stage); st != "" {
+		head = append(head, st)
+	}
+	parts := []string{strings.Join(head, c.ListSep())}
 	if p := bed.Progress; p != nil {
 		parts = append(parts, c.Msg("cervix", p.Value, clockTime(p.FirstAt, loc), duration(p.ElapsedMinutes, c), clockTime(p.LatestAt, loc)))
 		if p.ReassessmentDue {

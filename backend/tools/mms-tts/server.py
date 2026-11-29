@@ -6,9 +6,11 @@ same HTTP protocol as the Piper server, so cmd/lang-eval can use either:
     POST /synthesize {"text": "...", "voice": "mms-tts-mar"} -> audio/wav
     GET  /voices -> {"mms-tts-mar": {...}, ...}
 
-The models are licensed CC-BY-NC 4.0. They are used only to generate test
-audio for the release gate; they are never part of the product or its
-runtime voice chain.
+The models are licensed CC-BY-NC 4.0 (non-commercial). They generate test
+audio for the release gate and, only when PEHLI_MMS_TTS_URL is set, speak
+Punjabi, Assamese and Odia in a demonstration (native-speaker voices where
+the alternative is eSpeak). MMS has no Sindhi voice. A commercial
+deployment must not set it.
 
     uv run --python 3.12 --with torch --with transformers --with scipy \
         tools/mms-tts/server.py --port 5056
@@ -24,7 +26,9 @@ import scipy.io.wavfile
 import torch
 from transformers import AutoTokenizer, VitsModel
 
-VOICES = ["mms-tts-mar", "mms-tts-ben", "mms-tts-tam"]
+# Evaluation voices, and the opt-in demo voices for the four languages that
+# otherwise only have eSpeak (Punjabi, Assamese, Odia, Sindhi).
+VOICES = ["mms-tts-mar", "mms-tts-ben", "mms-tts-tam", "mms-tts-pan", "mms-tts-asm", "mms-tts-ory"]
 _models = {}
 _lock = Lock()
 

@@ -63,6 +63,7 @@ test('birth → consent → WhatsApp-style check-in → danger sign → ASHA tas
 
 test('ABHA linking, FHIR export and the referral packet', async ({ page }) => {
   await page.goto('/app/bed/3');
+  await page.getByRole('tab', { name: 'Care continuity' }).click();
   const care = page.getByRole('region', { name: 'Care continuity' });
   await care.getByRole('button', { name: 'Link ABHA' }).click();
   const dialog = page.getByRole('dialog', { name: 'Link ABHA' });

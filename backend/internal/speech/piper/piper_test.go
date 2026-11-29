@@ -58,7 +58,7 @@ func code(err error) string {
 func TestSynthesizeWithInstalledVoice(t *testing.T) {
 	var got map[string]string
 	s := fake(t, []string{"hi_IN-pratham-medium", "en_US-lessac-medium"}, tinyWAV(), &got)
-	c := New(s.URL, nil, time.Second)
+	c := New(s.URL, testVoices, time.Second)
 	audio, err := c.Synthesize(context.Background(), "बेड 3", "hi-IN")
 	if err != nil || len(audio) == 0 {
 		t.Fatal(err)
@@ -76,7 +76,7 @@ func TestSynthesizeWithInstalledVoice(t *testing.T) {
 func TestMissingVoiceIsAnError(t *testing.T) {
 	var got map[string]string
 	s := fake(t, []string{"en_US-lessac-medium"}, tinyWAV(), &got)
-	c := New(s.URL, nil, time.Second)
+	c := New(s.URL, testVoices, time.Second)
 	if _, err := c.Synthesize(context.Background(), "बेड 3", "hi-IN"); code(err) != "VOICE_NOT_INSTALLED" {
 		t.Fatalf("got %v", err)
 	}
@@ -91,7 +91,7 @@ func TestMissingVoiceIsAnError(t *testing.T) {
 func TestRejectsBadOutputAndInput(t *testing.T) {
 	var got map[string]string
 	s := fake(t, []string{"hi_IN-pratham-medium", "en_US-lessac-medium"}, []byte("not wav"), &got)
-	c := New(s.URL, nil, time.Second)
+	c := New(s.URL, testVoices, time.Second)
 	if _, err := c.Synthesize(context.Background(), "x", "hi-IN"); code(err) != "VOICE_PROVIDER_ERROR" {
 		t.Fatalf("accepted non-WAV output: %v", err)
 	}
@@ -100,5 +100,19 @@ func TestRejectsBadOutputAndInput(t *testing.T) {
 	}
 	if _, err := c.Synthesize(context.Background(), "x", "ta-IN"); code(err) != "UNSUPPORTED_LANGUAGE" {
 		t.Fatal("accepted unconfigured locale")
+	}
+}
+
+// testVoices are the two voices the fake server reports.
+var testVoices = map[string]string{"hi-IN": "hi_IN-pratham-medium", "en-IN": "en_US-lessac-medium"}
+
+func TestDefaultVoicesAreIndian(t *testing.T) {
+	if _, ok := DefaultVoices["en-IN"]; ok {
+		t.Fatal("no American voice for an Indian ward")
+	}
+	for l, v := range DefaultVoices {
+		if v[:2] != l[:2] {
+			t.Errorf("%s voice %s is another language", l, v)
+		}
 	}
 }

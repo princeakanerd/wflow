@@ -46,6 +46,10 @@ export const useFollowUps = () =>
 export const useCapabilities = () =>
   useQuery({ queryKey: keys.capabilities, queryFn: ({ signal }) => get<Capabilities>('/capabilities', signal), retry: false });
 
+/** Which dictation and assistant engines the ward has (never the keys). */
+export const useSettings = () =>
+  useQuery({ queryKey: ['settings'], queryFn: ({ signal }) => get<{ wisprConfigured: boolean; localRecogniser: boolean; llmConfigured: boolean; llmModel?: string }>('/settings', signal) });
+
 export const useProviders = () =>
   useQuery({
     queryKey: keys.providers,
@@ -149,6 +153,16 @@ export function useFollowUpReply() {
   return useMutation({
     mutationFn: ({ followUpId, ...body }: { followUpId: string; buttonId?: string; text?: string }) =>
       post<{ followUp: FollowUp }>(`/followups/${followUpId}/replies`, body),
+    onSuccess: refresh,
+  });
+}
+
+/** The mother's language on a follow-up, as pressing 9 on a call sets it. */
+export function useFollowUpLanguage() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ followUpId, language }: { followUpId: string; language: Locale }) =>
+      request(`/followups/${followUpId}/language`, { method: 'PUT', body: { language } }),
     onSuccess: refresh,
   });
 }

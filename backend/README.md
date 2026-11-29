@@ -14,6 +14,16 @@ make run
 make web run-web    # build the web app, then serve it and the API on :8787
 ```
 
+For the full demo with voice (Whisper hears, Indian voices speak, the local follow-up assistant reads replies):
+
+```sh
+make voices         # once: the Indian Piper voices (about 600 MB)
+make demo           # Whisper, Piper, macOS voices, the assistant if its model is present, and the app on :8787
+DEMO_MMS=1 make demo  # also native-speaker voices for Punjabi, Assamese and Odia (non-commercial)
+```
+
+The assistant's model (once, about 7 GB): `curl -L -C - -o ~/models/gemma-3-12b-it-Q4_K_M.gguf https://huggingface.co/ggml-org/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf`. Keys for Wispr Flow and the assistant can also be set in the app under System → Connections.
+
 Requires Go 1.25 or newer (`brew install go`). The functional requirements and version plan are in [docs/FUNCTIONAL_REQUIREMENTS.md](docs/FUNCTIONAL_REQUIREMENTS.md).
 
 The default URL is `http://127.0.0.1:8787`. When launched from `backend`, the database defaults to `backend/data/ward.sqlite`. The Go server opens databases written by the previous prototype, including earlier idempotency receipts. Stop the old server before opening the same database with Go. Set `PEHLI_DB` to a fresh path to start a new synthetic ward while retaining the previous database.
@@ -51,6 +61,11 @@ Every response carries `X-Request-ID` (a valid incoming value is reused) and err
 | `PEHLI_FACILITY_NAME`, `PEHLI_EMERGENCY_NUMBER` | Name in follow-up greetings (default: the ward name) and the number in danger advice (default 108). |
 | `PEHLI_ABDM_CLIENT_ID`, `_CLIENT_SECRET`, `_GATEWAY`, `_CM_ID`, `_JWKS_URL` | ABDM gateway as a Health Information Provider; on when the client ID is set, which also requires `PEHLI_HFR_ID`. |
 | `PEHLI_HFR_ID` | The facility's ABDM Health Facility Registry ID, carried in ABDM-profiled FHIR exports. |
+| `PEHLI_WISPR_API_KEY`, `_URL` | Wispr Flow API for in-app push-to-talk dictation (or set the key in System → Connections). Without it, the ward's recogniser transcribes. |
+| `PEHLI_LLM_URL`, `_MODEL`, `_KEY` | The follow-up assistant: any OpenAI-compatible chat endpoint, e.g. a local llama.cpp server (or set it in System → Connections). |
+| `PEHLI_MACOS_SAY` | macOS Indian voices (auto-detected on a Mac; `off` disables). |
+| `PEHLI_MMS_TTS_URL` | Opt-in Meta MMS voices for Punjabi, Assamese and Odia (tools/mms-tts; CC-BY-NC, demonstrations only). |
+| `PEHLI_SETTINGS_FILE` | Where keys set from the app are kept (default beside the database, mode 0600). |
 | `PEHLI_CALL_CHANNEL` | Follow-up calls for mothers enrolled for them: `simulator` (default with the simulator channel), `twilio` or `off`. |
 | `PEHLI_TWILIO_ACCOUNT_SID`, `_AUTH_TOKEN`, `_FROM`, `_API`, `PEHLI_PUBLIC_URL` | Twilio Programmable Voice; all but the API are required for `twilio`. The public URL is the https base Twilio reaches, used to verify webhook signatures. |
 | `PEHLI_WHATSAPP_PHONE_ID`, `_TOKEN`, `_TEMPLATE`, `_APP_SECRET`, `_VERIFY_TOKEN`, `_API`, `_ASHA_URGENT_TEMPLATE`, `_ASHA_ROUTINE_TEMPLATE` | WhatsApp Business Cloud API (Graph v27.0 by default). All but the templates and API are required for the `whatsapp` channel. |
@@ -237,6 +252,7 @@ When transcription opt-in returns an `audioClipId`, pass it together with the un
 | 0.5.0 | HTTP integration, reports, handover, roles, and batch sync |
 | 0.6.0 | Offline observation receipts, source clip retention, concurrent retry coverage, and a database migration smoke test |
 | 0.6.1 | Package separation, API compatibility checks, and regression coverage for atomic audio and ward changes |
+| 2.7.0 | Fixes from the demo run: Indian voices in every language (macOS, Indian Piper voices, opt-in MMS), every prompt spoken in the nurse's language, phrases spoken, yes/no in any language confirms, the mic works without setup, Wispr Flow push-to-talk inside the app (API key set on the website), a local language model reads mothers' replies and answers their questions (only towards caution), calls let the mother choose her language, `make demo` starts the whole stack |
 | 2.6.0 | ABDM exchange as a Health Information Provider: care-context linking, consent notifications, health-information requests answered with the Fidelius-encrypted DischargeSummaryRecord (byte-exact with the Fidelius CLI vectors), gateway-signed callbacks verified |
 | 2.5.0 | FHIR export profiled as an ABDM DischargeSummaryRecord (NRCeS ndhm.in 6.5.0) on request, built to the published constraints and unit-tested; `make validate-fhir` runs the official HL7 validator (run pending) |
 | 2.4.0 | Voice-call follow-up for mothers without WhatsApp: one call per check-in, questions spoken in her language (Twilio voices, or the server's own engine for the five languages Twilio cannot speak), 1/2 keypad answers, signed Twilio webhooks checked against Twilio's own test vectors, call simulator in the web app; language front-ends built lazily (start-up 474 ms faster) |

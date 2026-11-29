@@ -196,6 +196,8 @@
     "ashaAck": "I am going",
     "ashaAcked": "Thank you. The hospital has been told you are on your way.",
     "press": "Press 1 for Yes, 2 for No.",
-    "callAgain": "We will call you again later. Goodbye."
+    "callAgain": "We will call you again later. Goodbye.",
+    "callLanguage": "This call is in %[1]s. Press 1 to continue, or 9 to choose another language.",
+    "callPick": "For English, press %[1]d."
   }
 }

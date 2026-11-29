@@ -46,6 +46,7 @@ export default defineConfig({
       PEHLI_SWEEP_SECONDS: '1',
       PEHLI_LOG_LEVEL: 'warn',
       PEHLI_ESPEAK_PATH: 'off',
+      PEHLI_MACOS_SAY: 'off', // keep speech in the browser, where tests record it silently
     },
   },
 });

@@ -90,6 +90,13 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 	cmd := speech.InterpretLocale(in.Transcript, in.Language, captured, speech.Options{
 		Speech: in.Kind == "speech" || in.Kind == "dictation", Confidence: in.Confidence,
 		Unvalidated: in.Kind == "speech" && !speech.SupportedLocale(in.Language)})
+	if in.ProposalID != "" && cmd.Intent != "confirm" && cmd.Intent != "cancel" {
+		// A read-back is waiting: a bare yes or no in any language answers
+		// it, whatever language the nurse selected ("ha" with English set).
+		if intent := universalReply(in.Transcript); intent != "" {
+			cmd = speech.Command{Intent: intent}
+		}
+	}
 	app.metrics.Inc("pehli_interpretations_total", "Transcripts interpreted by resulting intent.", "intent", cmd.Intent)
 	switch cmd.Intent {
 	case "due":
@@ -245,4 +252,39 @@ func voiceMutation(ctx context.Context, audio Tx, s *ward.State, actor ward.Acto
 	}
 	data["intent"] = cmd.Intent
 	return data, nil
+}
+
+// romanReplies are the yes and no words nurses type or say in Latin script
+// across Indian languages.
+var romanReplies = map[string]string{
+	"ha": "confirm", "haa": "confirm", "haan": "confirm", "han": "confirm", "hanji": "confirm", "haanji": "confirm",
+	"ha ji": "confirm", "haan ji": "confirm", "ji": "confirm", "ji haan": "confirm", "yes": "confirm", "yeah": "confirm",
+	"yep": "confirm", "ok": "confirm", "okay": "confirm", "theek hai": "confirm", "thik hai": "confirm", "sahi": "confirm",
+	"sahi hai": "confirm", "correct": "confirm", "right": "confirm", "save": "confirm", "save it": "confirm", "ho": "confirm",
+	"aam": "confirm", "avunu": "confirm", "houdu": "confirm", "athe": "confirm", "hoy": "confirm",
+	"na": "cancel", "naa": "cancel", "nahi": "cancel", "nahin": "cancel", "nahi ji": "cancel", "no": "cancel", "nope": "cancel",
+	"galat": "cancel", "galat hai": "cancel", "wrong": "cancel", "cancel": "cancel", "mat karo": "cancel", "illai": "cancel",
+	"kadu": "cancel", "illa": "cancel", "nako": "cancel",
+}
+
+// universalReply recognises a bare yes or no in any of the fifteen
+// languages: the catalogues' own Yes and No, and romanReplies. It is only
+// consulted while a read-back is waiting, so a lone "ha" cannot become a
+// command anywhere else.
+func universalReply(text string) string {
+	t := strings.ToLower(strings.Trim(strings.TrimSpace(text), ".!?।۔,؟ "))
+	t = strings.Join(strings.Fields(strings.NewReplacer(",", " ", "!", " ", ".", " ").Replace(t)), " ")
+	if intent, ok := romanReplies[t]; ok {
+		return intent
+	}
+	for _, l := range i18n.Locales() {
+		c := i18n.Get(l)
+		switch t {
+		case strings.ToLower(c.FollowUpText("yes")):
+			return "confirm"
+		case strings.ToLower(c.FollowUpText("no")):
+			return "cancel"
+		}
+	}
+	return ""
 }

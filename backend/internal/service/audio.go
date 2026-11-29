@@ -70,6 +70,11 @@ type SpeakInput struct {
 	// Language, for the mother or family [BFR-PAT-01, BFR-INT-01].
 	Counselling string `json:"counselling,omitempty"`
 	Phrase      string `json:"phrase,omitempty"`
+	// Prompt speaks a short line of the app's own wording in Language: a
+	// question back to the nurse ("Which bed?"), a chart answer, an error.
+	// It is never a read-back, so nothing is saved from it; read-backs and
+	// alerts are always spoken from the server's own text.
+	Prompt string `json:"prompt,omitempty"`
 }
 
 func (app *Service) Speak(ctx context.Context, actor ward.Actor, in SpeakInput) ([]byte, error) {
@@ -79,6 +84,15 @@ func (app *Service) Speak(ctx context.Context, actor ward.Actor, in SpeakInput) 
 		return nil, fault.Invalid("INVALID_OPTION", "Language is unsupported.")
 	}
 	in.Language = speech.ReadbackLocale(in.Language)
+	if in.Prompt != "" {
+		if in.ProposalID != "" || in.AlertID != "" || in.NarrationID != "" || in.Counselling != "" || in.Phrase != "" {
+			return nil, fault.Invalid("INVALID_FIELDS", "A prompt is spoken on its own.")
+		}
+		if !input.Label(in.Prompt, 2500) {
+			return nil, fault.Invalid("INVALID_TEXT", "The prompt is empty or too long.")
+		}
+		return app.synthesize(speech.WithRate(ctx, in.Rate), in.Prompt, in.Language)
+	}
 	if in.Rate != 0 && (in.Rate < speech.MinRate || in.Rate > speech.MaxRate) {
 		return nil, fault.Invalid("INVALID_NUMBER", "rate must be from 0.6 to 1.6.")
 	}

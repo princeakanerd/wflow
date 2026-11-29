@@ -4,17 +4,13 @@ import { useNavigate } from 'react-router';
 import { AlertTriangle, Check, Clock, Mic, MicOff, Speaker, X } from '../components/icons';
 import { Badge, Button, ErrorNote } from '../components/ui';
 import { useI18n, type I18n, type I18nKey } from '../i18n';
-import { isRTL, LOCALES, pick } from '../lib/format';
-import { useInterpret, useLanguages, useProposalAction, useProviders } from '../lib/queries';
+import { isRTL, pick } from '../lib/format';
+import { useInterpret, useLanguages, useProposalAction, useProviders, useSettings } from '../lib/queries';
 import type { InterpretResult, Messages, Proposal, ReadbackLine } from '../lib/types';
-import { browserRecognitionAvailable, speak, startBrowserRecognition, startServerStream, type Capture } from '../lib/voice';
+import { browserRecognitionAvailable, recordClip, speak, startBrowserRecognition, startServerStream, transcribeFlow, type Capture, type ClipRecorder } from '../lib/voice';
 import { usePrefs } from './prefs';
 import { QuickEntry } from './QuickEntry';
-import { FLOW_PROVIDER, FlowHelp, trackInsertion, type Burst } from './WisprFlow';
-
-// Shown until the language list loads; then each language's own tested examples.
-const FALLBACK_EXAMPLES = ['Bed teen, dhadkan ek sau chalis', 'Kiski dhadkan baaki hai?', 'Bed chaar ka haal?'];
-const EXAMPLE_ORDER = ['record', 'bp', 'contractions', 'due', 'query'];
+import { FLOW_PROVIDER, trackInsertion, type Burst } from './WisprFlow';
 
 const CLARIFY_KEYS: Record<string, I18nKey> = {
   BED_REQUIRED: 'voice.clarify.BED_REQUIRED',
@@ -27,6 +23,8 @@ const CLARIFY_KEYS: Record<string, I18nKey> = {
 
 /** Wait after Flow stops typing before sending what it typed. */
 const FLOW_SEND_DELAY_MS = 900;
+/** Holding the mic at least this long acts as push-to-talk; shorter taps toggle. */
+const HOLD_MIC_MS = 450;
 const MODIFIER_KEYS = new Set(['Control', 'Meta', 'Alt', 'Shift', 'OS', 'Fn', 'FnLock', 'Hyper', 'Super', 'AltGraph']);
 
 type SourceKind = 'typed' | 'speech' | 'dictation';
@@ -34,14 +32,13 @@ type SourceKind = 'typed' | 'speech' | 'dictation';
 type Pending = { proposal: Proposal; readback: ReadbackLine[] };
 
 export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
-  const { language, sessionId, flow, setFlow } = usePrefs();
+  const { language, sessionId, flow } = usePrefs();
   const i18n = useI18n();
   const { t, describeError } = i18n;
   const providers = useProviders();
+  const settings = useSettings();
   const languages = useLanguages();
   const support = languages.data?.find((l) => l.locale === language);
-  const languageName = support?.name ?? LOCALES.find((l) => l.locale === language)?.name ?? language;
-  const examples = support?.examples ? EXAMPLE_ORDER.flatMap((k) => (support.examples![k] ? [support.examples![k]!] : [])) : FALLBACK_EXAMPLES;
   const interpret = useInterpret();
   const action = useProposalAction();
   const [text, setText] = useState('');
@@ -55,7 +52,6 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
   const [listening, setListening] = useState(false);
   const [level, setLevel] = useState(0);
   const [verified, setVerified] = useState(false);
-  const [browserConsent, setBrowserConsent] = useState(false);
   const [flowSending, setFlowSending] = useState(false);
   const capture = useRef<Capture | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -73,7 +69,10 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
     pendingRef.current = pending;
   }, [pending]);
 
-  const serverVoice = providers.data?.status.available ?? false;
+  // The ward recognises speech only with a speech-to-text engine; a voice
+  // (text-to-speech) engine alone cannot hear the nurse.
+  const sttEngine = providers.data?.status.providers?.find((p) => p.capability === 'stt' && p.breaker !== 'open');
+  const serverVoice = !!sttEngine;
   // Read back with the ward's speech engine when it has one; otherwise the
   // browser's voice, without a request that can only fail.
   const serverSpeech = providers.data?.status.providers?.some((p) => p.capability === 'tts' && p.breaker !== 'open') ?? false;
@@ -89,7 +88,7 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
   async function readBackAndArm(p: Pending) {
     const line = p.readback.map((l) => l.text).join(' ');
     const request = { proposalId: p.proposal.id, sessionId: p.proposal.sessionId, version: p.proposal.version, bed: p.proposal.entries[0]?.bed ?? 0 };
-    await speak({ ...(serverSpeech ? { request } : {}), text: line, language });
+    await speak({ request, text: line, language, server: serverSpeech });
     try {
       const armed = await action.mutateAsync({ action: 'arm', proposal: p.proposal });
       setPending({ ...p, proposal: armed.proposal });
@@ -123,7 +122,7 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
     if ('answer' in result && result.answer) {
       const said = pick(result.answer as Messages, language);
       setAnswer({ labelKey: 'voice.answerChart', text: said });
-      void speak({ text: said, language });
+      void speak({ text: said, language, server: serverSpeech });
       return;
     }
     if (result.intent === 'handover') {
@@ -135,14 +134,21 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
       // A phrasebook line for the mother ("please drink some water").
       const said = pick(result.texts as Messages, language);
       setAnswer({ labelKey: 'voice.phraseMother', text: said });
-      void speak({ text: said, language });
+      // Spoken for the mother in the selected language, by the ward's voice.
+      const phrase = (result as { phrase?: string }).phrase;
+      void speak({ ...(phrase ? { request: { phrase } } : {}), text: said, language, server: serverSpeech });
       return;
     }
     if (result.intent === 'clarify') {
-      setClarifyKey(CLARIFY_KEYS[String((result as { code?: string }).code)] ?? 'voice.repeatBedFirst');
+      // Asked aloud as well as shown, in the selected language: the nurse's
+      // eyes and hands are on the mother.
+      const key = CLARIFY_KEYS[String((result as { code?: string }).code)] ?? 'voice.repeatBedFirst';
+      setClarifyKey(key);
+      void speak({ text: t(key), language, server: serverSpeech });
       return;
     }
     setClarifyKey('voice.notOnChart');
+    void speak({ text: t('voice.notOnChart'), language, server: serverSpeech });
   }
 
   function stopFlowTimer() {
@@ -233,12 +239,52 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
     setSavedKey('voice.cancelledNothingSaved');
   }
 
-  async function toggleMic() {
-    if (listening) {
-      capture.current?.stop();
-      capture.current = null;
-      setListening(false);
-      setLevel(0);
+  // Clip recording (Wispr Flow API or ward recogniser) + tap/hold mic support.
+  const ptt = useRef<ClipRecorder | null>(null);
+  const pttStarting = useRef(false);
+  const pressDownAt = useRef<number | null>(null);
+  const startedThisPress = useRef(false);
+  const useClipMode = Boolean(settings.data?.wisprConfigured || (flow && serverVoice));
+
+  async function startTalk() {
+    if (ptt.current || pttStarting.current) return;
+    pttStarting.current = true;
+    reset();
+    try {
+      ptt.current = await recordClip((l) => setLevel(l));
+      setListening(true);
+    } catch (e) {
+      setError(e instanceof DOMException && e.name === 'NotAllowedError' ? t('voice.micRefused') : describeError(e));
+    } finally {
+      pttStarting.current = false;
+    }
+  }
+
+  async function stopTalk() {
+    const rec = ptt.current;
+    ptt.current = null;
+    setListening(false);
+    setLevel(0);
+    if (!rec) return;
+    try {
+      const clip = await rec.stop();
+      if (clip.size < 44 + 16000 * 2 * 0.15) return; // under 0.15 s: an accidental brush
+      setFlowSending(true);
+      const heard = await transcribeFlow(clip, language);
+      if (heard.text) {
+        setText(heard.text);
+        await submit(heard.text, 'dictation');
+      }
+    } catch (e) {
+      setError(describeError(e));
+    } finally {
+      setFlowSending(false);
+    }
+  }
+
+  async function startMic() {
+    if (useClipMode) {
+      await startTalk();
       return;
     }
     reset();
@@ -264,8 +310,41 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
     }
   }
 
+  async function stopMic() {
+    if (ptt.current) {
+      await stopTalk();
+      return;
+    }
+    capture.current?.stop();
+    capture.current = null;
+    setListening(false);
+    setLevel(0);
+  }
+
+  useEffect(() => {
+    if (!flow && !settings.data?.wisprConfigured) return;
+    const isTalkKey = (e: KeyboardEvent) => e.key === 'Alt' || e.key === 'Fn' || e.code === 'Fn';
+    const down = (e: KeyboardEvent) => {
+      if (!isTalkKey(e) || e.repeat) return;
+      e.preventDefault();
+      void startTalk();
+    };
+    const up = (e: KeyboardEvent) => {
+      if (!isTalkKey(e)) return;
+      e.preventDefault();
+      void stopTalk();
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+    };
+  });
+
   useEffect(() => () => {
     capture.current?.stop();
+    ptt.current?.cancel();
     window.clearTimeout(flowTimer.current);
   }, []);
 
@@ -279,102 +358,114 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
     outcomeRef.current?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
   }, [outcomeKey]);
 
-  const canMic = serverVoice || (browserVoice && browserConsent);
+  const canMic = useClipMode || serverVoice || browserVoice;
   const requiresRepeat = pending?.proposal.entries.some((e) => e.requiresRepeat || e.readings?.some((r) => r.requiresRepeat));
 
   return (
-    <section aria-label={t('voice.title')} className="clinical rounded-[26px] bg-plum-900 p-5 text-paper-50 shadow-[0_30px_80px_-40px_rgb(23_7_18/0.9)]">
+    <section aria-label={t('voice.title')} className="clinical min-w-0 rounded-2xl bg-plum-900 p-4 text-paper-50 shadow-[0_24px_60px_-36px_rgb(23_7_18/0.85)]">
       <div className="flex items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="eyebrow text-marigold-300">{t('voice.title')}</p>
-          <p className="text-sm text-paper-300">
-            {flow ? t('voice.flowStatus')
-              : serverVoice ? t('voice.wardRecogniser', { provider: providers.data?.status.provider ?? '' }) : browserVoice ? t('voice.browserSpeechAvail') : t('voice.typingMode')}
+          <p className={clsx('mt-1 text-xs leading-relaxed', listening ? 'font-semibold text-marigold-300' : 'text-paper-200')}>
+            {listening ? t('voice.micListeningHint') : t('voice.micInstruction')}
           </p>
-          <button type="button" onClick={() => { setFlow(!flow); inputRef.current?.focus(); }} aria-pressed={flow}
-            className={clsx('mt-2 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold transition',
-              flow ? 'border-marigold-400 bg-marigold-400 text-plum-950' : 'border-white/20 text-paper-200 hover:bg-white/10')}>
-            <span aria-hidden="true" className={clsx('size-2 rounded-full', flow ? 'bg-plum-950' : 'bg-paper-400')} />
-            {t('voice.dictateWithFlow')}
-          </button>
         </div>
-        <button type="button" onClick={toggleMic} disabled={!canMic}
-          aria-pressed={listening} aria-label={listening ? t('voice.stopListening') : t('voice.startListening')}
-          className={clsx('grid size-16 shrink-0 place-items-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-40',
-            listening ? 'animate-pulse-ring bg-marigold-400 text-plum-950' : 'bg-white/10 text-paper-50 hover:bg-white/15')}>
-          {listening ? <Mic size={26} /> : canMic ? <Mic size={26} /> : <MicOff size={26} />}
+        <button
+          type="button"
+          disabled={!canMic}
+          onPointerDown={(e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            e.preventDefault();
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {
+              /* synthetic or unsupported pointer */
+            }
+            if (listening) {
+              startedThisPress.current = false;
+              pressDownAt.current = null;
+              void stopMic();
+            } else {
+              startedThisPress.current = true;
+              pressDownAt.current = performance.now();
+              void startMic();
+            }
+          }}
+          onPointerUp={() => {
+            if (!startedThisPress.current || pressDownAt.current === null) return;
+            const heldMs = performance.now() - pressDownAt.current;
+            pressDownAt.current = null;
+            startedThisPress.current = false;
+            if (heldMs >= HOLD_MIC_MS) {
+              void stopMic();
+            }
+          }}
+          onPointerCancel={() => {
+            pressDownAt.current = null;
+            startedThisPress.current = false;
+          }}
+          onClick={(e) => {
+            // Pointer taps are handled in pointerDown/Up; keyboard Enter/Space has detail === 0.
+            if (e.detail !== 0) return;
+            if (listening) void stopMic();
+            else void startMic();
+          }}
+          aria-pressed={listening}
+          aria-label={listening ? t('voice.stopListening') : t('voice.startListening')}
+          className={clsx(
+            'grid size-14 shrink-0 place-items-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-40',
+            listening ? 'animate-pulse-ring bg-marigold-400 text-plum-950' : 'bg-white/12 text-paper-50 hover:bg-white/20',
+          )}
+        >
+          {listening ? <Mic size={24} /> : canMic ? <Mic size={24} /> : <MicOff size={24} />}
         </button>
       </div>
 
-      {support && (
-        <p className="mt-3 text-xs text-paper-300" role="status">
-          {t('voice.typedCommandsOk', { native: support.native })} · {support.spokenValidated ? t('voice.spokenValidated') : t('voice.spokenUnvalidated')}
-        </p>
-      )}
-
-      {flow && <FlowHelp locale={language} name={languageName} />}
-
-      {!serverVoice && browserVoice && !browserConsent && !flow && (
-        <div className="mt-4 rounded-2xl bg-white/5 p-3 text-sm text-paper-200">
-          {t('voice.browserConsentText')}{' '}
-          <button type="button" onClick={() => setBrowserConsent(true)} className="font-semibold text-marigold-300 underline underline-offset-4">{t('voice.useBrowserSpeech')}</button>
-        </div>
-      )}
-
       {listening && (
-        <div className="mt-4 flex items-center gap-3" role="status">
-          <span className="flex h-6 items-end gap-1" aria-hidden="true">
+        <div className="mt-3 flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2 text-sm" role="status">
+          <span className="flex h-5 items-end gap-1" aria-hidden="true">
             {[0.5, 0.8, 1, 0.7, 0.9].map((k, i) => (
-              <span key={i} className="w-1.5 rounded-full bg-marigold-400 transition-[height]" style={{ height: `${Math.max(4, Math.min(24, level * 60 * k + 4))}px` }} />
+              <span key={i} className="w-1 rounded-full bg-marigold-400 transition-[height]" style={{ height: `${Math.max(4, Math.min(20, level * 52 * k + 4))}px` }} />
             ))}
           </span>
-          <span className="text-paper-200">{partial ? <>{t('voice.hearing')} <em>{partial}</em></> : t('voice.listeningPrompt')}</span>
+          <span className="truncate text-paper-200">{partial ? <>{t('voice.hearing')} <em>{partial}</em></> : t('voice.listeningPrompt')}</span>
         </div>
       )}
 
-      <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); void submit(text, dictated.current ? 'dictation' : 'typed'); }}>
+      <form className="mt-3.5 flex gap-2" onSubmit={(e) => { e.preventDefault(); void submit(text, dictated.current ? 'dictation' : 'typed'); }}>
         <label htmlFor="command" className="sr-only">{flow ? t('voice.dictateOrType') : t('voice.typeCommand')}</label>
         <input id="command" ref={inputRef} value={text} onChange={onCommandChange} onKeyDown={onCommandKeyDown} autoComplete="off"
-          placeholder={pending?.proposal.armed ? t('voice.sayConfirmCancel', { confirm: support?.examples?.confirm ?? 'haan', cancel: support?.examples?.cancel ?? 'nahi' })
-            : flow ? t('voice.holdFlowKey') : examples[0]}
+          placeholder={pending?.proposal.armed
+            ? t('voice.sayConfirmCancel', { confirm: support?.examples?.confirm ?? 'haan', cancel: support?.examples?.cancel ?? 'nahi' })
+            : t('voice.inputPlaceholder')}
           lang={language} dir={isRTL(language) ? 'rtl' : 'ltr'}
-          className="h-14 min-w-0 flex-1 rounded-2xl border border-white/15 bg-white/10 px-4 text-lg text-paper-50 placeholder:text-paper-400 focus:border-marigold-400 focus:outline-none" />
-        <Button type="submit" variant="primary" size="lg" loading={interpret.isPending}>{t('common.send')}</Button>
+          className="h-12 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/10 px-3.5 text-base text-paper-50 placeholder:text-paper-400 focus:border-marigold-400 focus:outline-none" />
+        <Button type="submit" variant="primary" size="md" className="h-12 rounded-xl px-4" loading={interpret.isPending}>{t('common.send')}</Button>
       </form>
 
       {flowSending && (
-        <p className="mt-2 text-sm text-marigold-300" role="status">{t('voice.flowSending')}</p>
+        <p className="mt-2 text-xs font-medium text-marigold-300" role="status">{t('voice.flowSending')}</p>
       )}
 
-      {!pending && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {examples.map((ex) => (
-            <button key={ex} type="button" onClick={() => void submit(ex)} className="rounded-full border border-white/15 px-3 py-1.5 text-xs text-paper-200 hover:bg-white/10">
-              {ex}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div ref={outcomeRef} aria-live="polite" className="mt-4 space-y-3 scroll-mb-4">
+      <div ref={outcomeRef} aria-live="polite" className="mt-3 space-y-2.5 scroll-mb-4 empty:hidden">
         {error && <ErrorNote onDismiss={() => setError(null)}>{error}</ErrorNote>}
         {clarifyKey && (
-          <div className="rounded-2xl bg-marigold-300 p-4 text-plum-950">
-            <p className="flex items-center gap-2 font-semibold"><Clock size={18} /> {t(clarifyKey)}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
+          <div className="rounded-xl bg-marigold-300 p-3.5 text-plum-950">
+            <p className="flex items-center gap-2 text-sm font-semibold"><Clock size={16} /> {t(clarifyKey)}</p>
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
               {[1, 2, 3, 4, 5, 6].map((b) => (
-                <button key={b} type="button" onClick={() => setText((prev) => `Bed ${b}, ${prev}`)} className="size-12 rounded-xl bg-plum-950 text-lg font-semibold text-paper-50">{b}</button>
+                <button key={b} type="button" onClick={() => setText((prev) => `Bed ${b}, ${prev}`)} className="size-10 rounded-xl bg-plum-950 text-base font-semibold text-paper-50">{b}</button>
               ))}
             </div>
           </div>
         )}
         {answer && (
-          <div className="rounded-2xl bg-white p-4 text-plum-900">
-            <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-plum-500"><Speaker size={14} /> {t(answer.labelKey)}</p>
-            <p className="text-lg leading-snug">{answer.textKey ? t(answer.textKey) : answer.text}</p>
+          <div className="rounded-xl bg-white p-3.5 text-plum-900">
+            <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-plum-500"><Speaker size={13} /> {t(answer.labelKey)}</p>
+            <p className="text-base leading-snug">{answer.textKey ? t(answer.textKey) : answer.text}</p>
           </div>
         )}
-        {savedKey && <p className="flex items-center gap-2 rounded-2xl bg-ok px-4 py-3 font-semibold text-white" role="status"><Check size={18} /> {t(savedKey)}</p>}
+        {savedKey && <p className="flex items-center gap-2 rounded-xl bg-ok px-3.5 py-2.5 text-sm font-semibold text-white" role="status"><Check size={16} /> {t(savedKey)}</p>}
         {pending && (
           <ProposalCard pending={pending} armed={pending.proposal.armed} busy={action.isPending} requiresRepeat={!!requiresRepeat}
             verified={verified} setVerified={setVerified} onConfirm={confirm} onCancel={cancel} onReplay={() => void readBackAndArm(pending)} i18n={i18n} />

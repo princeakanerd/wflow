@@ -1018,6 +1018,24 @@
         ],
         "type": "object"
       },
+      "DictationResult": {
+        "properties": {
+          "engine": {
+            "type": "string"
+          },
+          "fallback": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "engine",
+          "text"
+        ],
+        "type": "object"
+      },
       "Distribution": {
         "properties": {
           "median": {
@@ -1488,6 +1506,9 @@
           "language": {
             "type": "string"
           },
+          "languageConfirmed": {
+            "type": "boolean"
+          },
           "messages": {
             "items": {
               "oneOf": [
@@ -1560,6 +1581,15 @@
         },
         "type": "object"
       },
+      "FollowUpLanguageInput": {
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "FollowUpMessage": {
         "properties": {
           "at": {
@@ -1616,6 +1646,9 @@
           },
           "sentAt": {
             "format": "date-time",
+            "type": "string"
+          },
+          "source": {
             "type": "string"
           },
           "status": {
@@ -2858,6 +2891,36 @@
         },
         "type": "object"
       },
+      "SettingsInput": {
+        "additionalProperties": false,
+        "properties": {
+          "llmKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "llmModel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "llmUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "wisprKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "Shift": {
         "properties": {
           "actorId": {
@@ -3018,6 +3081,9 @@
             "type": "string"
           },
           "phrase": {
+            "type": "string"
+          },
+          "prompt": {
             "type": "string"
           },
           "proposalId": {
@@ -3653,7 +3719,7 @@
       "name": "Proprietary (hackathon prototype)"
     },
     "title": "Pehli Saans labour-room API",
-    "version": "2.6.0"
+    "version": "2.7.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -5947,6 +6013,76 @@
         ]
       }
     },
+    "/api/v1/followups/{id}/language": {
+      "put": {
+        "operationId": "setFollowUpLanguage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpLanguageInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "followUp": {
+                      "$ref": "#/components/schemas/FollowUp"
+                    }
+                  },
+                  "required": [
+                    "followUp"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Change the language of a follow-up, as the mother does by pressing 9 on a call; the question waiting to be asked is re-worded.",
+        "tags": [
+          "followup"
+        ]
+      }
+    },
     "/api/v1/followups/{id}/replies": {
       "post": {
         "operationId": "replyFollowUp",
@@ -7331,6 +7467,102 @@
         ]
       }
     },
+    "/api/v1/settings": {
+      "get": {
+        "operationId": "settings",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Which dictation and assistant engines are set up (never the keys).",
+        "tags": [
+          "platform"
+        ]
+      },
+      "put": {
+        "operationId": "updateSettings",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Set the Wispr Flow API key or the follow-up assistant; an empty value clears it. Keys are stored on the server only.",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/api/v1/shifts": {
       "post": {
         "operationId": "startShift",
@@ -8033,6 +8265,79 @@
         "summary": "Dictate free text: audio in, a formatted note draft out (nothing is saved).",
         "tags": [
           "notes"
+        ]
+      }
+    },
+    "/api/v1/voice/flow": {
+      "post": {
+        "operationId": "flowDictation",
+        "parameters": [
+          {
+            "description": "The nurse's language, e.g. hi-IN.",
+            "in": "query",
+            "name": "language",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "audio/wav": {
+              "schema": {
+                "contentMediaType": "audio/wav",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictationResult"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Push-to-talk dictation: a 16 kHz WAV clip transcribed by the Wispr Flow API, or the ward's recogniser without a key.",
+        "tags": [
+          "voice"
         ]
       }
     },
@@ -8825,6 +9130,40 @@
         },
         "security": [],
         "summary": "Twilio: apply a key press (1 yes, 2 no) or spoken answer and return the next question (query f, c, q, n, s).",
+        "tags": [
+          "followup"
+        ]
+      }
+    },
+    "/webhooks/voice/language": {
+      "post": {
+        "description": "Form body from Twilio; requires a valid `X-Twilio-Signature`. Returns TwiML.",
+        "operationId": "voiceCallLanguage",
+        "responses": {
+          "200": {
+            "content": {
+              "text/xml": {
+                "schema": {
+                  "contentMediaType": "text/xml",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "security": [],
+        "summary": "Twilio: the language question at the start of a call: 1 continues, 9 lists every language (query f, m, step).",
         "tags": [
           "followup"
         ]

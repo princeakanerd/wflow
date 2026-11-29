@@ -10,6 +10,7 @@ import (
 	"time"
 	"unicode"
 
+	"pehli-saans/backend/internal/assistant"
 	"pehli-saans/backend/internal/fault"
 	"pehli-saans/backend/internal/fhir"
 	"pehli-saans/backend/internal/i18n"
@@ -178,12 +179,20 @@ func (app *Service) FollowUpReply(ctx context.Context, actor ward.Actor, key, fo
 	if err != nil {
 		return nil, err
 	}
-	return app.store.Command(ctx, actor, key, "followup-reply:"+followUpID, body, func(s *ward.State, _ Tx) (map[string]any, error) {
-		f, err := s.FollowUpByID(followUpID)
+	answer := ""
+	if in.ButtonID == "" && in.Text != "" {
+		snap, err := app.store.Load(ctx)
 		if err != nil {
 			return nil, err
 		}
-		f, err = s.ReceiveFollowUpReply(actor, followUpID, in, classifyReply(in.Text, f.Language), s.Now(app.clock()))
+		f, err := snap.FollowUpByID(followUpID)
+		if err != nil {
+			return nil, err
+		}
+		answer, in.AnswerSource, in.AssistantText = app.readReply(ctx, f, in.Text, false)
+	}
+	return app.store.Command(ctx, actor, key, "followup-reply:"+followUpID, body, func(s *ward.State, _ Tx) (map[string]any, error) {
+		f, err := s.ReceiveFollowUpReply(actor, followUpID, in, answer, s.Now(app.clock()))
 		return map[string]any{"followUp": f}, err
 	})
 }
@@ -209,10 +218,11 @@ func (app *Service) FollowUpVoiceReply(ctx context.Context, actor ward.Actor, fo
 	if strings.TrimSpace(t.Transcript) == "" {
 		return nil, fault.Invalid("NO_SPEECH", "No speech was heard in the reply.")
 	}
+	answer, source, said := app.readReply(ctx, f, t.Transcript, true)
 	var updated *ward.FollowUp
 	err = app.store.Mutate(ctx, func(s *ward.State) (bool, error) {
-		updated, err = s.ReceiveFollowUpReply(actor, followUpID, ward.ReplyInput{Text: t.Transcript},
-			classifyReply(t.Transcript, f.Language), s.Now(app.clock()))
+		updated, err = s.ReceiveFollowUpReply(actor, followUpID, ward.ReplyInput{Text: t.Transcript, AnswerSource: source, AssistantText: said},
+			answer, s.Now(app.clock()))
 		return err == nil, err
 	})
 	if err != nil {
@@ -287,6 +297,7 @@ func (app *Service) WhatsAppWebhook(ctx context.Context, body []byte) (map[strin
 	// Voice notes are downloaded and transcribed before the write
 	// transaction, never inside it.
 	heard := app.transcribeVoiceNotes(ctx, inbound)
+	decided := app.readInbound(ctx, inbound, heard)
 	err = app.store.Mutate(ctx, func(s *ward.State) (bool, error) {
 		changed := false
 		now := s.Now(app.clock())
@@ -315,12 +326,12 @@ func (app *Service) WhatsAppWebhook(ctx context.Context, body []byte) (map[strin
 				in.Text = "[voice note]"
 				if t, ok := heard[m.ProviderID]; ok {
 					in.Text = truncateReply("[voice note] " + t)
-					answer = voiceNoteAnswer(classifyReply(t, f.Language))
 				}
 			case m.Unsupported:
 				in.Text = "[attachment]"
-			case m.ButtonID == "":
-				answer = classifyReply(m.Text, f.Language)
+			}
+			if d, ok := decided[m.ProviderID]; ok {
+				answer, in.AnswerSource, in.AssistantText = d.answer, d.source, d.said
 			}
 			if _, err := s.ReceiveFollowUpReply(webhookActor, f.ID, in, answer, now); err != nil {
 				return false, err
@@ -446,4 +457,125 @@ func careOperation(s *ward.State, actor ward.Actor, op, target string, body []by
 		return map[string]any{"task": t}, true, err
 	}
 	return nil, false, fmt.Errorf("not a care operation: %s", op)
+}
+
+// assistantClient is the follow-up language model, if one is set up
+// (System → Assistant, or PEHLI_LLM_URL).
+func (app *Service) assistantClient() *assistant.Client {
+	st := app.currentSettings()
+	if st.LLMURL == "" {
+		return nil
+	}
+	return &assistant.Client{URL: st.LLMURL, Key: st.LLMKey, Model: st.LLMModel}
+}
+
+// readReply decides a typed or spoken reply [BFR-FUP-07, BFR-FUP-10]. The
+// rules decide a bare yes or no and every button. The assistant reads what
+// they cannot (a sentence, a question, another way of saying it) and can
+// only move towards caution: it may turn a reply into a danger sign, or
+// read an unclear typed reply as "no"; it never clears a "yes", and a
+// spoken "no" is still asked again (BFR-FUP-06). When she asked something,
+// it returns a short answer in her language from the hospital's own
+// counselling text.
+func (app *Service) readReply(ctx context.Context, f *ward.FollowUp, text string, spoken bool) (answer, source, said string) {
+	answer, source = classifyReply(text, f.Language), "rules"
+	if spoken {
+		answer = voiceNoteAnswer(answer)
+	}
+	a := app.assistantClient()
+	if a == nil || answer == "yes" || strings.TrimSpace(text) == "" || len(strings.Fields(text)) <= 1 && answer != "unclear" {
+		return answer, source, ""
+	}
+	var question string
+	for _, c := range f.CheckIns {
+		if c.Status == "in_progress" && c.Current < len(ward.FollowUpQuestions) {
+			question = i18n.Get(f.Language).FollowUpText(ward.FollowUpQuestions[c.Current])
+		}
+	}
+	if question == "" {
+		return answer, source, ""
+	}
+	cat := i18n.Get(f.Language)
+	advice := cat.Counselling["postpartum_danger"] + " " + cat.Counselling["newborn_danger"] + " " + cat.Counselling["breastfeeding"]
+	actx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	u, err := a.Understand(actx, assistant.Turn{Language: f.Language, LanguageName: cat.Name, Question: question,
+		Reply: text, Counselling: advice, Emergency: f.EmergencyNumber})
+	if err != nil {
+		app.metrics.Inc("pehli_assistant_total", "Follow-up assistant readings by outcome.", "outcome", "error")
+		return answer, source, ""
+	}
+	app.metrics.Inc("pehli_assistant_total", "Follow-up assistant readings by outcome.", "outcome", u.Answer)
+	switch {
+	case u.Answer == "yes" || u.Urgent:
+		// Anything urgent counts as a danger sign: she is told to come in
+		// and her ASHA is alerted, even if it was not what was asked.
+		answer, source = "yes", "assistant"
+	case u.Answer == "no" && answer == "unclear" && !spoken && !u.Asked:
+		// A question is not an answer: "can I bathe?" says nothing about
+		// bleeding, so it is answered and the question asked again.
+		answer, source = "no", "assistant"
+	}
+	return answer, source, u.Reply
+}
+
+type decision struct{ answer, source, said string }
+
+// readInbound decides each WhatsApp text or transcribed voice note before
+// the write transaction, since the assistant is a network call.
+func (app *Service) readInbound(ctx context.Context, inbound []messaging.Inbound, heard map[string]string) map[string]decision {
+	out := map[string]decision{}
+	var s *ward.State
+	for _, m := range inbound {
+		if m.ButtonID != "" || m.Unsupported {
+			continue
+		}
+		text, spoken := m.Text, false
+		if m.MediaID != "" {
+			t, ok := heard[m.ProviderID]
+			if !ok {
+				continue
+			}
+			text, spoken = t, true
+		}
+		if s == nil {
+			var err error
+			if s, err = app.store.Load(ctx); err != nil {
+				return out
+			}
+		}
+		f, err := s.ActiveFollowUpByPhone(m.From)
+		if err != nil {
+			continue
+		}
+		a, src, said := app.readReply(ctx, f, text, spoken)
+		out[m.ProviderID] = decision{a, src, said}
+	}
+	return out
+}
+
+// FollowUpLanguageInput changes the language of a follow-up.
+type FollowUpLanguageInput struct {
+	Language string `json:"language"`
+}
+
+// SetFollowUpLanguage applies a language chosen on the call simulator (as
+// pressing 9 does on a real call) or by staff.
+func (app *Service) SetFollowUpLanguage(ctx context.Context, actor ward.Actor, followUpID string, body []byte) (map[string]any, error) {
+	if err := actor.RequireWriter(); err != nil {
+		return nil, err
+	}
+	in, err := input.Decode[FollowUpLanguageInput](body)
+	if err != nil {
+		return nil, err
+	}
+	var f *ward.FollowUp
+	err = app.store.Mutate(ctx, func(s *ward.State) (bool, error) {
+		if err := s.ChooseCallLanguage(followUpID, "", in.Language, s.Now(app.clock())); err != nil {
+			return false, err
+		}
+		f, err = s.FollowUpByID(followUpID)
+		return true, err
+	})
+	return map[string]any{"followUp": f}, err
 }

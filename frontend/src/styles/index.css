@@ -177,6 +177,12 @@
     font-size: 1.125rem;
     line-height: 1.55;
   }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @keyframes scrollcue {

@@ -475,6 +475,21 @@ Found while testing v2.4: every process spent 474 ms at start-up (6.0 s under th
 | BFR-ABD-05 | Fidelius encryption interoperable with ABDM's Java reference: reproduces the Fidelius CLI's published vectors byte for byte. Transfers push the encrypted DischargeSummaryRecord with an MD5 checksum and notify TRANSFERRED or FAILED. | Done v2.6 |
 | BFR-ABD-06 | ABHA verification by OTP (M1), patient-initiated discovery, and acting as a Health Information User to fetch the mother's antenatal history (M3). | Not built |
 
+### 16.6 Fixes from the demo run (v2.7)
+
+A test of the demo script found these problems; each is fixed and tested.
+
+| ID | Problem found | Fix | Status |
+|---|---|---|---|
+| BFR-OPS-02 | The mic said "Voice is not configured" with only a voice (text-to-speech) engine running. | The app checks for a speech-to-text engine; without one the mic uses the browser's recogniser at once (with a one-line disclosure). `make demo` starts Whisper, Piper and the app together. | Done v2.7 |
+| BFR-ACC-07 | Read-backs sounded foreign: eSpeak, and an American English voice. | Indian voices first in every language: macOS voices (Rishi, Lekha, Vani, Geeta, Piya, Soumya), then Indian Piper voices (`make voices`: Gujarati, Marathi, Malayalam, Nepali, Urdu and more), eSpeak last; no American voice is used for English. The browser fallback only picks a voice of the same language. A round trip (voice → Whisper) scores 0.85–1.0 for hi, en, ta, kn, ur, bn, mr, te. | Done v2.7; Punjabi, Assamese, Sindhi and Odia still use eSpeak |
+| BFR-ACC-08 | "Dhadkan 140" asked "Which bed?" only in writing. | Every question back, chart answer and "not on the chart" is also spoken, in the nurse's language, by the ward's voice (`/voice/speak` prompt). | Done v2.7 |
+| BFR-INT-02 | "Please drink some water" was shown but not spoken. | The phrase is spoken in the selected language by the ward's voice. | Done v2.7 |
+| BFR-LNG-20 | With English selected, "ha" did not confirm a read-back and was taken as a new command. | While a read-back waits, a bare yes or no in any of the fifteen languages (and romanised forms: ha, haan ji, theek hai, nahin…) confirms or cancels it. | Done v2.7 |
+| BFR-LNG-19 | Wispr Flow only worked with the desktop app running; its tips sent the nurse to Flow's own settings. | Flow runs inside the app: hold Option (or Fn) or the mic, speak, let go. The clip goes to the Wispr Flow API (key set in System → Connections, stored on the server only) in the language chosen at the top, with the ward vocabulary as dictionary context; without a key the ward's own recogniser is used and the app says so. | Done v2.7 (the Flow API is invite-only; tested against its documented contract) |
+| BFR-FUP-10 | The follow-up conversation looked hard-coded. | A language model (local Gemma 3 through llama.cpp, or any OpenAI-compatible endpoint) reads replies the rules cannot, and answers the mother's questions from the counselling text. It can only move towards caution. | Done v2.7 |
+| BFR-FUP-11 | A call could not change language. | Each call names its language; 9 lists all fifteen. | Done v2.7 |
+
 ### 16.6 Version plan
 
 | Version | Theme | Requirements |
@@ -483,3 +498,4 @@ Found while testing v2.4: every process spent 474 ms at start-up (6.0 s under th
 | 2.4.0 | Voice-call follow-up | BFR-FUP-09 |
 | 2.5.0 | FHIR profiled for ABDM | BFR-FHR-04 |
 | 2.6.0 | ABDM exchange as HIP | BFR-ABD-03–05 |
+| 2.7.0 | Fixes from the demo run | BFR-OPS-02, BFR-ACC-07–08, BFR-INT-02, BFR-LNG-19–20, BFR-FUP-10–11 |

@@ -170,40 +170,217 @@ export function startBrowserRecognition(opts: { language: Locale; onEvent: (e: C
 }
 
 let currentAudio: HTMLAudioElement | null = null;
+let currentUrl: string | null = null;
+let currentMode: 'server' | 'browser' | null = null;
+let isPaused = false;
+let speakSeq = 0;
+
+/** Indian voices, preferred by name when the browser has several. */
+const INDIAN_VOICES = ['Rishi', 'Aman', 'Tara', 'Veena', 'Lekha', 'Vani', 'Geeta', 'Piya', 'Soumya', 'Google'];
 
 /**
- * Speak through the ward's own voice engine (POST /voice/speak, which only
- * speaks server-held text such as a read-back or alert). Without an engine,
- * fall back to the browser's voices with the same text.
+ * The browser voice for a language: the same language and region first
+ * (an Indian English voice for en-IN, never an American one when an Indian
+ * one exists), then any voice of the same language. Never a voice of
+ * another language, which would mispronounce every word.
  */
-export async function speak(opts: { request?: Record<string, unknown>; text: string; language: Locale; rate?: number }): Promise<'server' | 'browser' | 'none'> {
+export function pickVoice(language: Locale, voices: SpeechSynthesisVoice[] = speechSynthesis.getVoices()): SpeechSynthesisVoice | undefined {
+  const norm = (l: string) => l.replace('_', '-').toLowerCase();
+  const lang = language.toLowerCase();
+  const rank = (v: SpeechSynthesisVoice) => {
+    const i = INDIAN_VOICES.findIndex((n) => v.name.startsWith(n));
+    return i < 0 ? INDIAN_VOICES.length : i;
+  };
+  const exact = voices.filter((v) => norm(v.lang) === lang).sort((a, b) => rank(a) - rank(b));
+  if (exact[0]) return exact[0];
+  const base = lang.slice(0, 2);
+  return voices.filter((v) => norm(v.lang).split('-')[0] === base).sort((a, b) => rank(a) - rank(b))[0];
+}
+
+/**
+ * Speak through the ward's own voice engine, which has Indian voices for
+ * every language: a read-back, alert, narration or phrase by reference, or a
+ * short prompt of the app's own wording. If the engine cannot, the
+ * browser's voice for the same language speaks the same text.
+ */
+export async function speak(opts: { request?: Record<string, unknown>; text: string; language: Locale; rate?: number; server?: boolean; onEnd?: () => void }): Promise<'server' | 'browser' | 'none'> {
   stopSpeaking();
-  if (opts.request) {
+  const seq = speakSeq;
+  const finish = () => {
+    if (seq === speakSeq) {
+      currentMode = null;
+      isPaused = false;
+      opts.onEnd?.();
+    }
+  };
+  const body = opts.request ?? (opts.text ? { prompt: opts.text } : undefined);
+  if (body && opts.server !== false) {
     try {
-      const wav = await request<Blob>('/voice/speak', { method: 'POST', body: { language: opts.language, ...opts.request }, accept: 'blob' });
+      const wav = await request<Blob>('/voice/speak', { method: 'POST', body: { language: opts.language, ...(opts.rate ? { rate: opts.rate } : {}), ...body }, accept: 'blob' });
+      if (seq !== speakSeq) return 'none';
       const url = URL.createObjectURL(wav);
-      currentAudio = new Audio(url);
-      currentAudio.onended = () => URL.revokeObjectURL(url);
-      await currentAudio.play();
+      const audio = new Audio(url);
+      currentAudio = audio;
+      currentUrl = url;
+      currentMode = 'server';
+      const done = () => {
+        if (currentUrl === url) {
+          URL.revokeObjectURL(url);
+          currentUrl = null;
+        }
+        if (currentAudio === audio) currentAudio = null;
+        finish();
+      };
+      audio.onended = done;
+      audio.onerror = done;
+      // If paused while synthesis was still in flight, keep audio ready at 0:00.
+      if (isPaused) return 'server';
+      await audio.play();
+      if (seq !== speakSeq) {
+        audio.pause();
+        done();
+        return 'none';
+      }
       return 'server';
     } catch {
-      /* no engine: fall through */
+      if (seq !== speakSeq) return 'none';
+      /* no engine for this language: fall through */
     }
   }
   if ('speechSynthesis' in window && opts.text) {
+    // Voices load asynchronously; until they have, let the browser choose
+    // by language. Once loaded, never speak in another language's voice.
+    const loaded = speechSynthesis.getVoices().length > 0;
+    const voice = loaded ? pickVoice(opts.language) : undefined;
+    if (loaded && !voice) {
+      finish();
+      return 'none';
+    }
     const u = new SpeechSynthesisUtterance(opts.text);
     u.lang = opts.language;
     u.rate = opts.rate ?? 0.95;
-    const voice = speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-').startsWith(opts.language.slice(0, 2)));
     if (voice) u.voice = voice;
+    u.onend = finish;
+    u.onerror = finish;
+    currentMode = 'browser';
     speechSynthesis.speak(u);
+    if (isPaused) speechSynthesis.pause();
     return 'browser';
   }
+  finish();
   return 'none';
 }
 
+export function pauseSpeaking(): void {
+  isPaused = true;
+  if (currentAudio) {
+    currentAudio.pause();
+  } else if (currentMode === 'browser' && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    speechSynthesis.pause();
+  }
+}
+
+export function resumeSpeaking(): boolean {
+  isPaused = false;
+  if (currentAudio) {
+    void currentAudio.play();
+    return true;
+  }
+  if (currentMode === 'browser' && typeof window !== 'undefined' && 'speechSynthesis' in window && (speechSynthesis.paused || speechSynthesis.speaking)) {
+    speechSynthesis.resume();
+    return true;
+  }
+  return false;
+}
+
+export function restartSpeaking(): boolean {
+  isPaused = false;
+  if (currentAudio) {
+    currentAudio.currentTime = 0;
+    void currentAudio.play();
+    return true;
+  }
+  return false;
+}
+
 export function stopSpeaking(): void {
-  currentAudio?.pause();
-  currentAudio = null;
+  speakSeq++;
+  isPaused = false;
+  currentMode = null;
+  if (currentAudio) {
+    currentAudio.onended = null;
+    currentAudio.onerror = null;
+    currentAudio.pause();
+    currentAudio = null;
+  }
+  if (currentUrl) {
+    URL.revokeObjectURL(currentUrl);
+    currentUrl = null;
+  }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+/** A push-to-talk recording: stop() returns the clip as 16 kHz mono WAV. */
+export interface ClipRecorder {
+  stop(): Promise<Blob>;
+  cancel(): void;
+}
+
+/** Wraps 16-bit mono PCM at 16 kHz in a WAV header. */
+export function pcmToWav(chunks: Int16Array[]): Blob {
+  const samples = chunks.reduce((n, c) => n + c.length, 0);
+  const buf = new ArrayBuffer(44 + samples * 2);
+  const v = new DataView(buf);
+  const str = (o: number, s: string) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+  str(0, 'RIFF');
+  v.setUint32(4, 36 + samples * 2, true);
+  str(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, 16000, true);
+  v.setUint32(28, 32000, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  str(36, 'data');
+  v.setUint32(40, samples * 2, true);
+  let o = 44;
+  for (const c of chunks) for (const s of c) { v.setInt16(o, s, true); o += 2; }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
+/** Records the microphone until stop(), for Wispr Flow push-to-talk. */
+export async function recordClip(onLevel?: (level: number) => void): Promise<ClipRecorder> {
+  const media = await navigator.mediaDevices.getUserMedia({ audio: MIC_CONSTRAINTS });
+  const ctx = new AudioContext();
+  await ctx.audioWorklet.addModule('/pcm-worklet.js');
+  const source = ctx.createMediaStreamSource(media);
+  const node = new AudioWorkletNode(ctx, 'pcm-downsampler');
+  const chunks: Int16Array[] = [];
+  node.port.onmessage = (msg: MessageEvent<{ pcm: ArrayBuffer; level: number }>) => {
+    chunks.push(new Int16Array(msg.data.pcm));
+    onLevel?.(msg.data.level);
+  };
+  source.connect(node);
+  const close = () => {
+    node.port.onmessage = null;
+    source.disconnect();
+    node.disconnect();
+    media.getTracks().forEach((t) => t.stop());
+    void ctx.close();
+  };
+  return {
+    async stop() {
+      // Let the last 100 ms frame arrive before closing.
+      await new Promise((r) => setTimeout(r, 150));
+      close();
+      return pcmToWav(chunks);
+    },
+    cancel: close,
+  };
+}
+
+/** Sends a push-to-talk clip to Wispr Flow (or the ward's recogniser). */
+export async function transcribeFlow(clip: Blob, language: Locale): Promise<{ text: string; engine: string; fallback?: string }> {
+  return request(`/voice/flow?language=${encodeURIComponent(language)}`, { method: 'POST', rawBody: clip, contentType: 'audio/wav' });
 }

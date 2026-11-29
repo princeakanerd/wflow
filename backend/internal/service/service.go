@@ -56,6 +56,8 @@ type Service struct {
 	callAudio        callAudio
 	hfrID            string
 	abdm             *abdm.Gateway
+	settings         *settingsStore
+	wisprURL         string
 }
 
 // WithTranslator attaches a machine translator for notes; nil disables it.

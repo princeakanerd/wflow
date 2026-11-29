@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flowLanguageTip, trackInsertion, type Burst } from './WisprFlow';
+import { trackInsertion, type Burst } from './WisprFlow';
 
 describe('trackInsertion', () => {
   it('treats a paste or a whole phrase in one event as dictation', () => {
@@ -28,12 +28,3 @@ describe('trackInsertion', () => {
   });
 });
 
-describe('flowLanguageTip', () => {
-  it('follows what Wispr documents and lists, and claims nothing else', () => {
-    expect(flowLanguageTip('hi-IN', 'Hindi')).toMatch(/Hinglish/);
-    expect(flowLanguageTip('en-IN', 'English')).toMatch(/by itself/);
-    expect(flowLanguageTip('ta-IN', 'Tamil')).toMatch(/^Select Tamil in Flow/);
-    expect(flowLanguageTip('as-IN', 'Assamese')).toMatch(/^Select Assamese in Flow/);
-    expect(flowLanguageTip('kn-IN', 'Kannada')).toMatch(/not in Flow's language list/);
-  });
-});

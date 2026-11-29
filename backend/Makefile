@@ -1,7 +1,7 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION:v%=%)
 
-.PHONY: all build test race vet fmt lint cover run clean validate-fhir train eval-speech eval-languages eval-human openapi soak train-langid web run-web
+.PHONY: demo voices all build test race vet fmt lint cover run clean validate-fhir train eval-speech eval-languages eval-human openapi soak train-langid web run-web
 
 all: lint test build
 
@@ -83,3 +83,11 @@ clean:
 # plain R4 and ABDM-profiled (docs/FHIR_VALIDATION.md). Needs Java 17+.
 validate-fhir:
 	./scripts/validate-fhir.sh
+
+# voices downloads the Indian Piper voices into models/piper (about 600 MB).
+voices:
+	./scripts/download-voices.sh
+
+# demo runs the full local stack: Whisper, the Indian voices and the web app.
+demo:
+	./scripts/run-demo.sh

@@ -22,8 +22,8 @@ test('the ward board shows every bed and its state', async ({ page }) => {
   for (const name of ['Sunita', 'Rukhsana', 'Meena', 'Pooja']) {
     await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
   }
-  await expect(page.getByRole('button', { name: /Bed 4.*Pooja.*1 alert/ })).toBeVisible();
-  await expect(page.getByText('Empty')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: /Bed 4.*1 alert.*Pooja/ })).toBeVisible();
+  await expect(page.getByText('Empty', { exact: true })).toHaveCount(2);
   await expect(page.getByText('Synthetic data', { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -40,11 +40,13 @@ test('a spoken reading is read back, confirmed and charted', async ({ page }) =>
   expect((await spoken(page)).some((s) => s.text.includes('140'))).toBe(true);
   await save.click();
   await expect(page.getByText('Saved and time-stamped.')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Bed 3.*Meena/ })).toContainText('140');
+  await expect(page.getByRole('heading', { name: 'Meena' })).toBeVisible();
+  await expect(page.getByText('140 bpm').first()).toBeVisible();
   // The chart and its table view agree.
-  await page.getByRole('button', { name: /Bed 3.*Meena/ }).click();
   await page.getByRole('tab', { name: 'Table' }).click();
   await expect(page.getByRole('table')).toContainText('140 bpm');
+  await page.getByRole('button', { name: 'Back to beds' }).click();
+  await expect(page.getByRole('button', { name: /Bed 3.*Meena/ })).toBeVisible();
 });
 
 test('"nahi" cancels without saving', async ({ page }) => {
@@ -53,7 +55,7 @@ test('"nahi" cancels without saving', async ({ page }) => {
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await page.getByRole('button', { name: /Nahi/ }).click();
   await expect(page.getByText('Cancelled. Nothing was saved.')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Bed 2.*Rukhsana/ })).toContainText('132');
+  await expect(page.getByText('132 bpm').first()).toBeVisible();
 });
 
 test('questions are answered from the chart, and a reading without a bed asks which bed', async ({ page }) => {
@@ -86,6 +88,7 @@ test('the Sentinel, alerts and their actions work on a stalled labour', async ({
   await page.keyboard.press('Escape');
   // 7 cm was first documented 70 min before 10:40; the countdown starts at 135 min.
   await advance(request, 5);
+  await page.getByRole('button', { name: 'Back to beds' }).click();
   await page.getByRole('button', { name: /Bed 3.*Meena/ }).click();
   await expect(page.getByText('Cervix 7 cm for 2 h 15 min; review threshold in 45 min')).toBeVisible();
 });
@@ -115,10 +118,11 @@ test('commands work in Tamil, and Hinglish still works with Tamil selected', asy
   await page.goto('/app');
   await page.locator('#nurse-language').selectOption('ta-IN');
   const dock = page.getByRole('region', { name: ta['voice.title']! });
-  await expect(dock.getByText(/தமிழ்:.*✓/)).toBeVisible();
+  await expect(dock.getByText(ta['voice.micInstruction']!)).toBeVisible();
 
-  // The server's tested Tamil example: "bed …, heartbeat one hundred and forty".
-  await dock.getByRole('button', { name: /நூற்று நாற்பது/ }).first().click();
+  // Type a Tamil command ("bed 3, heartbeat one hundred and forty").
+  await page.locator('#command').fill('படுக்கை 3, இதயத் துடிப்பு நூற்று நாற்பது');
+  await dock.getByRole('button', { name: ta['common.send']! }).click();
   const card = page.getByRole('alertdialog', { name: ta['voice.confirmReadbackAria']! });
   await expect(card).toContainText('140');
   await card.getByRole('button', { name: ta['bed.haanSave']! }).click();
@@ -142,7 +146,7 @@ test('an exceptional spoken value needs a bedside recheck before it saves', asyn
   await expect(save).toBeEnabled();
   await save.click();
   await expect(page.getByText('Saved and time-stamped.')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Bed 3.*Meena/ })).toContainText('40');
+  await expect(page.getByText('40 bpm').first()).toBeVisible();
 });
 
 test('typed handover opens the handover, and a phrasebook line is offered for the mother', async ({ page }) => {

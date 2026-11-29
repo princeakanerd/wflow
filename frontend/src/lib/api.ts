@@ -55,7 +55,7 @@ export function setToken(token: string | null): void {
 }
 
 export interface RequestOptions {
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PUT';
   body?: unknown;
   rawBody?: Blob;
   contentType?: string;

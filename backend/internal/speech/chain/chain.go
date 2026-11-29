@@ -18,6 +18,7 @@ import (
 
 	"pehli-saans/backend/internal/fault"
 	"pehli-saans/backend/internal/speech"
+	"pehli-saans/backend/internal/speech/lang"
 	"pehli-saans/backend/internal/telemetry"
 )
 
@@ -175,6 +176,10 @@ func (c *Chain) Synthesize(ctx context.Context, text, locale string) ([]byte, er
 	if len(c.tts) == 0 {
 		return nil, errUnconfigured
 	}
+	spoken := lang.PrepareSpeech(text, locale)
+	if len([]rune(text)) <= 2500 && len([]rune(spoken)) > 2500 {
+		spoken = text
+	}
 	var attempts []speech.Attempt
 	supported := false
 	for _, n := range c.tts {
@@ -187,7 +192,7 @@ func (c *Chain) Synthesize(ctx context.Context, text, locale string) ([]byte, er
 			continue
 		}
 		t0 := c.now()
-		audio, err := n.Synthesize(ctx, text, locale)
+		audio, err := n.Synthesize(ctx, spoken, locale)
 		elapsed := c.now().Sub(t0)
 		if err == nil {
 			n.record(c.now(), "")

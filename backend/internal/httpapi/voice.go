@@ -130,3 +130,42 @@ func (a *api) voiceCommand(w http.ResponseWriter, r *http.Request, actor ward.Ac
 	jsonReply(w, http.StatusOK, data)
 	return nil
 }
+
+// dictateClip transcribes a push-to-talk clip with Wispr Flow (or the local
+// recogniser) for the command box.
+func (a *api) dictateClip(w http.ResponseWriter, r *http.Request, actor ward.Actor) error {
+	locale := r.URL.Query().Get("language")
+	if !speech.ValidLanguage(locale) {
+		return fault.Invalid("INVALID_OPTION", "Language is unsupported.")
+	}
+	if kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); kind != "audio/wav" && kind != "audio/x-wav" {
+		return fault.New(415, "UNSUPPORTED_AUDIO", "Send 16 kHz WAV audio.")
+	}
+	payload, err := requestBody(w, r, 4_000_000)
+	if err != nil {
+		return err
+	}
+	res, err := a.app.DictateClip(r.Context(), actor, payload, locale)
+	if err != nil {
+		return err
+	}
+	jsonReply(w, http.StatusOK, res)
+	return nil
+}
+
+func (a *api) updateSettings(w http.ResponseWriter, r *http.Request, actor ward.Actor) error {
+	body, err := jsonBody(w, r)
+	if err != nil {
+		return err
+	}
+	in, err := input.Decode[service.SettingsInput](body)
+	if err != nil {
+		return err
+	}
+	data, err := a.app.UpdateSettings(actor, in)
+	if err != nil {
+		return err
+	}
+	jsonReply(w, http.StatusOK, data)
+	return nil
+}

@@ -31,8 +31,15 @@ func (c *Client) WithName(name string) *Client {
 	return &cp
 }
 
-// DefaultVoices are the voices the project documents and tests.
-var DefaultVoices = map[string]string{"hi-IN": "hi_IN-pratham-medium", "en-IN": "en_US-lessac-medium"}
+// DefaultVoices are Indian voices from rhasspy/piper-voices (make
+// voices downloads them). English has none: an American voice is not used
+// for an Indian ward; the macOS or Sarvam English (India) voice speaks it.
+var DefaultVoices = map[string]string{
+	"hi-IN": "hi_IN-priyamvada-medium", "mr-IN": "mr_IN-google-medium", "gu-IN": "gu_IN-google-medium",
+	"ml-IN": "ml_IN-meera-medium", "ne-IN": "ne_NP-google-medium", "ur-IN": "ur_PK-aegis_female-medium",
+	"te-IN": "te_IN-padmavathi-medium", "ta-IN": "ta_IN-google-medium", "kn-IN": "kn_IN-google-medium",
+	"bn-IN": "bn_BD-google-medium",
+}
 
 func New(base string, voices map[string]string, timeout time.Duration) *Client {
 	if len(voices) == 0 {

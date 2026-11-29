@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Check, X } from '../components/icons';
 import { Badge, ErrorNote } from '../components/ui';
 import { useI18n } from '../i18n';
-import { getToken, setToken } from '../lib/api';
+import { getToken, request, setToken } from '../lib/api';
 import { LOCALES } from '../lib/format';
-import { useCapabilities, useConfig, useLanguages, useProviders } from '../lib/queries';
+import { useCapabilities, useConfig, useLanguages, useProviders, useSettings } from '../lib/queries';
 import { usePrefs } from './prefs';
 
 export function SystemPage() {
@@ -30,7 +31,9 @@ export function SystemPage() {
       <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Stat label={t('system.signedInAs')} value={caps.data ? `${caps.data.actor.initials} · ${role(caps.data.actor.role)}` : '—'} />
         <Stat label={t('system.apiVersion')} value={caps.data?.version ?? '—'} />
-        <Stat label={t('system.voiceEngine')} value={providers.data?.status.available ? providers.data.status.provider : t('system.noneTypingMode')} />
+        <Stat label={t('system.voiceEngine')} value={providers.data?.status.providers?.length
+          ? ['stt', 'tts'].map((c) => providers.data!.status.providers!.filter((p) => p.capability === c).map((p) => p.name).join(', ')).filter(Boolean).join(' · ')
+          : t('system.noneTypingMode')} />
       </section>
 
       <label className="flex items-center justify-between gap-4 rounded-[22px] bg-white p-5 shadow-sm dark:bg-plum-900">
@@ -40,6 +43,8 @@ export function SystemPage() {
         </span>
         <input type="checkbox" role="switch" checked={night} onChange={(e) => setNight(e.target.checked)} className="size-6 accent-plum-700" />
       </label>
+
+      <Connections />
 
       {getToken() && (
         <button type="button" className="text-sm underline underline-offset-4" onClick={() => { setToken(null); location.reload(); }}>{t('system.signOutTab')}</button>
@@ -95,5 +100,60 @@ function Stat({ label, value }: { label: string; value: string }) {
       <p className="text-sm text-ink-soft dark:text-paper-300">{label}</p>
       <p className="mt-1 text-xl font-semibold">{value}</p>
     </div>
+  );
+}
+
+/** Keys for Wispr Flow and the follow-up assistant, set from the app. The
+ * server keeps them; they are never shown again. */
+function Connections() {
+  const { t, describeError } = useI18n();
+  const settings = useSettings();
+  const qc = useQueryClient();
+  const [wispr, setWispr] = useState('');
+  const [llmUrl, setLlmUrl] = useState('');
+  const [llmModel, setLlmModel] = useState('');
+  const [note, setNote] = useState<string | null>(null);
+  const save = async (body: Record<string, string>) => {
+    setNote(null);
+    try {
+      await request('/settings', { method: 'PUT', body });
+      await qc.invalidateQueries({ queryKey: ['settings'] });
+      setNote(t('settings.saved'));
+      setWispr('');
+    } catch (e) {
+      setNote(describeError(e));
+    }
+  };
+  const state = (on?: boolean) => <Badge tone={on ? 'ok' : 'pending'}>{on ? t('settings.configured') : t('settings.notConfigured')}</Badge>;
+  const input = 'h-11 w-full rounded-xl border border-plum-900/15 bg-white px-3 text-sm dark:border-white/15 dark:bg-plum-950';
+  return (
+    <section aria-label={t('settings.title')} className="rounded-[26px] bg-white p-6 shadow-sm dark:bg-plum-900">
+      <h2 className="font-display text-3xl text-plum-900 dark:text-paper-50">{t('settings.title')}</h2>
+      <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
+        <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); void save({ wisprKey: wispr }); }}>
+          <p className="flex items-center gap-2 font-semibold">{t('settings.wisprTitle')} {state(settings.data?.wisprConfigured)}</p>
+          <p className="text-sm text-ink-soft dark:text-paper-300">{t('settings.wisprHelp')}</p>
+          <label className="sr-only" htmlFor="wispr-key">{t('settings.keyLabel')}</label>
+          <input id="wispr-key" type="password" autoComplete="off" value={wispr} onChange={(e) => setWispr(e.target.value)} placeholder={t('settings.keyLabel')} className={input} />
+          <div className="flex gap-2">
+            <button type="submit" disabled={!wispr.trim()} className="h-10 rounded-full bg-plum-800 px-5 text-sm font-semibold text-paper-50 disabled:opacity-40">{t('settings.save')}</button>
+            {settings.data?.wisprConfigured && <button type="button" onClick={() => void save({ wisprKey: '' })} className="h-10 rounded-full px-4 text-sm underline">{t('settings.clear')}</button>}
+          </div>
+        </form>
+        <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); void save({ llmUrl, llmModel }); }}>
+          <p className="flex items-center gap-2 font-semibold">{t('settings.llmTitle')} {state(settings.data?.llmConfigured)}</p>
+          <p className="text-sm text-ink-soft dark:text-paper-300">{t('settings.llmHelp')}</p>
+          <label className="sr-only" htmlFor="llm-url">{t('settings.llmUrl')}</label>
+          <input id="llm-url" value={llmUrl} onChange={(e) => setLlmUrl(e.target.value)} placeholder={t('settings.llmUrl')} className={input} dir="ltr" />
+          <label className="sr-only" htmlFor="llm-model">{t('settings.llmModel')}</label>
+          <input id="llm-model" value={llmModel} onChange={(e) => setLlmModel(e.target.value)} placeholder={settings.data?.llmModel || t('settings.llmModel')} className={input} dir="ltr" />
+          <div className="flex gap-2">
+            <button type="submit" disabled={!llmUrl.trim()} className="h-10 rounded-full bg-plum-800 px-5 text-sm font-semibold text-paper-50 disabled:opacity-40">{t('settings.save')}</button>
+            {settings.data?.llmConfigured && <button type="button" onClick={() => void save({ llmUrl: '', llmModel: '' })} className="h-10 rounded-full px-4 text-sm underline">{t('settings.clear')}</button>}
+          </div>
+        </form>
+      </div>
+      {note && <p className="mt-3 text-sm" role="status">{note}</p>}
+    </section>
   );
 }

@@ -20,8 +20,7 @@ test.beforeEach(async ({ request, page }) => {
 test('a sentence dictated with Wispr Flow is sent by itself, verified and saved by dictation', async ({ page }) => {
   const errors = watchConsole(page);
   await page.goto('/app');
-  await expect(page.getByRole('button', { name: 'Dictate with Wispr Flow' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('Wispr Flow dictation is on.')).toBeVisible();
+  await expect(page.getByText('Hold or press the mic to speak, and press again to stop.')).toBeVisible();
   await expectAccessible(page);
 
   const box = page.getByLabel('Dictate with Wispr Flow or type a command');
@@ -39,7 +38,7 @@ test('a sentence dictated with Wispr Flow is sent by itself, verified and saved 
   await expect(box).toBeFocused();
   await page.keyboard.insertText('Yes, that’s correct.');
   await expect(page.getByText('Saved and time-stamped.')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Bed 3.*Meena/ })).toContainText('140');
+  await expect(page.getByText('140 bpm').first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -86,7 +85,7 @@ test('Nepali and Sindhi, added from Flow’s language list, chart by dictation',
   const card = page.getByRole('alertdialog');
 
   await page.locator('#nurse-language').selectOption('ne-IN');
-  await expect(page.getByText(/नेपाली:.*✓/)).toBeVisible();
+  await expect(page.getByText(ne['voice.micInstruction']!)).toBeVisible();
   await box.focus();
   // "छ" is both six and "is": here it is "is".
   await page.keyboard.insertText('बेड ३ को धड्कन १४० छ।');
@@ -97,8 +96,7 @@ test('Nepali and Sindhi, added from Flow’s language list, chart by dictation',
   await page.locator('#nurse-language').selectOption('sd-IN');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(box).toHaveAttribute('dir', 'rtl');
-  await page.getByRole('button', { name: sd['flow.showTips']! }).click();
-  await expect(page.getByText('Flow → Settings → Languages', { exact: false })).toBeVisible();
+  await expect(page.getByText(sd['voice.micInstruction']!)).toBeVisible();
   await box.focus();
   await page.keyboard.insertText('بيڊ 2، ڌڙڪڻ 136 آهي۔');
   await expect(card).toContainText('136');
@@ -106,11 +104,9 @@ test('Nepali and Sindhi, added from Flow’s language list, chart by dictation',
   await expectAccessible(page);
 });
 
-test('Flow mode can be turned off and its tips name the right language setting', async ({ page }) => {
+test('typed input works cleanly when Flow mode is off', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pehli.flow', 'false'));
   await page.goto('/app');
-  await page.getByRole('button', { name: 'Flow tips' }).click();
-  await expect(page.getByText('Flow recognises English by itself.')).toBeVisible();
-  await page.getByRole('button', { name: 'Dictate with Wispr Flow' }).click();
-  await expect(page.getByText('Wispr Flow dictation is on.')).toBeHidden();
+  await expect(page.getByText('Hold or press the mic to speak, and press again to stop.')).toBeVisible();
   await expect(page.getByLabel('Type a command', { exact: true })).toBeVisible();
 });

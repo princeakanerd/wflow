@@ -2,11 +2,13 @@ package main
 
 import (
 	"os/exec"
+	"runtime"
 
 	"pehli-saans/backend/internal/config"
 	"pehli-saans/backend/internal/speech"
 	"pehli-saans/backend/internal/speech/chain"
 	"pehli-saans/backend/internal/speech/espeak"
+	"pehli-saans/backend/internal/speech/macos"
 	"pehli-saans/backend/internal/speech/piper"
 	"pehli-saans/backend/internal/speech/sarvam"
 	"pehli-saans/backend/internal/speech/whisper"
@@ -52,6 +54,21 @@ func buildVoice(cfg config.Voice, metrics *telemetry.Registry, lookPath func(str
 			}
 			if path != "" && path != "off" {
 				tts = append(tts, espeak.New(path, cfg.Timeout))
+			}
+		case "mms":
+			if cfg.MMSTTSURL != "" {
+				voices := map[string]string{"pa-IN": "mms-tts-pan", "as-IN": "mms-tts-asm", "or-IN": "mms-tts-ory"}
+				tts = append(tts, piper.New(cfg.MMSTTSURL, voices, cfg.Timeout).WithName("mms (non-commercial)"))
+			}
+		case "macos":
+			path := cfg.MacosSay
+			if path == "" && runtime.GOOS == "darwin" {
+				path, _ = lookPath("say")
+			}
+			if path != "" && path != "off" {
+				if e := macos.New(path, cfg.Timeout, macos.Installed(path)); len(e.Locales()) > 0 {
+					tts = append(tts, e)
+				}
 			}
 		case "sarvam":
 			if cfg.SarvamKey != "" {
