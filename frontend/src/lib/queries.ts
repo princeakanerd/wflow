@@ -96,6 +96,16 @@ export function useInterpret() {
   });
 }
 
+/** Saves what the nurse said about a mother as a note on her chart. */
+export function useAddNote() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ encounterId, ...body }: { encounterId: string; text: string; language: string; kind: 'progress'; source: 'typed' | 'dictated' }) =>
+      post<{ note: unknown }>(`/encounters/${encounterId}/notes`, body),
+    onSuccess: refresh,
+  });
+}
+
 export function useProposalAction() {
   const refresh = useRefresh();
   return useMutation({

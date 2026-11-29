@@ -601,6 +601,12 @@
   "followup.docTitle": "ফলো-আপ · পেহলি সাঁস",
   "followup.eyebrow": "ছুটীৰ পিছত",
   "followup.heading": "প্ৰসৱোত্তৰ ফলো-আপ",
+  "followup.subtitleSimple": "ঘৰত আৰোগ্য পৰীক্ষা: ২৪ ঘণ্টা, ৪৮ ঘণ্টা, দিন ৭ আৰু সপ্তাহ ৬।",
+  "followup.openCheckIn": "পৰীক্ষা খোলক",
+  "followup.backToMothers": "সকলো মাতৃ",
+  "followup.manage": "বিকল্প",
+  "followup.alertReported": "মনোযোগ প্ৰয়োজন",
+  "followup.onTrack": "স্বাভাৱিক",
   "followup.channel": "চেনেল:",
   "followup.simulatorNote": "তলৰ ছিমুলেটেড ফোনত উত্তৰ টেপ কৰা হয়; WhatsApp কনফিগাৰ থাকিলে ৱেব-হুকৰ জৰিয়তে আহে।",
   "followup.advanceDay": "ৱাৰ্ড ঘড়ী ১ দিন আগবঢ়াওক",
@@ -713,5 +719,12 @@
   "settings.llmModel": "মডেল",
   "settings.saved": "ছেভ হ'ল।",
   "voice.clarify.READING_REQUIRED": "বেড {bed}ৰ কোনটো ৰিডিং?",
-  "voice.clarify.BED_EMPTY": "বেড {bed} খালী। কোনটো বেড?"
+  "voice.clarify.BED_EMPTY": "বেড {bed} খালী। কোনটো বেড?",
+  "voice.assistantLabel": "সহায়ক",
+  "voice.assistantUrgent": "জৰুৰী: চিকিৎসকক মাতক",
+  "voice.noteOffer": "{name}, বেড {bed}: আপুনি এইটো তেওঁৰ চাৰ্টত টোকা হিচাপে সাঁচিব পাৰে।",
+  "voice.saveNote": "{name} (বেড {bed})ৰ বাবে টোকা সাঁচক",
+  "voice.openBed": "বেড {bed} খোলক",
+  "voice.noteSaved": "টোকা {name}ৰ চাৰ্টত সাঁচি থোৱা হ'ল।",
+  "bed.notes": "টোকা"
 }

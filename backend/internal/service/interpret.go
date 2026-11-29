@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"pehli-saans/backend/internal/assistant"
 	"pehli-saans/backend/internal/fault"
 	"pehli-saans/backend/internal/i18n"
 	"pehli-saans/backend/internal/input"
@@ -90,6 +91,7 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 	opts := speech.Options{Speech: in.Kind == "speech" || in.Kind == "dictation", Confidence: in.Confidence,
 		Unvalidated: in.Kind == "speech" && !speech.SupportedLocale(in.Language)}
 	var cmd speech.Command
+	var reading *assistant.CommandReading
 	understood := false
 	if in.ProposalID != "" {
 		// A read-back is waiting: a bare yes or no in any language answers
@@ -102,7 +104,7 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 		// The language model reads the command and asks only for what is
 		// missing [BFR-LNG-21]; without it, the grammar below decides.
 		var reply map[string]any
-		cmd, reply, understood = app.understandCommand(ctx, state, &in, captured, now, opts)
+		cmd, reply, understood, reading = app.understandCommand(ctx, state, &in, captured, now, opts)
 		if reply != nil {
 			return tag(reply), nil
 		}
@@ -176,6 +178,13 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 					texts[l] = i18n.Get(l).Phrases[id]
 				}
 				return tag(map[string]any{"intent": "phrase", "phrase": id, "texts": texts}), nil
+			}
+		}
+		if reading != nil && (cmd.Intent == "other" || cmd.Intent == "clarify" && (reading.Intent == "note" || cmd.Code == "REPEAT_COMMAND")) {
+			// Not a chart command: answer what she said instead of
+			// "that is not on the chart" [BFR-LNG-22].
+			if reply := assistantReply(state, in, *reading, now); reply != nil {
+				return tag(reply), nil
 			}
 		}
 		if detection.Method == "" {

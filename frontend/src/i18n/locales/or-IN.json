@@ -601,6 +601,12 @@
   "followup.docTitle": "ଫଲୋ-ଅପ୍ · ପେହଲି ସାଂସ",
   "followup.eyebrow": "ଛୁଟି ପରେ",
   "followup.heading": "ପ୍ରସବୋତ୍ତର ଫଲୋ-ଅପ୍",
+  "followup.subtitleSimple": "ଘରେ ସୁସ୍ଥତା ଯାଞ୍ଚ: ୨୪ ଘଣ୍ଟା, ୪୮ ଘଣ୍ଟା, ଦିନ ୭ ଓ ସପ୍ତାହ ୬।",
+  "followup.openCheckIn": "ଯାଞ୍ଚ ଖୋଲନ୍ତୁ",
+  "followup.backToMothers": "ସମସ୍ତ ମା’",
+  "followup.manage": "ବିକଳ୍ପ",
+  "followup.alertReported": "ଧ୍ୟାନ ଆବଶ୍ୟକ",
+  "followup.onTrack": "ସ୍ୱାଭାବିକ",
   "followup.channel": "ଚ୍ୟାନେଲ୍:",
   "followup.simulatorNote": "ତଳ ସିମୁଲେଟେଡ୍ ଫୋନରେ ଉତ୍ତର ଟ୍ୟାପ୍ କରାଯାଏ; WhatsApp କନଫିଗର୍ ଥିଲେ ୱେବହୁକ୍ ମାଧ୍ୟମରେ ଆସେ।",
   "followup.advanceDay": "ୱାର୍ଡ ଘଣ୍ଟା ୧ ଦିନ ଆଗକୁ ବଢ଼ାନ୍ତୁ",
@@ -713,5 +719,12 @@
   "settings.llmModel": "ମଡେଲ",
   "settings.saved": "ସେଭ ହେଲା।",
   "voice.clarify.READING_REQUIRED": "ବେଡ୍ {bed} ପାଇଁ କେଉଁ ରିଡିଂ?",
-  "voice.clarify.BED_EMPTY": "ବେଡ୍ {bed} ଖାଲି ଅଛି। କେଉଁ ବେଡ୍?"
+  "voice.clarify.BED_EMPTY": "ବେଡ୍ {bed} ଖାଲି ଅଛି। କେଉଁ ବେଡ୍?",
+  "voice.assistantLabel": "ସହାୟକ",
+  "voice.assistantUrgent": "ଜରୁରୀ: ଡାକ୍ତରଙ୍କୁ ଡାକନ୍ତୁ",
+  "voice.noteOffer": "{name}, ବେଡ୍ {bed}: ଆପଣ ଏହାକୁ ତାଙ୍କ ଚାର୍ଟରେ ନୋଟ୍ ଭାବେ ସଞ୍ଚୟ କରିପାରିବେ।",
+  "voice.saveNote": "{name} (ବେଡ୍ {bed}) ପାଇଁ ନୋଟ୍ ସଞ୍ଚୟ କରନ୍ତୁ",
+  "voice.openBed": "ବେଡ୍ {bed} ଖୋଲନ୍ତୁ",
+  "voice.noteSaved": "ନୋଟ୍ {name}ଙ୍କ ଚାର୍ଟରେ ସଞ୍ଚିତ ହେଲା।",
+  "bed.notes": "ନୋଟ୍"
 }

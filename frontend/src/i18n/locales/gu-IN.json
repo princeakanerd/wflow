@@ -601,6 +601,12 @@
   "followup.docTitle": "ફોલો-અપ · પહેલી સાંસ",
   "followup.eyebrow": "રજા પછી",
   "followup.heading": "પ્રસૂતિ પછીનું ફોલો-અપ",
+  "followup.subtitleSimple": "ઘરે રિકવરી તપાસ: 24 કલાક, 48 કલાક, દિવસ 7 અને અઠવાડિયું 6.",
+  "followup.openCheckIn": "તપાસ ખોલો",
+  "followup.backToMothers": "બધી માતાઓ",
+  "followup.manage": "વિકલ્પો",
+  "followup.alertReported": "ધ્યાન જરૂરી",
+  "followup.onTrack": "સામાન્ય",
   "followup.channel": "માધ્યમ:",
   "followup.simulatorNote": "નીચેના સિમ્યુલેટેડ ફોન પર ટેપ કરીને જવાબ અપાય છે; WhatsApp ગોઠવેલ હોય ત્યારે વેબહુક દ્વારા આવે છે.",
   "followup.advanceDay": "વોર્ડ ઘડિયાળ 1 દિવસ આગળ વધારો",
@@ -713,5 +719,12 @@
   "settings.llmModel": "મૉડલ",
   "settings.saved": "સેવ થયું.",
   "voice.clarify.READING_REQUIRED": "બેડ {bed} નું કયું રીડિંગ?",
-  "voice.clarify.BED_EMPTY": "બેડ {bed} ખાલી છે. કયો બેડ?"
+  "voice.clarify.BED_EMPTY": "બેડ {bed} ખાલી છે. કયો બેડ?",
+  "voice.assistantLabel": "સહાયક",
+  "voice.assistantUrgent": "તાત્કાલિક: ડૉક્ટરને બોલાવો",
+  "voice.noteOffer": "{name}, બેડ {bed}: તમે આને તેમના ચાર્ટ પર નોંધ તરીકે સાચવી શકો છો.",
+  "voice.saveNote": "{name} (બેડ {bed}) માટે નોંધ સાચવો",
+  "voice.openBed": "બેડ {bed} ખોલો",
+  "voice.noteSaved": "નોંધ {name}ના ચાર્ટ પર સચવાઈ.",
+  "bed.notes": "નોંધો"
 }

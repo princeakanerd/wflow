@@ -601,6 +601,12 @@
   "followup.docTitle": "ఫాలో-అప్ · పెహ్లీ సాన్స్",
   "followup.eyebrow": "డిశ్చార్జ్ తర్వాత",
   "followup.heading": "ప్రసవానంతర ఫాలో-అప్",
+  "followup.subtitleSimple": "ఇంటి వద్ద ఆరోగ్య తనిఖీలు: 24 గం, 48 గం, 7వ రోజు, 6వ వారం.",
+  "followup.openCheckIn": "చెక్-ఇన్ తెరవండి",
+  "followup.backToMothers": "అందరు తల్లులు",
+  "followup.manage": "ఎంపికలు",
+  "followup.alertReported": "శ్రద్ధ అవసరం",
+  "followup.onTrack": "సాధారణం",
   "followup.channel": "ఛానెల్:",
   "followup.simulatorNote": "జవాబులు క్రింది నమూనా ఫోన్‌లో ట్యాప్ చేయబడతాయి; WhatsApp సెట్ చేసినట్లయితే అవి webhook ద్వారా వస్తాయి.",
   "followup.advanceDay": "వార్డు గడియారాన్ని 1 రోజు ముందుకు జరుపు",
@@ -713,5 +719,12 @@
   "settings.llmModel": "మోడల్",
   "settings.saved": "సేవ్ అయింది.",
   "voice.clarify.READING_REQUIRED": "బెడ్ {bed}కి ఏ రీడింగ్?",
-  "voice.clarify.BED_EMPTY": "బెడ్ {bed} ఖాళీగా ఉంది. ఏ బెడ్?"
+  "voice.clarify.BED_EMPTY": "బెడ్ {bed} ఖాళీగా ఉంది. ఏ బెడ్?",
+  "voice.assistantLabel": "సహాయకుడు",
+  "voice.assistantUrgent": "అత్యవసరం: డాక్టర్‌ను పిలవండి",
+  "voice.noteOffer": "{name}, బెడ్ {bed}: దీన్ని ఆమె చార్ట్‌లో నోట్‌గా సేవ్ చేయవచ్చు.",
+  "voice.saveNote": "{name} (బెడ్ {bed}) కోసం నోట్ సేవ్ చేయండి",
+  "voice.openBed": "బెడ్ {bed} తెరవండి",
+  "voice.noteSaved": "నోట్ {name} చార్ట్‌లో సేవ్ అయింది.",
+  "bed.notes": "నోట్స్"
 }

@@ -48,3 +48,32 @@ func TestOnlySaidNumbersAreKept(t *testing.T) {
 		t.Fatal("no value, not grounded")
 	}
 }
+
+// TestRemarksAreAnsweredNotRejected: a remark about a mother is offered as
+// a note on her chart, an urgent one is flagged, and a reply in the wrong
+// script is never shown [BFR-LNG-22].
+func TestRemarksAreAnsweredNotRejected(t *testing.T) {
+	state := ward.DemoState()
+	now := state.Now(time.Now())
+	in := VoiceInput{Transcript: "Meena is on emergency", Language: "en-IN"}
+	got := assistantReply(state, in, assistant.CommandReading{Intent: "note", Bed: 3, Urgent: true,
+		Reply: "Meena in bed 3 is on emergency. Call the doctor now."}, now)
+	if got["intent"] != "assistant" || got["kind"] != "note" || got["name"] != "Meena" || got["encounterId"] == nil ||
+		got["urgent"] != true || got["said"] != in.Transcript {
+		t.Fatalf("note: %+v", got)
+	}
+	// A bed nobody is in cannot hold a note.
+	if got := assistantReply(state, in, assistant.CommandReading{Intent: "note", Bed: 6, Reply: "Noted."}, now); got["kind"] != "other" {
+		t.Fatalf("empty bed: %+v", got)
+	}
+	// Hindi selected, English reply: dropped; with nothing left to say the
+	// usual prompt is kept.
+	hi := VoiceInput{Transcript: "नमस्ते", Language: "hi-IN"}
+	if got := assistantReply(state, hi, assistant.CommandReading{Intent: "other", Reply: "Hello there"}, now); got != nil {
+		t.Fatalf("wrong script: %+v", got)
+	}
+	// Commands are never answered in words.
+	if got := assistantReply(state, in, assistant.CommandReading{Intent: "record", Bed: 3, Reply: "x"}, now); got != nil {
+		t.Fatalf("record: %+v", got)
+	}
+}

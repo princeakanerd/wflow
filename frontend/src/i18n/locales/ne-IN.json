@@ -601,6 +601,12 @@
   "followup.docTitle": "फलो-अप · पहली साँस",
   "followup.eyebrow": "डिस्चार्जपछि",
   "followup.heading": "सुत्केरीपछिको फलो-अप",
+  "followup.subtitleSimple": "घरमा स्वास्थ्य जाँच: २४ घण्टा, ४८ घण्टा, दिन ७ र हप्ता ६।",
+  "followup.openCheckIn": "चेक-इन खोल्नुहोस्",
+  "followup.backToMothers": "सबै आमाहरू",
+  "followup.manage": "विकल्पहरू",
+  "followup.alertReported": "ध्यान आवश्यक",
+  "followup.onTrack": "सामान्य",
   "followup.channel": "माध्यम:",
   "followup.simulatorNote": "जवाफहरू तलको सिम्युलेटेड फोनमा ट्याप गरिन्छन्; WhatsApp सेट गरिएको खण्डमा वेबहुकबाट आउँछन्।",
   "followup.advanceDay": "वार्ड घडी 1 दिन अगाडि सार्नुहोस्",
@@ -713,5 +719,12 @@
   "settings.llmModel": "मोडेल",
   "settings.saved": "सेभ भयो।",
   "voice.clarify.READING_REQUIRED": "बेड {bed} को कुन रिडिङ?",
-  "voice.clarify.BED_EMPTY": "बेड {bed} खाली छ। कुन बेड?"
+  "voice.clarify.BED_EMPTY": "बेड {bed} खाली छ। कुन बेड?",
+  "voice.assistantLabel": "सहायक",
+  "voice.assistantUrgent": "जरुरी: डाक्टरलाई बोलाउनुहोस्",
+  "voice.noteOffer": "{name}, बेड {bed}: तपाईं यसलाई उहाँको चार्टमा नोटको रूपमा सुरक्षित गर्न सक्नुहुन्छ।",
+  "voice.saveNote": "{name} (बेड {bed}) को लागि नोट सुरक्षित गर्नुहोस्",
+  "voice.openBed": "बेड {bed} खोल्नुहोस्",
+  "voice.noteSaved": "नोट {name} को चार्टमा सुरक्षित भयो।",
+  "bed.notes": "नोटहरू"
 }

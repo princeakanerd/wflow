@@ -601,6 +601,12 @@
   "followup.docTitle": "ফলো-আপ · পেহলি সাঁস",
   "followup.eyebrow": "ছুটির পর",
   "followup.heading": "প্রসবোত্তর ফলো-আপ",
+  "followup.subtitleSimple": "বাড়িতে সুস্থতার খোঁজ: ২৪ ঘণ্টা, ৪৮ ঘণ্টা, দিন ৭ এবং সপ্তাহ ৬।",
+  "followup.openCheckIn": "চেক-ইন খুলুন",
+  "followup.backToMothers": "সব মা",
+  "followup.manage": "বিকল্প",
+  "followup.alertReported": "মনোযোগ প্রয়োজন",
+  "followup.onTrack": "স্বাভাবিক",
   "followup.channel": "চ্যানেল:",
   "followup.simulatorNote": "নিচের সিমুলেটেড ফোনে উত্তর ট্যাপ করা হয়; WhatsApp কনফিগার করা থাকলে ওয়েবহুকের মাধ্যমে আসে।",
   "followup.advanceDay": "ওয়ার্ড ঘড়ি ১ দিন এগিয়ে দিন",
@@ -713,5 +719,12 @@
   "settings.llmModel": "মডেল",
   "settings.saved": "সেভ হয়েছে।",
   "voice.clarify.READING_REQUIRED": "বেড {bed}-এর কোন রিডিং?",
-  "voice.clarify.BED_EMPTY": "বেড {bed} খালি। কোন বেড?"
+  "voice.clarify.BED_EMPTY": "বেড {bed} খালি। কোন বেড?",
+  "voice.assistantLabel": "সহকারী",
+  "voice.assistantUrgent": "জরুরি: ডাক্তার ডাকুন",
+  "voice.noteOffer": "{name}, বেড {bed}: আপনি এটি তাঁর চার্টে নোট হিসেবে সংরক্ষণ করতে পারেন।",
+  "voice.saveNote": "{name} (বেড {bed})-এর জন্য নোট সংরক্ষণ করুন",
+  "voice.openBed": "বেড {bed} খুলুন",
+  "voice.noteSaved": "নোট {name}-এর চার্টে সংরক্ষিত হয়েছে।",
+  "bed.notes": "নোট"
 }

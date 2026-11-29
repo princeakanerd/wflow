@@ -601,6 +601,12 @@
   "followup.docTitle": "फॉलो-अप · पहली साँस",
   "followup.eyebrow": "सुटीनंतर",
   "followup.heading": "प्रसूतीनंतरचा फॉलो-अप",
+  "followup.subtitleSimple": "घरी प्रकृती तपासणी: २४ तास, ४८ तास, दिवस ७ आणि आठवडा ६.",
+  "followup.openCheckIn": "तपासणी उघडा",
+  "followup.backToMothers": "सर्व माता",
+  "followup.manage": "पर्याय",
+  "followup.alertReported": "लक्ष आवश्यक",
+  "followup.onTrack": "सुरळीत",
   "followup.channel": "माध्यम:",
   "followup.simulatorNote": "उत्तरे खालील सिम्युलेटेड फोनवर टॅप केली जातात; WhatsApp सेट असल्यास ती वेबहुकद्वारे येतात.",
   "followup.advanceDay": "वॉर्ड घड्याळ 1 दिवस पुढे न्या",
@@ -713,5 +719,12 @@
   "settings.llmModel": "मॉडेल",
   "settings.saved": "सेव्ह झाले.",
   "voice.clarify.READING_REQUIRED": "बेड {bed} चे कोणते रीडिंग?",
-  "voice.clarify.BED_EMPTY": "बेड {bed} रिकामा आहे. कोणता बेड?"
+  "voice.clarify.BED_EMPTY": "बेड {bed} रिकामा आहे. कोणता बेड?",
+  "voice.assistantLabel": "सहाय्यक",
+  "voice.assistantUrgent": "तातडीचे: डॉक्टरांना बोलवा",
+  "voice.noteOffer": "{name}, बेड {bed}: तुम्ही हे त्यांच्या चार्टवर नोट म्हणून जतन करू शकता.",
+  "voice.saveNote": "{name} (बेड {bed}) साठी नोट जतन करा",
+  "voice.openBed": "बेड {bed} उघडा",
+  "voice.noteSaved": "नोट {name} यांच्या चार्टवर जतन झाली.",
+  "bed.notes": "नोट्स"
 }

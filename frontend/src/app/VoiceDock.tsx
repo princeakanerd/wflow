@@ -6,8 +6,8 @@ import { setVoiceGlow } from '../components/SiriEdgeGlow';
 import { Badge, Button, ErrorNote } from '../components/ui';
 import { useI18n, type I18n, type I18nKey } from '../i18n';
 import { isRTL, pick } from '../lib/format';
-import { useInterpret, useLanguages, useProposalAction, useProviders, useSettings } from '../lib/queries';
-import type { InterpretResult, Messages, Proposal, ReadbackLine } from '../lib/types';
+import { useAddNote, useInterpret, useLanguages, useProposalAction, useProviders, useSettings } from '../lib/queries';
+import type { InterpretResult, Locale, Messages, Proposal, ReadbackLine } from '../lib/types';
 import { browserRecognitionAvailable, recordClip, speak, startBrowserRecognition, startServerStream, transcribeFlow, type Capture, type ClipRecorder } from '../lib/voice';
 import { usePrefs } from './prefs';
 import { QuickEntry } from './QuickEntry';
@@ -46,7 +46,11 @@ export function VoiceDock({ onBed, featured = false }: { onBed?: (bed: number) =
   const [text, setText] = useState('');
   const [partial, setPartial] = useState('');
   const [pending, setPending] = useState<Pending | null>(null);
-  const [answer, setAnswer] = useState<{ labelKey: I18nKey; text?: string; textKey?: I18nKey } | null>(null);
+  const [answer, setAnswer] = useState<{ labelKey: I18nKey; text?: string; textKey?: I18nKey; urgent?: boolean } | null>(null);
+  // A remark about a mother the assistant offers to save as a note.
+  const [note, setNote] = useState<{ encounterId: string; name: string; bed: number; text: string; language: string; source: 'typed' | 'dictated' } | null>(null);
+  const addNote = useAddNote();
+  const lastKind = useRef<SourceKind>('typed');
   const navigate = useNavigate();
   const [clarifyKey, setClarifyKey] = useState<I18nKey | null>(null);
   // Words for the clarify prompt ({bed}), and whether the bed is what is
@@ -55,6 +59,7 @@ export function VoiceDock({ onBed, featured = false }: { onBed?: (bed: number) =
   const [askBed, setAskBed] = useState(false);
   const lastSaid = useRef('');
   const [savedKey, setSavedKey] = useState<I18nKey | null>(null);
+  const [savedParams, setSavedParams] = useState<Record<string, string | number>>({});
   const [error, setError] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
   const [level, setLevel] = useState(0);
@@ -87,6 +92,7 @@ export function VoiceDock({ onBed, featured = false }: { onBed?: (bed: number) =
 
   const reset = () => {
     setAnswer(null);
+    setNote(null);
     setClarifyKey(null);
     setSavedKey(null);
     setError(null);
@@ -146,6 +152,19 @@ export function VoiceDock({ onBed, featured = false }: { onBed?: (bed: number) =
       void speak({ ...(phrase ? { request: { phrase } } : {}), text: said, language, server: serverSpeech });
       return;
     }
+    if (result.intent === 'assistant') {
+      // Not a chart command: the assistant answers what she said, and
+      // offers a remark about a mother as a note on her chart.
+      const r = result as { kind?: string; reply?: string; urgent?: boolean; bed?: number; name?: string; encounterId?: string; said?: string; language?: string };
+      const said = r.reply ?? (r.kind === 'note' && r.name ? t('voice.noteOffer', { name: r.name, bed: r.bed ?? '' }) : t('voice.notOnChart'));
+      setAnswer({ labelKey: r.urgent ? 'voice.assistantUrgent' : 'voice.assistantLabel', text: said, urgent: !!r.urgent });
+      if (r.kind === 'note' && r.encounterId && r.name && r.bed) {
+        setNote({ encounterId: r.encounterId, name: r.name, bed: r.bed, text: r.said ?? lastSaid.current,
+          language: r.language ?? language, source: lastKind.current === 'typed' ? 'typed' : 'dictated' });
+      }
+      void speak({ text: said, language: (r.language as Locale | undefined) ?? language, server: serverSpeech });
+      return;
+    }
     if (result.intent === 'clarify') {
       // Asked aloud as well as shown, in the selected language: the nurse's
       // eyes and hands are on the mother.
@@ -180,6 +199,7 @@ export function VoiceDock({ onBed, featured = false }: { onBed?: (bed: number) =
     burst.current = null;
     if (!trimmed) return;
     lastSaid.current = trimmed.replace(/^Bed \d+, /, '');
+    lastKind.current = kind;
     reset();
     const p = pendingRef.current;
     try {
@@ -231,6 +251,19 @@ export function VoiceDock({ onBed, featured = false }: { onBed?: (bed: number) =
     if (MODIFIER_KEYS.has(e.key) || e.ctrlKey || e.metaKey || e.key === 'Enter') return;
     editing.current = true;
     if (flowTimer.current !== undefined) stopFlowTimer();
+  }
+
+  async function saveNote() {
+    if (!note) return;
+    try {
+      const { encounterId, text, language: lang, source } = note;
+      await addNote.mutateAsync({ encounterId, text, language: lang, kind: 'progress', source });
+      setNote(null);
+      setSavedKey('voice.noteSaved');
+      setSavedParams({ name: note.name });
+    } catch (e) {
+      setError(describeError(e));
+    }
   }
 
   async function confirm() {
@@ -596,12 +629,27 @@ export function VoiceDock({ onBed, featured = false }: { onBed?: (bed: number) =
                 </div>
               )}
               {answer && (
-                <div className="rounded-xl bg-white p-3.5 text-plum-900">
-                  <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-plum-500"><Speaker size={13} /> {t(answer.labelKey)}</p>
+                <div className={`rounded-xl p-3.5 text-plum-900 ${answer.urgent ? 'border-2 border-alert bg-alert-soft' : 'bg-white'}`}>
+                  <p className={`mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide ${answer.urgent ? 'text-alert' : 'text-plum-500'}`}>
+                    {answer.urgent ? <AlertTriangle size={13} /> : <Speaker size={13} />} {t(answer.labelKey)}
+                  </p>
                   <p className="text-base leading-snug">{answer.textKey ? t(answer.textKey) : answer.text}</p>
+                  {note && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button type="button" disabled={addNote.isPending}
+                        onClick={() => void saveNote()}
+                        className="rounded-xl bg-plum-950 px-3.5 py-2 text-sm font-semibold text-paper-50 disabled:opacity-60">
+                        {t('voice.saveNote', { name: note.name, bed: note.bed })}
+                      </button>
+                      <button type="button" onClick={() => onBed?.(note.bed)}
+                        className="rounded-xl border border-plum-200 px-3.5 py-2 text-sm font-semibold text-plum-900">
+                        {t('voice.openBed', { bed: note.bed })}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
-              {savedKey && <p className="flex items-center gap-2 rounded-xl bg-ok px-3.5 py-2.5 text-sm font-semibold text-white" role="status"><Check size={16} /> {t(savedKey)}</p>}
+              {savedKey && <p className="flex items-center gap-2 rounded-xl bg-ok px-3.5 py-2.5 text-sm font-semibold text-white" role="status"><Check size={16} /> {t(savedKey, savedParams)}</p>}
               {pending && (
                 <ProposalCard pending={pending} armed={pending.proposal.armed} busy={action.isPending} requiresRepeat={!!requiresRepeat}
                   verified={verified} setVerified={setVerified} onConfirm={confirm} onCancel={cancel} onReplay={() => void readBackAndArm(pending)} i18n={i18n} />

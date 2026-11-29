@@ -184,3 +184,26 @@ test('the ward app meets WCAG 2.1 AA in another language too, Sentinel cards inc
   await expect(page.getByRole('region', { name: hi['bed.sentinelAria']! })).toBeVisible();
   await expectAccessible(page);
 });
+
+test('a remark about a mother is answered, flagged when urgent, and saved as a note on tap', async ({ page }) => {
+  await page.goto('/app/bed/3');
+  await expect(page.getByRole('heading', { name: 'Meena' })).toBeVisible();
+  const encounterId = await page.evaluate(async () => {
+    const r = await fetch('/api/v1/ward');
+    const w = (await r.json()) as { beds: { bed: number; encounter?: { id: string } }[] };
+    return w.beds.find((b) => b.bed === 3)!.encounter!.id;
+  });
+  // The local model is not part of this run: stand in for its reply.
+  await page.route('**/api/v1/voice/interpret', (route) =>
+    route.fulfill({ json: { intent: 'assistant', kind: 'note', urgent: true, bed: 3, name: 'Meena', encounterId,
+      said: 'Meena is on emergency', language: 'en-IN', reply: 'Meena in bed 3 is on emergency. Call the doctor now.' } }));
+  await command(page, 'Meena is on emergency');
+  await expect(page.getByText('Urgent: call the doctor')).toBeVisible();
+  await expect(page.getByText('Meena in bed 3 is on emergency. Call the doctor now.')).toBeVisible();
+  await expect(page.getByText('That is not on the chart')).toBeHidden();
+  expect((await spoken(page)).some((s) => s.text.includes('Call the doctor'))).toBe(true);
+  await page.getByRole('button', { name: 'Save note for Meena (bed 3)' }).click();
+  await expect(page.getByText("Note saved to Meena's chart.")).toBeVisible();
+  const notes = page.getByRole('region', { name: 'Notes' });
+  await expect(notes).toContainText('Meena is on emergency');
+});

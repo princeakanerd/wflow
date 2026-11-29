@@ -79,3 +79,41 @@ func TestModelReadsCommandsAndAsksOnlyForWhatIsMissing(t *testing.T) {
 		t.Fatal("the model is told what an earlier command already gave")
 	}
 }
+
+// TestRemarksGetAReplyAndCanBeSavedAsNotes covers BFR-LNG-22: "Meena is on
+// emergency" is not met with "that is not on the chart".
+func TestRemarksGetAReplyAndCanBeSavedAsNotes(t *testing.T) {
+	model := &fakeModel{readings: map[string]string{
+		"She said: Meena is on emergency": `{"intent":"note","bed":3,"readings":[],"urgent":true,"reply":"Meena in bed 3 is on emergency. Call the doctor now."}`,
+		"She said: good morning":          `{"intent":"other","bed":0,"readings":[],"urgent":false,"reply":"Good morning. Say a bed and a reading to chart it."}`,
+	}}
+	llm := httptest.NewServer(model)
+	defer llm.Close()
+	a, _, _ := newCareAPI(t, "")
+	a.send(t, "PUT", "/settings", []byte(fmt.Sprintf(`{"llmUrl":%q}`, llm.URL)), nil).require(t, 200)
+	type reply struct {
+		Intent, Kind, Reply, Name, EncounterID, Said string
+		Urgent                                     bool
+		Bed                                        int
+	}
+	say := func(text string) reply {
+		t.Helper()
+		return parsed[reply](t, a.post(t, "/voice/interpret", map[string]any{"sessionId": "n1", "transcript": text,
+			"language": "auto", "fallbackLanguage": "en-IN"}))
+	}
+	r := say("Meena is on emergency")
+	if r.Intent != "assistant" || r.Kind != "note" || r.Bed != 3 || r.Name != "Meena" || !r.Urgent ||
+		!strings.Contains(r.Reply, "doctor") || r.EncounterID == "" {
+		t.Fatalf("note: %+v", r)
+	}
+	// Saving it is the nurse's choice, in her own words.
+	a.post(t, "/encounters/"+r.EncounterID+"/notes", map[string]any{"text": r.Said, "language": "en-IN",
+		"kind": "progress", "source": "dictated"}).require(t, 201)
+	report := a.send(t, "GET", "/encounters/"+r.EncounterID+"/report", nil, nil)
+	if !strings.Contains(string(report.body), "Meena is on emergency") {
+		t.Fatal("the note is on her chart")
+	}
+	if r := say("good morning"); r.Intent != "assistant" || r.Kind != "other" || r.Reply == "" {
+		t.Fatalf("other: %+v", r)
+	}
+}

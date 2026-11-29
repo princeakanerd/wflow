@@ -601,6 +601,12 @@
   "followup.docTitle": "فالو اپ · پهلي سانس",
   "followup.eyebrow": "موڪل کانپوءِ",
   "followup.heading": "ويم کانپوءِ فالو اپ",
+  "followup.subtitleSimple": "گهر تي صحت جي چڪاس: 24 ڪلاڪ، 48 ڪلاڪ، ڏينهن 7 ۽ هفتو 6.",
+  "followup.openCheckIn": "چيڪ ان کوليو",
+  "followup.backToMothers": "سموريون مائرون",
+  "followup.manage": "اختيار",
+  "followup.alertReported": "توجه گهربل",
+  "followup.onTrack": "معمول موجب",
   "followup.channel": "ذريعو:",
   "followup.simulatorNote": "جواب هيٺ موجود مصنوعي فون تي ٽيپ ڪيا وڃن ٿا؛ WhatsApp مقرر ٿيڻ تي اهي ويب هڪ ذريعي اچن ٿا۔",
   "followup.advanceDay": "وارڊ گهڙي 1 ڏينهن اڳتي وڌايو",
@@ -713,5 +719,12 @@
   "settings.llmModel": "ماڊل",
   "settings.saved": "محفوظ ٿي ويو۔",
   "voice.clarify.READING_REQUIRED": "بيڊ {bed} جي ڪهڙي ريڊنگ؟",
-  "voice.clarify.BED_EMPTY": "بيڊ {bed} خالي آهي۔ ڪهڙو بيڊ؟"
+  "voice.clarify.BED_EMPTY": "بيڊ {bed} خالي آهي۔ ڪهڙو بيڊ؟",
+  "voice.assistantLabel": "مددگار",
+  "voice.assistantUrgent": "تڪڙو: ڊاڪٽر کي سڏيو",
+  "voice.noteOffer": "{name}، بيڊ {bed}: توهان هن کي هن جي چارٽ تي نوٽ طور محفوظ ڪري سگهو ٿا۔",
+  "voice.saveNote": "{name} (بيڊ {bed}) لاءِ نوٽ محفوظ ڪريو",
+  "voice.openBed": "بيڊ {bed} کوليو",
+  "voice.noteSaved": "نوٽ {name} جي چارٽ تي محفوظ ٿيو۔",
+  "bed.notes": "نوٽ"
 }

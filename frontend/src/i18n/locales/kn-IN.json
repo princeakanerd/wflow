@@ -601,6 +601,12 @@
   "followup.docTitle": "ಫಾಲೋ-ಅಪ್ · ಪೆಹ್ಲಿ ಸಾನ್ಸ್",
   "followup.eyebrow": "ಡಿಸ್ಚಾರ್ಜ್ ನಂತರ",
   "followup.heading": "ಹೆರಿಗೆಯ ನಂತರದ ಫಾಲೋ-ಅಪ್",
+  "followup.subtitleSimple": "ಮನೆ ಚೇತರಿಕೆ ತಪಾಸಣೆ: 24 ಗಂ, 48 ಗಂ, ದಿನ 7 ಮತ್ತು ವಾರ 6.",
+  "followup.openCheckIn": "ತಪಾಸಣೆ ತೆರೆಯಿರಿ",
+  "followup.backToMothers": "ಎಲ್ಲಾ ತಾಯಂದಿರು",
+  "followup.manage": "ಆಯ್ಕೆಗಳು",
+  "followup.alertReported": "ಗಮನ ಅಗತ್ಯ",
+  "followup.onTrack": "ಸಾಮಾನ್ಯ",
   "followup.channel": "ಮಾರ್ಗ:",
   "followup.simulatorNote": "ಉತ್ತರಗಳನ್ನು ಕೆಳಗಿನ ಮಾದರಿ ಫೋನ್‌ನಲ್ಲಿ ಟ್ಯಾಪ್ ಮಾಡಲಾಗುತ್ತದೆ; WhatsApp ಹೊಂದಿಸಿದರೆ ಅವು webhook ಮೂಲಕ ಬರುತ್ತವೆ.",
   "followup.advanceDay": "ವಾರ್ಡ್ ಗಡಿಯಾರವನ್ನು 1 ದಿನ ಮುಂದಕ್ಕೆ ಸರಿಸಿ",
@@ -713,5 +719,12 @@
   "settings.llmModel": "ಮಾದರಿ",
   "settings.saved": "ಉಳಿಸಲಾಗಿದೆ.",
   "voice.clarify.READING_REQUIRED": "ಬೆಡ್ {bed} ಗೆ ಯಾವ ರೀಡಿಂಗ್?",
-  "voice.clarify.BED_EMPTY": "ಬೆಡ್ {bed} ಖಾಲಿ ಇದೆ. ಯಾವ ಬೆಡ್?"
+  "voice.clarify.BED_EMPTY": "ಬೆಡ್ {bed} ಖಾಲಿ ಇದೆ. ಯಾವ ಬೆಡ್?",
+  "voice.assistantLabel": "ಸಹಾಯಕ",
+  "voice.assistantUrgent": "ತುರ್ತು: ವೈದ್ಯರನ್ನು ಕರೆಯಿರಿ",
+  "voice.noteOffer": "{name}, ಬೆಡ್ {bed}: ಇದನ್ನು ಅವರ ಚಾರ್ಟ್‌ನಲ್ಲಿ ಟಿಪ್ಪಣಿಯಾಗಿ ಉಳಿಸಬಹುದು.",
+  "voice.saveNote": "{name} (ಬೆಡ್ {bed}) ಗಾಗಿ ಟಿಪ್ಪಣಿ ಉಳಿಸಿ",
+  "voice.openBed": "ಬೆಡ್ {bed} ತೆರೆಯಿರಿ",
+  "voice.noteSaved": "ಟಿಪ್ಪಣಿ {name} ಅವರ ಚಾರ್ಟ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ.",
+  "bed.notes": "ಟಿಪ್ಪಣಿಗಳು"
 }

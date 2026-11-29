@@ -601,6 +601,12 @@
   "followup.docTitle": "தொடர் கண்காணிப்பு · பெஹ்லி சான்ஸ்",
   "followup.eyebrow": "வீடு திரும்பிய பிறகு",
   "followup.heading": "பிரசவத்திற்குப் பின் தொடர் கண்காணிப்பு",
+  "followup.subtitleSimple": "வீட்டு நலச் சரிபார்ப்பு: 24 ம, 48 ம, நாள் 7 மற்றும் வாரம் 6.",
+  "followup.openCheckIn": "சரிபார்ப்பைத் திற",
+  "followup.backToMothers": "அனைத்து தாய்மார்கள்",
+  "followup.manage": "விருப்பங்கள்",
+  "followup.alertReported": "கவனம் தேவை",
+  "followup.onTrack": "சீரானது",
   "followup.channel": "தடம்:",
   "followup.simulatorNote": "பதில்கள் கீழே உள்ள மாதிரித் தொலைபேசியில் தட்டப்படும்; WhatsApp அமைக்கப்பட்டிருந்தால் அவை webhook வழியாக வரும்.",
   "followup.advanceDay": "வார்டு கடிகாரத்தை 1 நாள் முன்னோக்கு",
@@ -713,5 +719,12 @@
   "settings.llmModel": "மாதிரி",
   "settings.saved": "சேமிக்கப்பட்டது.",
   "voice.clarify.READING_REQUIRED": "படுக்கை {bed}-க்கு எந்த அளவீடு?",
-  "voice.clarify.BED_EMPTY": "படுக்கை {bed} காலியாக உள்ளது. எந்தப் படுக்கை?"
+  "voice.clarify.BED_EMPTY": "படுக்கை {bed} காலியாக உள்ளது. எந்தப் படுக்கை?",
+  "voice.assistantLabel": "உதவியாளர்",
+  "voice.assistantUrgent": "அவசரம்: மருத்துவரை அழைக்கவும்",
+  "voice.noteOffer": "{name}, படுக்கை {bed}: இதை அவரது அட்டவணையில் குறிப்பாகச் சேமிக்கலாம்.",
+  "voice.saveNote": "{name} (படுக்கை {bed}) குறிப்பைச் சேமி",
+  "voice.openBed": "படுக்கை {bed} திற",
+  "voice.noteSaved": "குறிப்பு {name} அட்டவணையில் சேமிக்கப்பட்டது.",
+  "bed.notes": "குறிப்புகள்"
 }

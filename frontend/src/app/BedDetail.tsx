@@ -173,6 +173,20 @@ export function BedDetail({ bed, asOf }: { bed: BedView; asOf: string }) {
       )}
 
       {tab === 'care' && <CarePanel bed={bed} />}
+
+      {(report.data?.notes?.length ?? 0) > 0 && (
+        <section aria-label={t('bed.notes')} className="rounded-[22px] border border-plum-900/8 bg-white p-5 shadow-xs dark:border-white/10 dark:bg-plum-900">
+          <h2 className="font-display text-2xl text-plum-900 dark:text-paper-50">{t('bed.notes')}</h2>
+          <ul className="mt-3 space-y-2">
+            {[...(report.data?.notes ?? [])].reverse().map((n) => (
+              <li key={n.id} className="rounded-xl bg-plum-900/[0.035] px-4 py-2.5 dark:bg-white/5">
+                <p lang={n.language} className="text-base leading-snug">{n.text}</p>
+                <p className="mt-0.5 text-xs text-ink-soft dark:text-paper-300">{clock(n.createdAt)} · {ago(n.createdAt, asOf)}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </article>
   );
 }

@@ -601,6 +601,12 @@
   "followup.docTitle": "ਫ਼ਾਲੋ-ਅੱਪ · ਪਹਿਲੀ ਸਾਂਸ",
   "followup.eyebrow": "ਛੁੱਟੀ ਤੋਂ ਬਾਅਦ",
   "followup.heading": "ਜਣੇਪੇ ਤੋਂ ਬਾਅਦ ਫ਼ਾਲੋ-ਅੱਪ",
+  "followup.subtitleSimple": "ਘਰ ਵਿੱਚ ਸਿਹਤ ਜਾਂਚ: 24 ਘੰਟੇ, 48 ਘੰਟੇ, ਦਿਨ 7 ਅਤੇ ਹਫ਼ਤਾ 6।",
+  "followup.openCheckIn": "ਜਾਂਚ ਖੋਲ੍ਹੋ",
+  "followup.backToMothers": "ਸਾਰੀਆਂ ਮਾਵਾਂ",
+  "followup.manage": "ਵਿਕਲਪ",
+  "followup.alertReported": "ਧਿਆਨ ਲੋੜੀਂਦਾ",
+  "followup.onTrack": "ਠੀਕ ਚੱਲ ਰਿਹਾ",
   "followup.channel": "ਮਾਧਿਅਮ:",
   "followup.simulatorNote": "ਹੇਠਾਂ ਸਿਮੂਲੇਟਡ ਫ਼ੋਨ ਉੱਤੇ ਟੈਪ ਕਰਕੇ ਜਵਾਬ ਦਿੱਤੇ ਜਾਂਦੇ ਹਨ; WhatsApp ਸੈੱਟ ਹੋਣ ਤੇ ਵੈੱਬਹੁੱਕ ਰਾਹੀਂ ਆਉਂਦੇ ਹਨ।",
   "followup.advanceDay": "ਵਾਰਡ ਘੜੀ 1 ਦਿਨ ਅੱਗੇ ਵਧਾਓ",
@@ -713,5 +719,12 @@
   "settings.llmModel": "ਮਾਡਲ",
   "settings.saved": "ਸੇਵ ਹੋ ਗਿਆ।",
   "voice.clarify.READING_REQUIRED": "ਬੈੱਡ {bed} ਦੀ ਕਿਹੜੀ ਰੀਡਿੰਗ?",
-  "voice.clarify.BED_EMPTY": "ਬੈੱਡ {bed} ਖ਼ਾਲੀ ਹੈ। ਕਿਹੜਾ ਬੈੱਡ?"
+  "voice.clarify.BED_EMPTY": "ਬੈੱਡ {bed} ਖ਼ਾਲੀ ਹੈ। ਕਿਹੜਾ ਬੈੱਡ?",
+  "voice.assistantLabel": "ਸਹਾਇਕ",
+  "voice.assistantUrgent": "ਜ਼ਰੂਰੀ: ਡਾਕਟਰ ਨੂੰ ਬੁਲਾਓ",
+  "voice.noteOffer": "{name}, ਬੈੱਡ {bed}: ਤੁਸੀਂ ਇਸਨੂੰ ਉਹਨਾਂ ਦੇ ਚਾਰਟ 'ਤੇ ਨੋਟ ਵਜੋਂ ਸੰਭਾਲ ਸਕਦੇ ਹੋ।",
+  "voice.saveNote": "{name} (ਬੈੱਡ {bed}) ਲਈ ਨੋਟ ਸੰਭਾਲੋ",
+  "voice.openBed": "ਬੈੱਡ {bed} ਖੋਲ੍ਹੋ",
+  "voice.noteSaved": "ਨੋਟ {name} ਦੇ ਚਾਰਟ 'ਤੇ ਸੰਭਾਲਿਆ ਗਿਆ।",
+  "bed.notes": "ਨੋਟ"
 }

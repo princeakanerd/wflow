@@ -601,6 +601,12 @@
   "followup.docTitle": "ഫോളോ-അപ്പ് · പെഹ്‌ലി സാൻസ്",
   "followup.eyebrow": "ഡിസ്ചാർജിന് ശേഷം",
   "followup.heading": "പ്രസവാനന്തര ഫോളോ-അപ്പ്",
+  "followup.subtitleSimple": "വീട്ടിലെ സുഖപ്രാപ്തി പരിശോധന: 24 മ, 48 മ, ദിവസം 7, ആഴ്ച 6.",
+  "followup.openCheckIn": "ചെക്ക്-ഇൻ തുറക്കുക",
+  "followup.backToMothers": "എല്ലാ അമ്മമാരും",
+  "followup.manage": "ഓപ്ഷനുകൾ",
+  "followup.alertReported": "ശ്രദ്ധ ആവശ്യമാണ്",
+  "followup.onTrack": "സാധാരണ നില",
   "followup.channel": "ചാനൽ:",
   "followup.simulatorNote": "താഴെയുള്ള സിമുലേറ്റഡ് ഫോണിൽ ടാപ്പ് ചെയ്താണ് മറുപടികൾ നൽകുന്നത്; WhatsApp ക്രമീകരിച്ചിട്ടുണ്ടെങ്കിൽ വെബ്‌ഹുക്ക് വഴി എത്തും.",
   "followup.advanceDay": "വാർഡ് ക്ലോക്ക് 1 ദിവസം മുന്നോട്ട് നീക്കുക",
@@ -713,5 +719,12 @@
   "settings.llmModel": "മോഡൽ",
   "settings.saved": "സേവ് ചെയ്തു.",
   "voice.clarify.READING_REQUIRED": "ബെഡ് {bed}-ന് ഏത് റീഡിംഗ്?",
-  "voice.clarify.BED_EMPTY": "ബെഡ് {bed} ഒഴിവാണ്. ഏത് ബെഡ്?"
+  "voice.clarify.BED_EMPTY": "ബെഡ് {bed} ഒഴിവാണ്. ഏത് ബെഡ്?",
+  "voice.assistantLabel": "സഹായി",
+  "voice.assistantUrgent": "അടിയന്തരം: ഡോക്ടറെ വിളിക്കുക",
+  "voice.noteOffer": "{name}, ബെഡ് {bed}: ഇത് അവരുടെ ചാർട്ടിൽ കുറിപ്പായി സൂക്ഷിക്കാം.",
+  "voice.saveNote": "{name} (ബെഡ് {bed}) കുറിപ്പ് സൂക്ഷിക്കുക",
+  "voice.openBed": "ബെഡ് {bed} തുറക്കുക",
+  "voice.noteSaved": "കുറിപ്പ് {name}യുടെ ചാർട്ടിൽ സൂക്ഷിച്ചു.",
+  "bed.notes": "കുറിപ്പുകൾ"
 }

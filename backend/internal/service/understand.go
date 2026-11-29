@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"pehli-saans/backend/internal/assistant"
+	"pehli-saans/backend/internal/i18n"
 	"pehli-saans/backend/internal/speech"
 	"pehli-saans/backend/internal/ward"
 )
@@ -80,33 +81,49 @@ func (c pendingCommand) describe() string {
 // understandCommand asks the model what the nurse said. It returns a
 // command to carry out, or a reply asking for what is missing, or
 // understood=false to let the grammar decide (no model, a model error, or
-// a command the model does not handle).
+// a command the model does not handle). The model's reading is returned
+// too, so a note or a remark the grammar cannot place is answered in
+// words rather than with "that is not on the chart".
 func (app *Service) understandCommand(ctx context.Context, state *ward.State, in *VoiceInput, captured, now ward.Instant,
-	opts speech.Options) (speech.Command, map[string]any, bool) {
+	opts speech.Options) (cmd speech.Command, reply map[string]any, understood bool, reading *assistant.CommandReading) {
+	r, ok := app.readCommand(ctx, state, in, now)
+	if !ok {
+		return speech.Command{}, nil, false, nil
+	}
+	cmd, reply, understood = app.applyReading(state, in, r, captured, now, opts)
+	return cmd, reply, understood, &r
+}
+
+func (app *Service) readCommand(ctx context.Context, state *ward.State, in *VoiceInput, now ward.Instant) (assistant.CommandReading, bool) {
 	a := app.assistantClient()
 	if a == nil {
-		return speech.Command{}, nil, false
+		return assistant.CommandReading{}, false
 	}
-	wall := app.clock()
-	pend, hasPending := app.pendingCommands.get(in.SessionID, wall)
-	view := state.View(now)
-	var occupied []int
+	pend, _ := app.pendingCommands.get(in.SessionID, app.clock())
 	var beds []string
-	for _, b := range view.Beds {
+	for _, b := range state.View(now).Beds {
 		if b.Encounter != nil {
-			occupied = append(occupied, b.Bed)
 			beds = append(beds, fmt.Sprintf("%d %s", b.Bed, b.Encounter.Name))
 		}
 	}
-	rctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	rctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	r, err := a.ReadCommand(rctx, assistant.CommandContext{Said: in.Transcript, Language: in.Language,
-		Beds: strings.Join(beds, ", "), Pending: pend.describe(), ReadbackShown: in.ProposalID != ""})
+		LanguageName: i18n.Get(in.Language).Name, Beds: strings.Join(beds, ", "), Pending: pend.describe(),
+		ReadbackShown: in.ProposalID != ""})
 	if err != nil {
 		app.metrics.Inc("pehli_command_model_total", "Charting commands read by the language model, by outcome.", "outcome", "error")
-		return speech.Command{}, nil, false
+		return assistant.CommandReading{}, false
 	}
 	app.metrics.Inc("pehli_command_model_total", "Charting commands read by the language model, by outcome.", "outcome", r.Intent)
+	return r, true
+}
+
+func (app *Service) applyReading(state *ward.State, in *VoiceInput, r assistant.CommandReading, captured, now ward.Instant,
+	opts speech.Options) (speech.Command, map[string]any, bool) {
+	wall := app.clock()
+	pend, hasPending := app.pendingCommands.get(in.SessionID, wall)
+	occupied := occupiedBeds(state, now)
 	switch r.Intent {
 	case "confirm", "cancel":
 		if in.ProposalID != "" {
@@ -188,6 +205,50 @@ func (app *Service) understandCommand(ctx context.Context, state *ward.State, in
 	in.Transcript = said
 	app.pendingCommands.clear(in.SessionID)
 	return cmd, nil, true
+}
+
+func occupiedBeds(state *ward.State, now ward.Instant) []int {
+	var out []int
+	for _, b := range state.View(now).Beds {
+		if b.Encounter != nil {
+			out = append(out, b.Bed)
+		}
+	}
+	return out
+}
+
+// assistantReply answers a remark that is not a chart command: a note
+// about a mother ("Meena is an emergency") is offered for saving on her
+// chart, in her own words, and anything else gets a short answer saying
+// what the ward app can do. The model's words are used only when they are
+// in the reply language's script; nothing is written to the chart here.
+func assistantReply(state *ward.State, in VoiceInput, r assistant.CommandReading, now ward.Instant) map[string]any {
+	if r.Intent != "note" && r.Intent != "other" {
+		return nil
+	}
+	text := strings.TrimSpace(r.Reply)
+	if text != "" && !assistant.InScript(text, in.Language) {
+		text = ""
+	}
+	out := map[string]any{"intent": "assistant", "kind": r.Intent, "urgent": r.Urgent, "said": in.Transcript}
+	if text != "" {
+		out["reply"] = text
+	}
+	if r.Bed > 0 {
+		for _, b := range state.View(now).Beds {
+			if b.Bed == r.Bed && b.Encounter != nil {
+				out["bed"], out["name"], out["encounterId"] = b.Bed, b.Encounter.Name, b.Encounter.ID
+			}
+		}
+	}
+	if r.Intent == "note" && out["encounterId"] == nil {
+		// A note with no bed to put it on.
+		out["kind"] = "other"
+	}
+	if text == "" && out["kind"] == "other" && !r.Urgent {
+		return nil // nothing better than the usual "start with the bed number"
+	}
+	return out
 }
 
 // grounded reports whether a reading's numbers were all said.

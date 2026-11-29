@@ -601,6 +601,12 @@
   "followup.docTitle": "فالو اپ · پہلی سانس",
   "followup.eyebrow": "چھٹی کے بعد",
   "followup.heading": "زچگی کے بعد فالو اپ",
+  "followup.subtitleSimple": "گھر پر صحت یابی کی جانچ: 24 گھنٹے، 48 گھنٹے، دن 7 اور ہفتہ 6۔",
+  "followup.openCheckIn": "چیک ان کھولیں",
+  "followup.backToMothers": "تمام مائیں",
+  "followup.manage": "اختیارات",
+  "followup.alertReported": "توجہ درکار",
+  "followup.onTrack": "معمول کے مطابق",
   "followup.channel": "ذریعہ:",
   "followup.simulatorNote": "جوابات نیچے موجود مصنوعی فون پر ٹیپ کیے جاتے ہیں؛ WhatsApp ترتیب دینے پر یہ ویب ہک کے ذریعے آتے ہیں۔",
   "followup.advanceDay": "وارڈ گھڑی 1 دن آگے بڑھائیں",
@@ -713,5 +719,12 @@
   "settings.llmModel": "ماڈل",
   "settings.saved": "محفوظ ہو گیا۔",
   "voice.clarify.READING_REQUIRED": "بیڈ {bed} کی کون سی ریڈنگ؟",
-  "voice.clarify.BED_EMPTY": "بیڈ {bed} خالی ہے۔ کون سا بیڈ؟"
+  "voice.clarify.BED_EMPTY": "بیڈ {bed} خالی ہے۔ کون سا بیڈ؟",
+  "voice.assistantLabel": "معاون",
+  "voice.assistantUrgent": "فوری: ڈاکٹر کو بلائیں",
+  "voice.noteOffer": "{name}، بیڈ {bed}: آپ اسے ان کے چارٹ پر نوٹ کے طور پر محفوظ کر سکتی ہیں۔",
+  "voice.saveNote": "{name} (بیڈ {bed}) کے لیے نوٹ محفوظ کریں",
+  "voice.openBed": "بیڈ {bed} کھولیں",
+  "voice.noteSaved": "نوٹ {name} کے چارٹ پر محفوظ ہو گیا۔",
+  "bed.notes": "نوٹ"
 }
