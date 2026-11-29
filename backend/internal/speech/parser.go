@@ -209,6 +209,10 @@ var (
 	rxBed          = regexp.MustCompile(`^bed (\d+)\b`)
 	rxMulti        = regexp.MustCompile(`^bed (\d+(?: (?:aur|and) (?:bed )?\d+)+)(?: ,)? (?:fhr|dhadkan|heartbeat) (\d+(?: (?:aur|and) \d+)*)$`)
 	rxDigits       = regexp.MustCompile(`\d+`)
+	rxBabyHeart    = regexp.MustCompile(`(?:बच्चे|बच्चा|bachche|bacche|bachhe|bache|bachcha|baby|babys)(?: (?:ki|ka|ke|' s|'s|s))? (?:dhadkan|heartbeat|heart rate)`)
+	// rxBedLast is a bed named last: "fhr 140 , bed 4", "pulse 88 for bed 2",
+	// "dhadkan 140 bed 4 ki".
+	rxBedLast      = regexp.MustCompile(`^(.+?)(?: ,)? (?:(?:for|on|of|in) )?bed (\d+)(?: (?:ka|ki|ke|wali|wale|par))?$`)
 	rxRelative     = regexp.MustCompile(`(?:, )?(\d+) (?:minutes?|min) (?:ago|pehle)$`)
 	rxCorrect      = regexp.MustCompile(`^(?:nahi|no|correct)(?: ,)? ` + nToken + `$`)
 	rxNegation     = regexp.MustCompile(`^(fhr|dhadkan|heartbeat) \d+ (?:nahi|not)(?: ,)? (\d+)$`)
@@ -397,6 +401,9 @@ func InterpretWith(raw string, captured ward.Instant, opts Options) Command {
 func interpret(raw string, captured ward.Instant, opts Options, model *nlu.Model) Command {
 	normalized, repairs := normalizeDetailed(raw)
 	text := tidyDictation(dropKeywordCommas(strings.TrimSpace(strings.TrimRight(normalized, ".!?"))))
+	// "The baby's heartbeat" is how nurses (and the Hindi read-back) say
+	// fetal heart rate: बच्चे की धड़कन, bachche ki dhadkan, baby's heartbeat.
+	text = rxBabyHeart.ReplaceAllString(text, "dhadkan")
 	cmd := interpretNormalized(raw, text, captured)
 	if cmd.Intent == "other" && !cmd.decided {
 		cmd = classify(raw, text, model)
@@ -435,6 +442,7 @@ func interpretNormalized(raw, text string, captured ward.Instant) Command {
 	if handoverWord.MatchString(text) && !strings.Contains(text, "bed") {
 		return Command{Intent: "handover"}
 	}
+	text = bedLast(text)
 	placement := rxBed.FindStringSubmatch(text)
 	if placement == nil && (rxSpeculative.MatchString(text) || rxSpeculative.MatchString(raw)) {
 		return Command{Intent: "other", decided: true}
@@ -540,4 +548,19 @@ func trimSeparators(s string) string {
 		}
 		s = next
 	}
+}
+
+// bedLast moves a bed named at the end of a command to the front ("FHR 140,
+// bed 4" is "bed 4, FHR 140"), so it is read exactly as if said first.
+// Only a single bed at the very end is moved: a bed elsewhere, or two beds,
+// still asks which bed was meant.
+func bedLast(text string) string {
+	if rxBed.MatchString(text) || strings.Count(text, "bed") != 1 {
+		return text
+	}
+	m := rxBedLast.FindStringSubmatch(text)
+	if m == nil || !mentionsMeasurement(m[1]) {
+		return text
+	}
+	return "bed " + m[2] + " , " + strings.TrimSpace(m[1])
 }
