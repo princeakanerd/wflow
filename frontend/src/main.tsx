@@ -3,6 +3,8 @@ import { MotionConfig } from 'motion/react';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
+import { PrefsProvider } from './app/prefs';
+import { I18nProvider } from './i18n';
 import { ApiError } from './lib/api';
 import { router } from './router';
 import './styles/index.css';
@@ -22,10 +24,14 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      {/* Honour the reader's reduced-motion setting everywhere. */}
-      <MotionConfig reducedMotion="user">
-        <RouterProvider router={router} />
-      </MotionConfig>
+      <PrefsProvider>
+        <I18nProvider>
+          {/* Honour the reader's reduced-motion setting everywhere. */}
+          <MotionConfig reducedMotion="user">
+            <RouterProvider router={router} />
+          </MotionConfig>
+        </I18nProvider>
+      </PrefsProvider>
     </QueryClientProvider>
   </StrictMode>,
 );

@@ -69,6 +69,7 @@ func (app *Service) SweepOnce(ctx context.Context) []error {
 		func(ctx context.Context) error { _, err := app.WatchWard(ctx); return err },
 		func(ctx context.Context) error { _, err := app.ExpireProposals(ctx); return err },
 		app.RunFollowUps,
+		app.RunABDM,
 		func(ctx context.Context) error { _, err := app.PruneReceipts(ctx); return err },
 		func(ctx context.Context) error { _, err := app.ArchiveProposals(ctx); return err },
 	} {

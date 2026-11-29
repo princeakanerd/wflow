@@ -1,5 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { expect, spoken, test, type Page } from './fixtures';
 import { advance, expectAccessible, resetWard, watchConsole } from './helpers';
+
+const readLocale = (locale: string) =>
+  JSON.parse(readFileSync(new URL(`../src/i18n/locales/${locale}.json`, import.meta.url), 'utf8')) as Record<string, string>;
 
 test.beforeEach(async ({ request, page }) => {
   await resetWard(request);
@@ -107,20 +111,22 @@ test('quick entry saves with large controls and asks for a recheck of exceptiona
 });
 
 test('commands work in Tamil, and Hinglish still works with Tamil selected', async ({ page }) => {
+  const ta = readLocale('ta-IN');
   await page.goto('/app');
-  await page.getByLabel('Nurse language').selectOption('ta-IN');
-  const dock = page.getByRole('region', { name: 'Voice charting' });
-  await expect(dock.getByText(/தமிழ்: typed commands ✓/)).toBeVisible();
+  await page.locator('#nurse-language').selectOption('ta-IN');
+  const dock = page.getByRole('region', { name: ta['voice.title']! });
+  await expect(dock.getByText(/தமிழ்:.*✓/)).toBeVisible();
 
   // The server's tested Tamil example: "bed …, heartbeat one hundred and forty".
   await dock.getByRole('button', { name: /நூற்று நாற்பது/ }).first().click();
-  const card = page.getByRole('alertdialog', { name: 'Confirm the read-back' });
+  const card = page.getByRole('alertdialog', { name: ta['voice.confirmReadbackAria']! });
   await expect(card).toContainText('140');
-  await card.getByRole('button', { name: /Haan/ }).click();
-  await expect(page.getByText('Saved and time-stamped.')).toBeVisible();
+  await card.getByRole('button', { name: ta['bed.haanSave']! }).click();
+  await expect(page.getByText(ta['voice.savedTimestamped']!)).toBeVisible();
 
-  await command(page, 'Bed do, dhadkan ek sau tees');
-  await expect(page.getByRole('alertdialog', { name: 'Confirm the read-back' })).toContainText('Rukhsana');
+  await page.locator('#command').fill('Bed do, dhadkan ek sau tees');
+  await dock.getByRole('button', { name: ta['common.send']! }).click();
+  await expect(page.getByRole('alertdialog', { name: ta['voice.confirmReadbackAria']! })).toContainText('Rukhsana');
 });
 
 test('an exceptional spoken value needs a bedside recheck before it saves', async ({ page }) => {
@@ -161,11 +167,12 @@ test('the ward app meets WCAG 2.1 AA (no serious or critical issues)', async ({ 
 });
 
 test('the ward app meets WCAG 2.1 AA in another language too, Sentinel cards included', async ({ page }) => {
+  const hi = readLocale('hi-IN');
   await page.addInitScript(() => localStorage.setItem('pehli.language', 'hi-IN'));
   await page.goto('/app');
-  await expect(page.getByRole('region', { name: 'Spoken alerts' }).getByRole('listitem').first()).toBeVisible();
+  await expect(page.getByRole('region', { name: hi['ward.spokenAlertsAria']! }).getByRole('listitem').first()).toBeVisible();
   await expectAccessible(page);
   await page.goto('/app/bed/4');
-  await expect(page.getByRole('region', { name: 'Labour Sentinel' })).toBeVisible();
+  await expect(page.getByRole('region', { name: hi['bed.sentinelAria']! })).toBeVisible();
   await expectAccessible(page);
 });

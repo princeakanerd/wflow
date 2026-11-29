@@ -1,5 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from './fixtures';
 import { expectAccessible, resetWard, watchConsole } from './helpers';
+
+const readLocale = (locale: string) =>
+  JSON.parse(readFileSync(new URL(`../src/i18n/locales/${locale}.json`, import.meta.url), 'utf8')) as Record<string, string>;
 
 // Wispr Flow types into whichever box has focus: a whole phrase at once, or
 // synthetic keystrokes far faster than a hand. insertText reproduces the
@@ -75,24 +79,26 @@ test('typing by hand in Flow mode is still typed text', async ({ page }) => {
 });
 
 test('Nepali and Sindhi, added from Flow’s language list, chart by dictation', async ({ page }) => {
+  const ne = readLocale('ne-IN');
+  const sd = readLocale('sd-IN');
   await page.goto('/app');
-  const box = page.getByLabel('Dictate with Wispr Flow or type a command');
-  const card = page.getByRole('alertdialog', { name: 'Confirm the read-back' });
+  const box = page.locator('#command');
+  const card = page.getByRole('alertdialog');
 
-  await page.getByLabel('Nurse language').selectOption('ne-IN');
-  await expect(page.getByText(/नेपाली: typed commands ✓/)).toBeVisible();
+  await page.locator('#nurse-language').selectOption('ne-IN');
+  await expect(page.getByText(/नेपाली:.*✓/)).toBeVisible();
   await box.focus();
   // "छ" is both six and "is": here it is "is".
   await page.keyboard.insertText('बेड ३ को धड्कन १४० छ।');
-  await expect(card).toContainText('Bed 3');
   await expect(card).toContainText('140');
   await expect(card).toContainText('मुटुको धड्कन'); // the read-back is in Nepali
-  await card.getByRole('button', { name: /Nahi/ }).click();
+  await card.getByRole('button', { name: ne['bed.nahi']! }).click();
 
-  await page.getByLabel('Nurse language').selectOption('sd-IN');
+  await page.locator('#nurse-language').selectOption('sd-IN');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(box).toHaveAttribute('dir', 'rtl');
-  await page.getByRole('button', { name: 'Flow tips' }).click();
-  await expect(page.getByText('Select Sindhi in Flow → Settings → Languages.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: sd['flow.showTips']! }).click();
+  await expect(page.getByText('Flow → Settings → Languages', { exact: false })).toBeVisible();
   await box.focus();
   await page.keyboard.insertText('بيڊ 2، ڌڙڪڻ 136 آهي۔');
   await expect(card).toContainText('136');

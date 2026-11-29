@@ -3,6 +3,8 @@ import { expectAccessible, resetWard, watchConsole } from './helpers';
 import { readFileSync } from 'node:fs';
 
 const appVersion = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version;
+const readLocale = (locale: string) =>
+  JSON.parse(readFileSync(new URL(`../src/i18n/locales/${locale}.json`, import.meta.url), 'utf8')) as Record<string, string>;
 
 test.beforeEach(async ({ request }) => resetWard(request));
 
@@ -51,6 +53,43 @@ test('unknown pages explain themselves and offer a way back', async ({ page }) =
   await expect(page.getByRole('heading', { name: 'This page is not on the chart.' })).toBeVisible();
   await page.getByRole('link', { name: 'Home' }).click();
   await expect(page).toHaveURL(/\/$/);
+});
+
+test('changing the language translates the full site and carries across every ward page', async ({ page }) => {
+  const hi = readLocale('hi-IN');
+  const ur = readLocale('ur-IN');
+  const ta = readLocale('ta-IN');
+
+  await page.goto('/');
+  await page.locator('#site-language').selectOption('hi-IN');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'hi-IN');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(hi['hero.titleLine1']!);
+  await expect(page.getByRole('heading', { name: hi['faq.title']! })).toBeVisible();
+
+  await page.getByRole('link', { name: hi['hero.ctaPrimary']! }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.locator('#nurse-language')).toHaveValue('hi-IN');
+  await expect(page.getByRole('region', { name: hi['voice.title']! })).toBeVisible();
+
+  await page.locator('#nurse-language').selectOption('ur-IN');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ur-IN');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.getByRole('region', { name: ur['voice.title']! })).toBeVisible();
+
+  await page.goto('/app/handover');
+  await expect(page.locator('#handover-language')).toHaveValue('ur-IN');
+  await expect(page.getByRole('heading', { name: ur['handover.heading']! })).toBeVisible();
+
+  await page.locator('#handover-language').selectOption('ta-IN');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ta-IN');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  await expect(page.getByRole('heading', { name: ta['handover.heading']! })).toBeVisible();
+
+  await page.goto('/app/follow-up');
+  await expect(page.getByRole('heading', { name: ta['followup.heading']! })).toBeVisible();
+  await page.goto('/app/system');
+  await expect(page.getByRole('heading', { name: ta['system.heading']! })).toBeVisible();
 });
 
 test('the API contract and health are served beside the app', async ({ request }) => {

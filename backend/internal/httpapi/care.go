@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"mime"
@@ -199,4 +200,34 @@ func (a *api) callAudio(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "audio/wav")
 	w.Header().Set("Cache-Control", "no-store")
 	_, _ = w.Write(audio)
+}
+
+// abdmCallback verifies and applies one gateway callback. It answers 202
+// at once; the sweeper makes the calls that follow.
+func (a *api) abdmCallback(apply func(ctx context.Context, requestID string, body []byte) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if err := a.app.VerifyABDMCallback(r.Context(), r.Header.Get("Authorization")); err != nil {
+			a.respondError(w, err)
+			return
+		}
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+		if err != nil {
+			a.respondError(w, fault.New(413, "BODY_TOO_LARGE", "Callback body too large."))
+			return
+		}
+		if err := apply(r.Context(), r.Header.Get("REQUEST-ID"), body); err != nil {
+			a.respondError(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusAccepted)
+	}
+}
+
+func (a *api) linkCareContext(w http.ResponseWriter, r *http.Request, actor ward.Actor) error {
+	data, err := a.app.LinkCareContext(r.Context(), actor, r.PathValue("id"))
+	if err != nil {
+		return err
+	}
+	jsonReply(w, http.StatusAccepted, data)
+	return nil
 }

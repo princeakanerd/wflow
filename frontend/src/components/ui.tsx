@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { forwardRef, useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useI18n } from '../i18n';
 import { AlertTriangle, Check, Clock, X } from './icons';
 
 type Variant = 'primary' | 'plum' | 'ghost' | 'outline' | 'danger' | 'ok';
@@ -94,12 +95,13 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 export function ErrorNote({ children, onDismiss }: { children: ReactNode; onDismiss?: () => void }) {
+  const { t } = useI18n();
   return (
     <div role="alert" className="flex items-start gap-2 rounded-2xl bg-alert-soft px-4 py-3 text-sm text-alert">
       <AlertTriangle size={18} className="mt-0.5 shrink-0" />
       <div className="flex-1">{children}</div>
       {onDismiss && (
-        <button type="button" onClick={onDismiss} aria-label="Dismiss" className="rounded-full p-1 hover:bg-alert/10"><X size={16} /></button>
+        <button type="button" onClick={onDismiss} aria-label={t('common.dismiss')} className="rounded-full p-1 hover:bg-alert/10"><X size={16} /></button>
       )}
     </div>
   );
@@ -107,6 +109,7 @@ export function ErrorNote({ children, onDismiss }: { children: ReactNode; onDism
 
 /** A native <dialog>: focus trap, Escape and backdrop for free. */
 export function Dialog({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
+  const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -121,7 +124,7 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
         <div className="p-6 sm:p-7">
           <div className="mb-5 flex items-start justify-between gap-4">
             <h2 className="font-display text-3xl leading-none text-plum-900">{title}</h2>
-            <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-plum-900/5" aria-label="Close"><X /></button>
+            <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-plum-900/5" aria-label={t('common.close')}><X /></button>
           </div>
           {children}
         </div>

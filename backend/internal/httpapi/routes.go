@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 
 	"pehli-saans/backend/internal/fhir"
@@ -12,7 +13,7 @@ import (
 
 // ContractVersion is the version of the documented API contract. It moves
 // with the release whenever a route, parameter or schema changes.
-const ContractVersion = "2.5.0"
+const ContractVersion = "2.6.0"
 
 // route binds one documented operation to its handler. Exactly one of
 // handle (authenticated, under /api/v1) and raw (served as-is) is set.
@@ -124,6 +125,9 @@ func (a *api) routes() []route {
 		// Care continuity (v2.1): Labour Sentinel, FHIR/ABDM, postpartum follow-up.
 		v1("GET", "/insights", "getInsights", "Labour Sentinel: countdowns to WHO review thresholds and prepared referral packets.", "sentinel",
 			query(app.Insights), obj{"asOf": ward.Instant{}, "insights": []ward.Insight{}}),
+		v1("POST", "/encounters/{id}/abdm/link", "linkCareContext", "Link this encounter as a care context on the mother's ABHA through the ABDM gateway (queued; 202).", "interop",
+			a.linkCareContext, obj{"link": ward.CareContextLink{}}),
+		v1("GET", "/abdm", "abdmStatus", "ABDM exchange: care-context links, consents and transfers.", "interop", query(a.app.ABDMStatus), obj{}),
 		replyAs(v1("GET", "/encounters/{id}/fhir", "exportFHIR", "The encounter as an HL7 FHIR R4 document Bundle: mother, newborn, observations and review flags. `?profile=abdm` returns it profiled as an ABDM DischargeSummaryRecord (NRCeS ndhm.in 6.5.0) for referral or transfer.", "interop",
 			a.fhirExport, fhir.Bundle{}), fhir.MediaType),
 		v1("GET", "/followups", "listFollowUps", "Postpartum follow-ups with their conversations, and ASHA tasks.", "followup",
@@ -140,6 +144,18 @@ func (a *api) routes() []route {
 			Summary:     "WhatsApp Cloud API webhook: the mother's replies, the ASHA's acknowledgements and delivery receipts.",
 			Description: "Requires a valid `X-Hub-Signature-256` HMAC of the body with the app secret.", LenientBody: true,
 			Body: obj{"object": "", "entry": []map[string]any{}}, Response: obj{"replies": 0, "unmatched": 0, "receipts": 0, "asha": 0}}, raw: a.whatsAppWebhook},
+		{doc: openapi.Op{Method: "POST", Path: "/api/v3/hip/token/on-generate-token", ID: "abdmOnGenerateToken", Tag: "interop", Public: true, NoBody: false,
+			Summary: "ABDM gateway callback: the link token for a care-context link.", Description: "Requires the gateway's signed bearer token.", LenientBody: true, Body: obj{}},
+			raw: a.abdmCallback(func(ctx context.Context, _ string, b []byte) error { return a.app.ABDMLinkToken(ctx, b) })},
+		{doc: openapi.Op{Method: "POST", Path: "/api/v3/link/on_carecontext", ID: "abdmOnCareContext", Tag: "interop", Public: true,
+			Summary: "ABDM gateway callback: the result of linking a care context.", Description: "Requires the gateway's signed bearer token.", LenientBody: true, Body: obj{}},
+			raw: a.abdmCallback(func(ctx context.Context, _ string, b []byte) error { return a.app.ABDMLinked(ctx, b) })},
+		{doc: openapi.Op{Method: "POST", Path: "/api/v3/consent/request/hip/notify", ID: "abdmConsentNotify", Tag: "interop", Public: true,
+			Summary: "ABDM gateway callback: a consent granted, revoked or expired for this HIP.", Description: "Requires the gateway's signed bearer token.", LenientBody: true, Body: obj{}},
+			raw: a.abdmCallback(a.app.ABDMConsentNotify)},
+		{doc: openapi.Op{Method: "POST", Path: "/api/v3/hip/health-information/request", ID: "abdmHIRequest", Tag: "interop", Public: true,
+			Summary: "ABDM gateway callback: a health-information request for a granted consent; the encrypted record is pushed to the requester.", Description: "Requires the gateway's signed bearer token.", LenientBody: true, Body: obj{}},
+			raw: a.abdmCallback(a.app.ABDMHIRequest)},
 		{doc: openapi.Op{Method: "POST", Path: "/webhooks/voice/answer", ID: "voiceCallAnswer", Tag: "followup", Public: true, ResponseMedia: "text/xml",
 			Summary:     "Twilio: the call script once the mother answers a follow-up call (query f, m).",
 			Description: "Form body from Twilio; requires a valid `X-Twilio-Signature`. Returns TwiML.", LenientBody: true}, raw: a.callAnswer},

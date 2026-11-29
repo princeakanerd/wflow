@@ -1,5 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from './fixtures';
 import { resetWard } from './helpers';
+
+const readLocale = (locale: string) =>
+  JSON.parse(readFileSync(new URL(`../src/i18n/locales/${locale}.json`, import.meta.url), 'utf8')) as Record<string, string>;
 
 // UI-001: at 390 px, no page-level horizontal overflow, and the voice
 // controls stay reachable.
@@ -32,19 +36,20 @@ test('the ward app works at 390 px', async ({ page }) => {
 });
 
 test('Wispr Flow mode works on a phone, in a right-to-left language too', async ({ page }) => {
+  const sd = readLocale('sd-IN');
   await page.addInitScript(() => {
     localStorage.setItem('pehli.flow', 'true');
     localStorage.setItem('pehli.language', 'sd-IN');
   });
   await page.goto('/app');
-  const box = page.getByLabel('Dictate with Wispr Flow or type a command');
+  const box = page.locator('#command');
   await box.scrollIntoViewIfNeeded();
-  await page.getByRole('button', { name: 'Flow tips' }).click();
+  await page.getByRole('button', { name: sd['flow.showTips']! }).click();
   await noHorizontalOverflow(page);
   await box.focus();
   await page.keyboard.insertText('بيڊ 3، ڌڙڪڻ 140');
-  const card = page.getByRole('alertdialog', { name: 'Confirm the read-back' });
+  const card = page.getByRole('alertdialog', { name: sd['voice.confirmReadbackAria']! });
   await expect(card).toContainText('140');
-  await expect(card.getByRole('button', { name: /Haan/ })).toBeInViewport({ ratio: 0.5 });
+  await expect(card.getByRole('button', { name: sd['bed.haanSave']! })).toBeInViewport({ ratio: 0.5 });
   await noHorizontalOverflow(page);
 });

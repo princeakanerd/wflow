@@ -99,9 +99,9 @@ test('ABHA linking, FHIR export and the referral packet', async ({ page }) => {
 
 test('handover reads every bed in the chosen language and can be acknowledged', async ({ page }) => {
   await page.goto('/app/handover');
-  await page.getByLabel('Language', { exact: true }).selectOption('ta-IN');
+  await page.locator('#handover-language').selectOption('ta-IN');
   await expect(page.getByText(/படுக்கை|பெட்/).first()).toBeVisible();
-  await page.getByLabel('Language', { exact: true }).selectOption('en-IN');
+  await page.locator('#handover-language').selectOption('en-IN');
   await expect(page.getByText(/^Bed 4, Pooja/)).toBeVisible();
   await page.getByPlaceholder('Outgoing nurse').fill('Asha');
   await page.getByPlaceholder('Incoming nurse').fill('Rani');

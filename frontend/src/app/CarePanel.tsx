@@ -2,42 +2,44 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Check, Download, Link as LinkIcon, Users } from '../components/icons';
 import { Badge, Button, Dialog, ErrorNote, Field, inputClass } from '../components/ui';
-import { describeError } from '../lib/api';
-import { CHECKIN_LABEL, clock, day, LOCALES } from '../lib/format';
+import { useI18n } from '../i18n';
+import { clock, day, LOCALES } from '../lib/format';
 import { downloadFHIR, useEnrollFollowUp, useFollowUps, useLinkABHA, useReferral } from '../lib/queries';
 import type { BedView, Locale } from '../lib/types';
 
 export function CarePanel({ bed }: { bed: BedView }) {
+  const { t, checkIn, describeError } = useI18n();
   const e = bed.encounter!;
   const [dialog, setDialog] = useState<'abha' | 'referral' | 'enrol' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const followUps = useFollowUps();
   const followUp = followUps.data?.followUps.find((f) => f.encounterId === e.id && f.status === 'active');
   const born = e.stageHistory.some((s) => s.stage === 'birth');
+  const nextCheckIn = followUp?.checkIns.find((c) => c.status === 'scheduled' || c.status === 'in_progress')?.label;
 
   return (
-    <section aria-label="Care continuity" className="rounded-[26px] bg-white p-5 shadow-sm dark:bg-plum-900">
-      <h3 className="font-display text-2xl text-plum-900 dark:text-paper-50">Care continuity</h3>
+    <section aria-label={t('care.title')} className="rounded-[26px] bg-white p-5 shadow-sm dark:bg-plum-900">
+      <h3 className="font-display text-2xl text-plum-900 dark:text-paper-50">{t('care.title')}</h3>
       {error && <div className="mt-3"><ErrorNote onDismiss={() => setError(null)}>{error}</ErrorNote></div>}
       <div className="mt-3 space-y-3">
-        <Row icon={<LinkIcon size={18} />} title="ABHA" detail={e.abha ? `${e.abha.number ? `••-••••-••••-${e.abha.number.slice(-4)}` : ''}${e.abha.address ? ` ${e.abha.address}` : ''} · ${e.abha.method}` : 'Not linked'}>
-          <Button size="sm" variant="outline" onClick={() => setDialog('abha')}>{e.abha ? 'Change' : 'Link ABHA'}</Button>
+        <Row icon={<LinkIcon size={18} />} title="ABHA" detail={e.abha ? `${e.abha.number ? `••-••••-••••-${e.abha.number.slice(-4)}` : ''}${e.abha.address ? ` ${e.abha.address}` : ''} · ${e.abha.method}` : t('care.notLinked')}>
+          <Button size="sm" variant="outline" onClick={() => setDialog('abha')}>{e.abha ? t('care.change') : t('care.linkAbha')}</Button>
         </Row>
-        <Row icon={<Download size={18} />} title="FHIR R4 record" detail="Document bundle: mother, newborn, observations, alerts">
+        <Row icon={<Download size={18} />} title={t('care.fhirTitle')} detail={t('care.fhirDetail')}>
           <span className="flex gap-1.5">
-            <Button size="sm" variant="outline" onClick={() => downloadFHIR(e.id, e.name).catch((err) => setError(describeError(err)))}>Download</Button>
-            <Button size="sm" variant="ghost" aria-label="Download as an ABDM discharge summary" title="Profiled for ABDM (NRCeS DischargeSummaryRecord)"
+            <Button size="sm" variant="outline" onClick={() => downloadFHIR(e.id, e.name).catch((err) => setError(describeError(err)))}>{t('common.download')}</Button>
+            <Button size="sm" variant="ghost" aria-label={t('care.abdmAria')} title={t('care.abdmTitle')}
               onClick={() => downloadFHIR(e.id, e.name, 'abdm').catch((err) => setError(describeError(err)))}>ABDM</Button>
           </span>
         </Row>
-        <Row icon={<Check size={18} />} title="Referral packet" detail="Summary for the receiving team, explanation for the family">
-          <Button size="sm" variant="outline" onClick={() => setDialog('referral')}>Open</Button>
+        <Row icon={<Check size={18} />} title={t('care.referralTitle')} detail={t('care.referralDetail')}>
+          <Button size="sm" variant="outline" onClick={() => setDialog('referral')}>{t('common.open')}</Button>
         </Row>
         {born && (
-          <Row icon={<Users size={18} />} title="Postpartum follow-up"
-            detail={followUp ? `Active · next ${CHECKIN_LABEL[followUp.checkIns.find((c) => c.status === 'scheduled' || c.status === 'in_progress')?.label ?? ''] ?? '—'}` : 'Not enrolled'}>
-            {followUp ? <Link to="/app/follow-up" className="text-sm font-semibold text-plum-700 underline underline-offset-4 dark:text-marigold-300">Open</Link>
-              : <Button size="sm" variant="primary" onClick={() => setDialog('enrol')}>Enrol</Button>}
+          <Row icon={<Users size={18} />} title={t('care.followUpTitle')}
+            detail={followUp ? t('care.activeNext', { next: nextCheckIn ? checkIn(nextCheckIn) : '—' }) : t('care.notEnrolled')}>
+            {followUp ? <Link to="/app/follow-up" className="text-sm font-semibold text-plum-700 underline underline-offset-4 dark:text-marigold-300">{t('common.open')}</Link>
+              : <Button size="sm" variant="primary" onClick={() => setDialog('enrol')}>{t('care.enrol')}</Button>}
           </Row>
         )}
       </div>
@@ -62,49 +64,51 @@ function Row({ icon, title, detail, children }: { icon: React.ReactNode; title: 
 }
 
 function ABHADialog({ encounterId, onClose }: { encounterId: string; onClose: () => void }) {
+  const { t, describeError } = useI18n();
   const link = useLinkABHA();
   const [number, setNumber] = useState('');
   const [address, setAddress] = useState('');
   return (
-    <Dialog open onClose={onClose} title="Link ABHA">
+    <Dialog open onClose={onClose} title={t('care.linkAbha')}>
       <form className="space-y-4" onSubmit={(ev) => { ev.preventDefault(); link.mutate({ encounterId, number, address }, { onSuccess: onClose }); }}>
-        <p className="text-ink-soft">The ABHA is recorded as self-declared until the ABDM gateway verifies it. Audit logs keep only the last four digits.</p>
-        <Field label="ABHA number" hint="14 digits, e.g. 12-3456-7890-1234">
-          <input className={inputClass} inputMode="numeric" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="12-3456-7890-1234" />
+        <p className="text-ink-soft">{t('care.abhaDesc')}</p>
+        <Field label={t('care.abhaNumber')} hint={t('care.abhaNumberHint')}>
+          <input className={inputClass} inputMode="numeric" dir="ltr" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="12-3456-7890-1234" />
         </Field>
-        <Field label="ABHA address" hint="name@abdm (or @sbx in the sandbox)">
-          <input className={inputClass} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="meena.devi@abdm" />
+        <Field label={t('care.abhaAddress')} hint={t('care.abhaAddressHint')}>
+          <input className={inputClass} dir="ltr" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="meena.devi@abdm" />
         </Field>
         {link.error && <ErrorNote>{describeError(link.error)}</ErrorNote>}
-        <Button type="submit" size="lg" className="w-full" loading={link.isPending} disabled={!number && !address}>Link</Button>
+        <Button type="submit" size="lg" className="w-full" loading={link.isPending} disabled={!number && !address}>{t('care.link')}</Button>
       </form>
     </Dialog>
   );
 }
 
 function ReferralDialog({ encounterId, onClose }: { encounterId: string; onClose: () => void }) {
+  const { t, describeError } = useI18n();
   const referral = useReferral(encounterId);
   const r = referral.data;
   return (
-    <Dialog open onClose={onClose} title="Referral packet" wide>
+    <Dialog open onClose={onClose} title={t('care.referralTitle')} wide>
       {referral.error && <ErrorNote>{describeError(referral.error)}</ErrorNote>}
       {!r ? <div className="h-40 animate-pulse rounded-2xl bg-plum-900/5" /> : (
         <div className="space-y-5">
-          <Badge tone="info" icon={false}>Prepared for the doctor's decision · not a recommendation</Badge>
+          <Badge tone="info" icon={false}>{t('care.referralNotice')}</Badge>
           <div>
-            <p className="eyebrow text-plum-500">For the receiving team</p>
+            <p className="eyebrow text-plum-500">{t('care.forReceivingTeam')}</p>
             <ul className="mt-2 space-y-1.5">
               {r.summary.map((s) => <li key={s} className="rounded-xl bg-white px-3 py-2">{s}</li>)}
             </ul>
           </div>
           <div>
-            <p className="eyebrow text-plum-500">For the family</p>
-            {Object.entries(r.family).map(([l, t]) => <p key={l} lang={l} className="mt-2 rounded-xl bg-white px-3 py-2">{t}</p>)}
+            <p className="eyebrow text-plum-500">{t('care.forFamily')}</p>
+            {Object.entries(r.family).map(([l, text]) => <p key={l} lang={l} className="mt-2 rounded-xl bg-white px-3 py-2">{text}</p>)}
           </div>
-          <div className="flex gap-2">
-            <Button variant="plum" onClick={() => window.print()}>Print</Button>
-            <Button variant="outline" onClick={() => void downloadFHIR(encounterId, 'referral')}><Download size={16} /> FHIR record</Button>
-            <Button variant="outline" onClick={() => void downloadFHIR(encounterId, 'referral', 'abdm')}><Download size={16} /> ABDM discharge summary</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="plum" onClick={() => window.print()}>{t('common.print')}</Button>
+            <Button variant="outline" onClick={() => void downloadFHIR(encounterId, 'referral')}><Download size={16} /> {t('care.fhirRecord')}</Button>
+            <Button variant="outline" onClick={() => void downloadFHIR(encounterId, 'referral', 'abdm')}><Download size={16} /> {t('care.abdmSummary')}</Button>
           </div>
         </div>
       )}
@@ -113,6 +117,7 @@ function ReferralDialog({ encounterId, onClose }: { encounterId: string; onClose
 }
 
 function EnrolDialog({ encounterId, name, language, onClose }: { encounterId: string; name: string; language?: Locale; onClose: () => void }) {
+  const { t, checkIn, describeError } = useI18n();
   const enrol = useEnrollFollowUp();
   const calls = useFollowUps().data?.calls ?? false;
   const [contact, setContact] = useState<'message' | 'call'>('message');
@@ -122,19 +127,19 @@ function EnrolDialog({ encounterId, name, language, onClose }: { encounterId: st
   const [asha, setAsha] = useState<{ name: string; phone: string; village: string; language: Locale | '' }>({ name: '', phone: '', village: '', language: '' });
   const created = enrol.data?.followUp;
   return (
-    <Dialog open onClose={onClose} title="Postpartum follow-up" wide>
+    <Dialog open onClose={onClose} title={t('care.followUpTitle')} wide>
       {created ? (
         <div className="space-y-4">
-          <p className="flex items-center gap-2 rounded-2xl bg-ok-soft p-4 font-semibold text-ok"><Check /> {name} is enrolled.</p>
+          <p className="flex items-center gap-2 rounded-2xl bg-ok-soft p-4 font-semibold text-ok"><Check /> {t('care.enrolledBanner', { name })}</p>
           <ol className="grid grid-cols-1 gap-2 sm:grid-cols-4">
             {created.checkIns.map((c) => (
               <li key={c.id} className="rounded-2xl bg-white p-3 text-sm">
-                <p className="font-semibold">{CHECKIN_LABEL[c.label]}</p>
+                <p className="font-semibold">{checkIn(c.label)}</p>
                 <p className="text-ink-soft">{day(c.dueAt)} · {clock(c.dueAt)}</p>
               </li>
             ))}
           </ol>
-          <Link to="/app/follow-up" className="inline-flex h-12 items-center rounded-full bg-plum-800 px-6 font-semibold text-paper-50">Open the follow-up console</Link>
+          <Link to="/app/follow-up" className="inline-flex h-12 items-center rounded-full bg-plum-800 px-6 font-semibold text-paper-50">{t('care.openFollowUpConsole')}</Link>
         </div>
       ) : (
         <form className="space-y-4" onSubmit={(ev) => {
@@ -142,44 +147,43 @@ function EnrolDialog({ encounterId, name, language, onClose }: { encounterId: st
           enrol.mutate({ encounterId, phone, language: lang, consent, contact, asha: asha.name ? { name: asha.name, phone: asha.phone || undefined, village: asha.village || undefined, language: asha.language || undefined } : undefined });
         }}>
           <p className="text-ink-soft">
-            Four yes/no danger-sign questions at 24 h, 48 h, day 7 and week 6 after discharge, in her language. A “yes” tells her to come in
-            and messages her ASHA, if her mobile is given, with the danger sign and the mother's number.
+            {t('care.enrolDesc')}
           </p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Mother's mobile" hint="10-digit Indian mobile number">
-              <input className={inputClass} inputMode="tel" autoComplete="off" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" />
+            <Field label={t('care.motherMobile')} hint={t('care.motherMobileHint')}>
+              <input className={inputClass} inputMode="tel" dir="ltr" autoComplete="off" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" />
             </Field>
             {calls && (
-              <Field label="Contact by" hint="A call suits a basic phone, or a mother who prefers to listen">
+              <Field label={t('care.contactBy')} hint={t('care.contactByHint')}>
                 <select className={inputClass} value={contact} onChange={(e) => setContact(e.target.value as 'message' | 'call')}>
-                  <option value="message">WhatsApp message</option>
-                  <option value="call">Voice call (press 1 or 2)</option>
+                  <option value="message">{t('care.contactWhatsapp')}</option>
+                  <option value="call">{t('care.contactCall')}</option>
                 </select>
               </Field>
             )}
-            <Field label="Her language">
+            <Field label={t('care.herLanguage')}>
               <select className={inputClass} value={lang} onChange={(e) => setLang(e.target.value as Locale)}>
                 {LOCALES.map((l) => <option key={l.locale} value={l.locale}>{l.native} · {l.name}</option>)}
               </select>
             </Field>
-            <Field label="ASHA name"><input className={inputClass} value={asha.name} onChange={(e) => setAsha({ ...asha, name: e.target.value })} placeholder="Kamla" /></Field>
-            <Field label="ASHA village"><input className={inputClass} value={asha.village} onChange={(e) => setAsha({ ...asha, village: e.target.value })} placeholder="Mahmudabad" /></Field>
-            <Field label="ASHA's mobile" hint="She is messaged when a task is raised">
-              <input className={inputClass} inputMode="tel" autoComplete="off" value={asha.phone} onChange={(e) => setAsha({ ...asha, phone: e.target.value })} placeholder="91234 56789" />
+            <Field label={t('care.ashaName')}><input className={inputClass} value={asha.name} onChange={(e) => setAsha({ ...asha, name: e.target.value })} placeholder="Kamla" /></Field>
+            <Field label={t('care.ashaVillage')}><input className={inputClass} value={asha.village} onChange={(e) => setAsha({ ...asha, village: e.target.value })} placeholder="Mahmudabad" /></Field>
+            <Field label={t('care.ashaMobile')} hint={t('care.ashaMobileHint')}>
+              <input className={inputClass} inputMode="tel" dir="ltr" autoComplete="off" value={asha.phone} onChange={(e) => setAsha({ ...asha, phone: e.target.value })} placeholder="91234 56789" />
             </Field>
-            <Field label="ASHA's language">
+            <Field label={t('care.ashaLanguage')}>
               <select className={inputClass} value={asha.language} onChange={(e) => setAsha({ ...asha, language: e.target.value as Locale | '' })}>
-                <option value="">Same as the mother's</option>
+                <option value="">{t('care.sameAsMother')}</option>
                 {LOCALES.map((l) => <option key={l.locale} value={l.locale}>{l.native} · {l.name}</option>)}
               </select>
             </Field>
           </div>
           <label className="flex items-start gap-3 rounded-2xl bg-white p-4">
             <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 size-5" />
-            <span>{name} agreed to be contacted on this number after discharge, and knows she can stop at any time.</span>
+            <span>{t('care.consentLabel', { name })}</span>
           </label>
           {enrol.error && <ErrorNote>{describeError(enrol.error)}</ErrorNote>}
-          <Button type="submit" size="lg" className="w-full" loading={enrol.isPending} disabled={!consent}>Enrol</Button>
+          <Button type="submit" size="lg" className="w-full" loading={enrol.isPending} disabled={!consent}>{t('care.enrol')}</Button>
         </form>
       )}
     </Dialog>

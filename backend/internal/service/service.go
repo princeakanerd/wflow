@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"pehli-saans/backend/internal/abdm"
 	"pehli-saans/backend/internal/speech"
 	"pehli-saans/backend/internal/telemetry"
 	"pehli-saans/backend/internal/translate"
@@ -54,6 +55,7 @@ type Service struct {
 	followUps        FollowUpConfig
 	callAudio        callAudio
 	hfrID            string
+	abdm             *abdm.Gateway
 }
 
 // WithTranslator attaches a machine translator for notes; nil disables it.

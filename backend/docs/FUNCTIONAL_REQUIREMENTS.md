@@ -466,10 +466,20 @@ Found while testing v2.4: every process spent 474 ms at start-up (6.0 s under th
 |---|---|---|
 | BFR-FHR-04 | `GET /encounters/{id}/fhir?profile=abdm` returns the record profiled as an ABDM DischargeSummaryRecord (NRCeS ndhm.in 6.5.0), claiming DocumentBundle, DischargeSummaryRecord, Patient, Organization and Observation profiles only where their published constraints are met ([FHIR_VALIDATION.md](FHIR_VALIDATION.md)). The plain export is unchanged. `PEHLI_HFR_ID` carries the facility's registry ID. `make validate-fhir` runs the official HL7 validator on examples from the demo ward. The web app downloads either form. | Built v2.5; validator run pending (needs approval to run the downloaded validator) |
 
-### 16.4 Version plan
+### 16.5 ABDM exchange as a Health Information Provider (BFR-ABD-03..05)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-ABD-03 | HIP-initiated linking of an encounter as a care context on the mother's ABHA (link token, then link), from the web app or `POST /encounters/{id}/abdm/link`, with every gateway call made by the sweeper. | Done v2.6 (documented v3 contract; live use needs NHA registration) |
+| BFR-ABD-04 | Consent notifications and health-information requests answered on signed callbacks (RS256, gateway key set). A request is honoured only for a consent granted to this facility, within its dates, erase date and key expiry, for the care contexts it names; anything else is answered ERRORED and nothing is pushed. | Done v2.6 |
+| BFR-ABD-05 | Fidelius encryption interoperable with ABDM's Java reference: reproduces the Fidelius CLI's published vectors byte for byte. Transfers push the encrypted DischargeSummaryRecord with an MD5 checksum and notify TRANSFERRED or FAILED. | Done v2.6 |
+| BFR-ABD-06 | ABHA verification by OTP (M1), patient-initiated discovery, and acting as a Health Information User to fetch the mother's antenatal history (M3). | Not built |
+
+### 16.6 Version plan
 
 | Version | Theme | Requirements |
 |---|---|---|
 | 2.3.0 | Sentinel unattended; the ASHA messaged | BFR-SEN-05–06, BFR-FUP-08 |
 | 2.4.0 | Voice-call follow-up | BFR-FUP-09 |
 | 2.5.0 | FHIR profiled for ABDM | BFR-FHR-04 |
+| 2.6.0 | ABDM exchange as HIP | BFR-ABD-03–05 |

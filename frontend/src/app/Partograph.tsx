@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { clock, value as formatValue } from '../lib/format';
+import { useI18n } from '../i18n';
+import { clock } from '../lib/format';
 import { hourTicks, nearest, scale, type BPPoint, type PartographData, type Point } from '../lib/partograph';
 
 // The WHO Labour Care Guide as small multiples: one shared time axis, one
@@ -19,7 +20,7 @@ interface Panel {
   ticks: number[];
   band?: [number, number];
   render: (ctx: PanelCtx) => ReactNode;
-  points: { id: string; t: number; label: string; abnormal: boolean }[];
+  points: { id: string; t: number; label: string; shortLabel: string; abnormal: boolean }[];
 }
 
 interface PanelCtx {
@@ -58,6 +59,7 @@ function HitTargets({ pts, x, y, onFocus }: { pts: { id: string; t: number; v: n
 }
 
 export function Partograph({ data }: { data: PartographData }) {
+  const { t, field, fieldShort, value: formatValue } = useI18n();
   const wrap = useRef<HTMLDivElement>(null);
   // Start narrow and grow to the measured width, so the chart never forces
   // its container wider than the screen.
@@ -78,21 +80,40 @@ export function Partograph({ data }: { data: PartographData }) {
   const x = useMemo(() => scale([data.start, data.end], [LEFT + 14, width - RIGHT - 10]), [data.start, data.end, width]);
   const ticks = hourTicks(data.start, data.end);
 
+  const stageLabel = (raw: string) => {
+    const map: Record<string, string> = {
+      Pushing: t('stage.pushing'),
+      'Second stage': t('stage.second'),
+      Birth: t('stage.birthShort'),
+      Transfer: t('stage.transferShort'),
+      Closed: t('stage.closed'),
+    };
+    return map[raw] ?? raw;
+  };
+
   const panels: Panel[] = [
     {
-      key: 'fhr', title: 'Fetal heart rate', unit: 'bpm', height: 150, domain: [80, 200], ticks: [80, 110, 160, 200], band: [110, 160],
-      points: data.fhr.map((p) => ({ id: p.id, t: p.t, label: `FHR ${p.value} bpm at ${clock(p.observedAt)}${p.abnormal ? ', alert' : ''}`, abnormal: p.abnormal })),
+      key: 'fhr', title: field('fhr'), unit: 'bpm', height: 150, domain: [80, 200], ticks: [80, 110, 160, 200], band: [110, 160],
+      points: data.fhr.map((p) => ({
+        id: p.id, t: p.t, abnormal: p.abnormal,
+        label: `${t('chart.ptFhr', { v: p.value, time: clock(p.observedAt) })}${p.abnormal ? t('chart.ptAlertSuffix') : ''}`,
+        shortLabel: `${fieldShort('fhr')} ${p.value} bpm${p.abnormal ? t('chart.ptAlertSuffix') : ''}`,
+      })),
       render: ({ x, y, hover, setHover }) => (
         <>
           <path d={line(data.fhr, x, y)} fill="none" stroke={S1} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
           {data.fhr.map((p) => <Marker key={p.id} cx={x(p.t)} cy={y(p.value)} abnormal={p.abnormal} focused={hover === p.id} />)}
-          <HitTargets pts={data.fhr.map((p) => ({ id: p.id, t: p.t, v: p.value, label: `FHR ${p.value} bpm at ${clock(p.observedAt)}${p.abnormal ? ', alert' : ''}` }))} x={x} y={y} onFocus={setHover} />
+          <HitTargets pts={data.fhr.map((p) => ({ id: p.id, t: p.t, v: p.value, label: `${t('chart.ptFhr', { v: p.value, time: clock(p.observedAt) })}${p.abnormal ? t('chart.ptAlertSuffix') : ''}` }))} x={x} y={y} onFocus={setHover} />
         </>
       ),
     },
     {
-      key: 'cervix', title: 'Cervix', unit: 'cm', height: 120, domain: [4, 10], ticks: [4, 6, 8, 10],
-      points: data.cervix.map((p) => ({ id: p.id, t: p.t, label: `Cervix ${p.value} cm at ${clock(p.observedAt)}${p.abnormal ? ', progress review' : ''}`, abnormal: p.abnormal })),
+      key: 'cervix', title: field('dilation'), unit: 'cm', height: 120, domain: [4, 10], ticks: [4, 6, 8, 10],
+      points: data.cervix.map((p) => ({
+        id: p.id, t: p.t, abnormal: p.abnormal,
+        label: `${t('chart.ptCervix', { v: p.value, time: clock(p.observedAt) })}${p.abnormal ? t('chart.ptProgressReview') : ''}`,
+        shortLabel: `${fieldShort('dilation')} ${p.value} cm${p.abnormal ? t('chart.ptProgressReview') : ''}`,
+      })),
       render: ({ x, y, hover, setHover }) => (
         <>
           {data.cervix.map((p) => {
@@ -105,13 +126,17 @@ export function Partograph({ data }: { data: PartographData }) {
               </g>
             );
           })}
-          <HitTargets pts={data.cervix.map((p) => ({ id: p.id, t: p.t, v: p.value, label: `Cervix ${p.value} cm at ${clock(p.observedAt)}` }))} x={x} y={y} onFocus={setHover} />
+          <HitTargets pts={data.cervix.map((p) => ({ id: p.id, t: p.t, v: p.value, label: t('chart.ptCervix', { v: p.value, time: clock(p.observedAt) }) }))} x={x} y={y} onFocus={setHover} />
         </>
       ),
     },
     {
-      key: 'contractions', title: 'Contractions per 10 min', unit: '', height: 90, domain: [0, 6], ticks: [0, 3, 6],
-      points: data.contractions.map((p) => ({ id: p.id, t: p.t, label: `${p.value} contractions in 10 min at ${clock(p.observedAt)}`, abnormal: p.abnormal })),
+      key: 'contractions', title: t('chart.contractionsPer10'), unit: '', height: 90, domain: [0, 6], ticks: [0, 3, 6],
+      points: data.contractions.map((p) => ({
+        id: p.id, t: p.t, abnormal: p.abnormal,
+        label: t('chart.ptContractions', { v: p.value, time: clock(p.observedAt) }),
+        shortLabel: `${field('contractions')} ${p.value}/10`,
+      })),
       render: ({ x, y, hover, setHover }) => (
         <>
           {data.contractions.map((p) => {
@@ -122,24 +147,32 @@ export function Partograph({ data }: { data: PartographData }) {
                 d={`M${cx - w / 2} ${y(0)}V${y(0) - h + 4}Q${cx - w / 2} ${y(0) - h} ${cx - w / 2 + 4} ${y(0) - h}H${cx + w / 2 - 4}Q${cx + w / 2} ${y(0) - h} ${cx + w / 2} ${y(0) - h + 4}V${y(0)}Z`} />
             );
           })}
-          <HitTargets pts={data.contractions.map((p) => ({ id: p.id, t: p.t, v: Math.min(p.value, 6) / 2, label: `${p.value} contractions in 10 minutes at ${clock(p.observedAt)}` }))} x={x} y={y} onFocus={setHover} />
+          <HitTargets pts={data.contractions.map((p) => ({ id: p.id, t: p.t, v: Math.min(p.value, 6) / 2, label: t('chart.ptContractions', { v: p.value, time: clock(p.observedAt) }) }))} x={x} y={y} onFocus={setHover} />
         </>
       ),
     },
     {
-      key: 'pulse', title: 'Maternal pulse', unit: 'bpm', height: 100, domain: [40, 160], ticks: [60, 120, 160], band: [60, 120],
-      points: data.pulse.map((p) => ({ id: p.id, t: p.t, label: `Pulse ${p.value} at ${clock(p.observedAt)}`, abnormal: p.abnormal })),
+      key: 'pulse', title: field('pulse'), unit: 'bpm', height: 100, domain: [40, 160], ticks: [60, 120, 160], band: [60, 120],
+      points: data.pulse.map((p) => ({
+        id: p.id, t: p.t, abnormal: p.abnormal,
+        label: t('chart.ptPulse', { v: p.value, time: clock(p.observedAt) }),
+        shortLabel: `${fieldShort('pulse')} ${p.value} bpm`,
+      })),
       render: ({ x, y, hover, setHover }) => (
         <>
           <path d={line(data.pulse, x, y)} fill="none" stroke={S1} strokeWidth={2} strokeLinejoin="round" />
           {data.pulse.map((p) => <Marker key={p.id} cx={x(p.t)} cy={y(p.value)} abnormal={p.abnormal} focused={hover === p.id} />)}
-          <HitTargets pts={data.pulse.map((p) => ({ id: p.id, t: p.t, v: p.value, label: `Pulse ${p.value} bpm at ${clock(p.observedAt)}` }))} x={x} y={y} onFocus={setHover} />
+          <HitTargets pts={data.pulse.map((p) => ({ id: p.id, t: p.t, v: p.value, label: t('chart.ptPulse', { v: p.value, time: clock(p.observedAt) }) }))} x={x} y={y} onFocus={setHover} />
         </>
       ),
     },
     {
-      key: 'bp', title: 'Blood pressure', unit: 'mmHg', height: 120, domain: [50, 180], ticks: [60, 90, 140, 180],
-      points: data.bp.map((p) => ({ id: p.id, t: p.t, label: `BP ${p.systolic}/${p.diastolic} at ${clock(p.observedAt)}`, abnormal: p.abnormal })),
+      key: 'bp', title: field('bp'), unit: 'mmHg', height: 120, domain: [50, 180], ticks: [60, 90, 140, 180],
+      points: data.bp.map((p) => ({
+        id: p.id, t: p.t, abnormal: p.abnormal,
+        label: t('chart.ptBp', { sys: p.systolic, dia: p.diastolic, time: clock(p.observedAt) }),
+        shortLabel: `${fieldShort('bp')} ${p.systolic}/${p.diastolic}`,
+      })),
       render: ({ x, y, hover, setHover }) => (
         <>
           {data.bp.map((p: BPPoint) => {
@@ -152,17 +185,21 @@ export function Partograph({ data }: { data: PartographData }) {
               </g>
             );
           })}
-          <HitTargets pts={data.bp.map((p) => ({ id: p.id, t: p.t, v: (p.systolic + p.diastolic) / 2, label: `Blood pressure ${p.systolic} over ${p.diastolic} at ${clock(p.observedAt)}` }))} x={x} y={y} onFocus={setHover} />
+          <HitTargets pts={data.bp.map((p) => ({ id: p.id, t: p.t, v: (p.systolic + p.diastolic) / 2, label: t('chart.ptBp', { sys: p.systolic, dia: p.diastolic, time: clock(p.observedAt) }) }))} x={x} y={y} onFocus={setHover} />
         </>
       ),
     },
     {
-      key: 'temperature', title: 'Temperature', unit: '°C', height: 80, domain: [35, 40], ticks: [35, 37.5, 40],
-      points: data.temperature.map((p) => ({ id: p.id, t: p.t, label: `Temperature ${p.value} °C at ${clock(p.observedAt)}`, abnormal: p.abnormal })),
+      key: 'temperature', title: field('temperature'), unit: '°C', height: 80, domain: [35, 40], ticks: [35, 37.5, 40],
+      points: data.temperature.map((p) => ({
+        id: p.id, t: p.t, abnormal: p.abnormal,
+        label: t('chart.ptTemp', { v: p.value, time: clock(p.observedAt) }),
+        shortLabel: `${field('temperature')} ${p.value} °C`,
+      })),
       render: ({ x, y, hover, setHover }) => (
         <>
           {data.temperature.map((p) => <Marker key={p.id} cx={x(p.t)} cy={y(p.value)} abnormal={p.abnormal} focused={hover === p.id} />)}
-          <HitTargets pts={data.temperature.map((p) => ({ id: p.id, t: p.t, v: p.value, label: `Temperature ${p.value} °C at ${clock(p.observedAt)}` }))} x={x} y={y} onFocus={setHover} />
+          <HitTargets pts={data.temperature.map((p) => ({ id: p.id, t: p.t, v: p.value, label: t('chart.ptTemp', { v: p.value, time: clock(p.observedAt) }) }))} x={x} y={y} onFocus={setHover} />
         </>
       ),
     },
@@ -177,17 +214,17 @@ export function Partograph({ data }: { data: PartographData }) {
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-4 text-xs text-ink-soft dark:text-paper-300">
-          <span className="flex items-center gap-1.5"><svg width="16" height="10" aria-hidden="true"><line x1="0" x2="16" y1="5" y2="5" stroke={S1} strokeWidth="2" /><circle cx="8" cy="5" r="3" fill={S1} /></svg>Reading</span>
-          <span className="flex items-center gap-1.5"><svg width="12" height="12" aria-hidden="true"><rect x="3" y="3" width="6" height="6" transform="rotate(45 6 6)" fill={ALERT} /></svg>Alerted reading</span>
-          <span className="flex items-center gap-1.5"><svg width="16" height="10" aria-hidden="true"><rect width="16" height="10" fill="var(--chart-band)" /></svg>WHO normal range</span>
-          <span className="hidden items-center gap-1.5 sm:flex"><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill={S2} /></svg>Diastolic</span>
+        <div className="flex flex-wrap items-center gap-4 text-xs text-ink-soft dark:text-paper-300">
+          <span className="flex items-center gap-1.5"><svg width="16" height="10" aria-hidden="true"><line x1="0" x2="16" y1="5" y2="5" stroke={S1} strokeWidth="2" /><circle cx="8" cy="5" r="3" fill={S1} /></svg>{t('chart.reading')}</span>
+          <span className="flex items-center gap-1.5"><svg width="12" height="12" aria-hidden="true"><rect x="3" y="3" width="6" height="6" transform="rotate(45 6 6)" fill={ALERT} /></svg>{t('chart.alertedReading')}</span>
+          <span className="flex items-center gap-1.5"><svg width="16" height="10" aria-hidden="true"><rect width="16" height="10" fill="var(--chart-band)" /></svg>{t('chart.whoNormalRange')}</span>
+          <span className="hidden items-center gap-1.5 sm:flex"><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill={S2} /></svg>{t('chart.diastolic')}</span>
         </div>
-        <div role="tablist" aria-label="Partograph view" className="flex rounded-full bg-plum-900/5 p-1 text-xs font-semibold dark:bg-white/5">
+        <div role="tablist" aria-label={t('chart.viewAria')} className="flex rounded-full bg-plum-900/5 p-1 text-xs font-semibold dark:bg-white/5">
           {(['chart', 'table'] as const).map((v) => (
             <button key={v} role="tab" aria-selected={view === v} type="button" onClick={() => setView(v)}
               className={view === v ? 'rounded-full bg-white px-3 py-1.5 text-plum-900 shadow-sm dark:bg-plum-700 dark:text-paper-50' : 'px-3 py-1.5 text-ink-soft dark:text-paper-300'}>
-              {v === 'chart' ? 'Chart' : 'Table'}
+              {v === 'chart' ? t('chart.chartTab') : t('chart.tableTab')}
             </button>
           ))}
         </div>
@@ -196,7 +233,7 @@ export function Partograph({ data }: { data: PartographData }) {
       {view === 'table' ? (
         <PartographTable data={data} />
       ) : (
-        <div ref={wrap} className="relative w-full min-w-0" onPointerLeave={() => setCrossT(null)}>
+        <div ref={wrap} dir="ltr" className="relative w-full min-w-0" onPointerLeave={() => setCrossT(null)}>
           {panels.map((p) => {
             const top = 22, bottom = 8;
             const y = scale(p.domain, [p.height - bottom, top]);
@@ -204,8 +241,8 @@ export function Partograph({ data }: { data: PartographData }) {
               <svg key={p.key} width={width} height={p.height} className="block overflow-visible" role="group" aria-label={`${p.title}${p.unit ? `, ${p.unit}` : ''}`}
                 onPointerMove={(e) => {
                   const r = e.currentTarget.getBoundingClientRect();
-                  const t = data.start + ((e.clientX - r.left - LEFT) / (width - LEFT - RIGHT)) * (data.end - data.start);
-                  setCrossT(t);
+                  const tm = data.start + ((e.clientX - r.left - LEFT) / (width - LEFT - RIGHT)) * (data.end - data.start);
+                  setCrossT(tm);
                 }}>
                 <text x={0} y={14} className="fill-[var(--chart-ink)] text-[12px] font-semibold">{p.title}</text>
                 {p.unit && <text x={0} y={28} className="fill-[var(--chart-ink-2)] text-[10px]">{p.unit}</text>}
@@ -216,11 +253,11 @@ export function Partograph({ data }: { data: PartographData }) {
                     <text x={LEFT - 8} y={y(tv) + 3.5} textAnchor="end" className="fill-[var(--chart-ink-2)] font-mono text-[10px] tabular-nums">{tv}</text>
                   </g>
                 ))}
-                {ticks.map((t) => <line key={t} x1={x(t)} x2={x(t)} y1={top} y2={p.height - bottom} stroke="var(--chart-grid)" />)}
+                {ticks.map((tm) => <line key={tm} x1={x(tm)} x2={x(tm)} y1={top} y2={p.height - bottom} stroke="var(--chart-grid)" />)}
                 {data.stages.map((s) => <line key={s.t + s.label} x1={x(s.t)} x2={x(s.t)} y1={top} y2={p.height - bottom} stroke="var(--chart-s2)" strokeWidth={1.5} />)}
                 <line x1={x(data.now)} x2={x(data.now)} y1={top} y2={p.height - bottom} stroke="var(--chart-ink)" strokeOpacity={0.5} />
                 {p.points.length === 0 && (
-                  <text x={(LEFT + width) / 2} y={(top + p.height) / 2 + 4} textAnchor="middle" className="fill-[var(--chart-ink-2)] text-[11px]">No readings yet</text>
+                  <text x={(LEFT + width) / 2} y={(top + p.height) / 2 + 4} textAnchor="middle" className="fill-[var(--chart-ink-2)] text-[11px]">{t('chart.noReadings')}</text>
                 )}
                 {p.render({ x, y, hover, setHover })}
                 {readout && <line x1={x(readout.t)} x2={x(readout.t)} y1={top} y2={p.height - bottom} stroke="var(--chart-ink)" strokeOpacity={0.35} pointerEvents="none" />}
@@ -228,17 +265,17 @@ export function Partograph({ data }: { data: PartographData }) {
             );
           })}
           <svg width={width} height={30} className="block" aria-hidden="true">
-            {ticks.map((t) => (
-              <text key={t} x={x(t)} y={14} textAnchor="middle" className="fill-[var(--chart-ink-2)] font-mono text-[10px]">{clock(new Date(t).toISOString())}</text>
+            {ticks.map((tm) => (
+              <text key={tm} x={x(tm)} y={14} textAnchor="middle" className="fill-[var(--chart-ink-2)] font-mono text-[10px]">{clock(new Date(tm).toISOString())}</text>
             ))}
-            <text x={x(data.now)} y={27} textAnchor="middle" className="fill-[var(--chart-ink)] text-[10px] font-semibold">now</text>
+            <text x={x(data.now)} y={27} textAnchor="middle" className="fill-[var(--chart-ink)] text-[10px] font-semibold">{t('chart.now')}</text>
             {data.stages.map((s) => (
-              <text key={s.label} x={x(s.t) + 4} y={27} className="fill-[var(--chart-s2)] text-[10px] font-semibold">{s.label}</text>
+              <text key={s.label} x={x(s.t) + 4} y={27} className="fill-[var(--chart-s2)] text-[10px] font-semibold">{stageLabel(s.label)}</text>
             ))}
           </svg>
           {data.liquor.length > 0 && (
             <div className="mt-1 flex flex-wrap items-center gap-2 pl-1 text-xs">
-              <span className="font-semibold text-[var(--chart-ink)]">Liquor</span>
+              <span className="font-semibold text-[var(--chart-ink)]">{field('liquor')}</span>
               {data.liquor.map((l) => (
                 <span key={l.id} className={l.abnormal ? 'rounded-full bg-alert-soft px-2 py-0.5 font-semibold text-alert' : 'rounded-full bg-plum-900/5 px-2 py-0.5 dark:bg-white/10'}>
                   {clock(l.observedAt)} · {formatValue('liquor', l.value)}
@@ -251,7 +288,7 @@ export function Partograph({ data }: { data: PartographData }) {
               style={{ left: Math.min(Math.max(x(readout.t) + 12, 0), width - 180), top: 8 }}>
               <p className="font-mono text-paper-300">{clock(new Date(readout.t).toISOString())}</p>
               {readoutAt.map((r) => (
-                <p key={r.id} className="mt-0.5 font-semibold">{r.label.replace(/ at \d\d:\d\d/, '')}</p>
+                <p key={r.id} className="mt-0.5 font-semibold">{r.shortLabel}</p>
               ))}
             </div>
           )}
@@ -262,6 +299,7 @@ export function Partograph({ data }: { data: PartographData }) {
 }
 
 function PartographTable({ data }: { data: PartographData }) {
+  const { t, fieldShort, field, value: formatValue } = useI18n();
   const rows = [
     ...data.fhr.map((p) => ({ ...p, field: 'fhr', text: formatValue('fhr', p.value) })),
     ...data.cervix.map((p) => ({ ...p, field: 'dilation', text: formatValue('dilation', p.value) })),
@@ -271,24 +309,32 @@ function PartographTable({ data }: { data: PartographData }) {
     ...data.temperature.map((p) => ({ ...p, field: 'temperature', text: formatValue('temperature', p.value) })),
     ...data.liquor.map((p) => ({ ...p, field: 'liquor', text: formatValue('liquor', p.value) })),
   ].sort((a, b) => b.t - a.t);
-  const label: Record<string, string> = { fhr: 'FHR', dilation: 'Cervix', contractions: 'Contractions', pulse: 'Pulse', bp: 'BP', temperature: 'Temperature', liquor: 'Liquor' };
+  const label: Record<string, string> = {
+    fhr: fieldShort('fhr'),
+    dilation: field('dilation'),
+    contractions: field('contractions'),
+    pulse: fieldShort('pulse'),
+    bp: fieldShort('bp'),
+    temperature: field('temperature'),
+    liquor: field('liquor'),
+  };
   return (
     <div className="max-h-[420px] overflow-auto rounded-2xl border border-plum-900/10 dark:border-white/10">
-      <table className="w-full text-left text-sm">
-        <caption className="sr-only">Partograph readings, newest first</caption>
+      <table className="w-full text-start text-sm">
+        <caption className="sr-only">{t('chart.tableCaption')}</caption>
         <thead className="sticky top-0 bg-paper-100 text-xs uppercase tracking-wider text-ink-soft dark:bg-plum-900 dark:text-paper-300">
-          <tr><th className="px-4 py-2.5">Time</th><th className="px-4 py-2.5">Measure</th><th className="px-4 py-2.5">Value</th><th className="px-4 py-2.5">Status</th></tr>
+          <tr><th className="px-4 py-2.5">{t('chart.colTime')}</th><th className="px-4 py-2.5">{t('chart.colMeasure')}</th><th className="px-4 py-2.5">{t('chart.colValue')}</th><th className="px-4 py-2.5">{t('chart.colStatus')}</th></tr>
         </thead>
         <tbody className="divide-y divide-plum-900/5 dark:divide-white/5">
           {rows.map((r) => (
             <tr key={r.id}>
-              <td className="px-4 py-2.5 font-mono tabular-nums">{clock(r.observedAt)}</td>
+              <td className="px-4 py-2.5 font-mono tabular-nums" dir="ltr">{clock(r.observedAt)}</td>
               <td className="px-4 py-2.5">{label[r.field]}</td>
               <td className="px-4 py-2.5 font-semibold tabular-nums">{r.text}</td>
-              <td className="px-4 py-2.5">{r.abnormal ? <span className="font-semibold text-alert">Alert</span> : <span className="text-ink-soft">Within limits</span>}</td>
+              <td className="px-4 py-2.5">{r.abnormal ? <span className="font-semibold text-alert">{t('chart.statusAlert')}</span> : <span className="text-ink-soft">{t('chart.statusNormal')}</span>}</td>
             </tr>
           ))}
-          {rows.length === 0 && <tr><td colSpan={4} className="px-4 py-6 text-center text-ink-soft">No readings yet.</td></tr>}
+          {rows.length === 0 && <tr><td colSpan={4} className="px-4 py-6 text-center text-ink-soft">{t('chart.noReadingsPeriod')}</td></tr>}
         </tbody>
       </table>
     </div>

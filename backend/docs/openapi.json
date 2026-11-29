@@ -1,6 +1,112 @@
 {
   "components": {
     "schemas": {
+      "ABDMConsent": {
+        "properties": {
+          "acked": {
+            "type": "boolean"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "careContexts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "dataEraseAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "from": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "hiTypes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "to": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "acked",
+          "at",
+          "careContexts",
+          "dataEraseAt",
+          "from",
+          "hiTypes",
+          "id",
+          "requestId",
+          "status",
+          "to"
+        ],
+        "type": "object"
+      },
+      "ABDMExchange": {
+        "properties": {
+          "consents": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ABDMConsent"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "links": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/CareContextLink"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "requests": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/HIRequest"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "consents",
+          "links",
+          "requests"
+        ],
+        "type": "object"
+      },
       "ABHAInput": {
         "additionalProperties": false,
         "properties": {
@@ -578,6 +684,47 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "CareContextLink": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "display": {
+            "type": "string"
+          },
+          "encounterId": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "linkToken": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "attempts",
+          "display",
+          "encounterId",
+          "reference",
+          "status"
+        ],
         "type": "object"
       },
       "CheckIn": {
@@ -1492,6 +1639,61 @@
           "language",
           "status",
           "text"
+        ],
+        "type": "object"
+      },
+      "HIRequest": {
+        "properties": {
+          "acked": {
+            "type": "boolean"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "consentId": {
+            "type": "string"
+          },
+          "dataPushUrl": {
+            "type": "string"
+          },
+          "doneAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "peerKey": {
+            "type": "string"
+          },
+          "peerNonce": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "transactionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "acked",
+          "at",
+          "attempts",
+          "consentId",
+          "dataPushUrl",
+          "peerKey",
+          "peerNonce",
+          "requestId",
+          "status",
+          "transactionId"
         ],
         "type": "object"
       },
@@ -2976,6 +3178,16 @@
       },
       "State": {
         "properties": {
+          "abdm": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ABDMExchange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "alerts": {
             "items": {
               "oneOf": [
@@ -3441,10 +3653,54 @@
       "name": "Proprietary (hackathon prototype)"
     },
     "title": "Pehli Saans labour-room API",
-    "version": "2.5.0"
+    "version": "2.6.0"
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/abdm": {
+      "get": {
+        "operationId": "abdmStatus",
+        "parameters": [
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "ABDM exchange: care-context links, consents and transfers.",
+        "tags": [
+          "interop"
+        ]
+      }
+    },
     "/api/v1/alerts/{id}/events": {
       "post": {
         "operationId": "recordAlertEvent",
@@ -4673,6 +4929,76 @@
         "summary": "One encounter's report.",
         "tags": [
           "encounters"
+        ]
+      }
+    },
+    "/api/v1/encounters/{id}/abdm/link": {
+      "post": {
+        "operationId": "linkCareContext",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recording device or session; recorded on proposals and audit rows separately from the clinician.",
+            "in": "header",
+            "name": "X-Device-ID",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Retrying with the same key returns the first response instead of repeating a write.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "link": {
+                      "$ref": "#/components/schemas/CareContextLink"
+                    }
+                  },
+                  "required": [
+                    "link"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "summary": "Link this encounter as a care context on the mother's ABHA through the ABDM gateway (queued; 202).",
+        "tags": [
+          "interop"
         ]
       }
     },
@@ -8040,6 +8366,182 @@
         "summary": "Ward board: beds, latest readings, alerts and due items.",
         "tags": [
           "ward"
+        ]
+      }
+    },
+    "/api/v3/consent/request/hip/notify": {
+      "post": {
+        "description": "Requires the gateway's signed bearer token.",
+        "operationId": "abdmConsentNotify",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "security": [],
+        "summary": "ABDM gateway callback: a consent granted, revoked or expired for this HIP.",
+        "tags": [
+          "interop"
+        ]
+      }
+    },
+    "/api/v3/hip/health-information/request": {
+      "post": {
+        "description": "Requires the gateway's signed bearer token.",
+        "operationId": "abdmHIRequest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "security": [],
+        "summary": "ABDM gateway callback: a health-information request for a granted consent; the encrypted record is pushed to the requester.",
+        "tags": [
+          "interop"
+        ]
+      }
+    },
+    "/api/v3/hip/token/on-generate-token": {
+      "post": {
+        "description": "Requires the gateway's signed bearer token.",
+        "operationId": "abdmOnGenerateToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "security": [],
+        "summary": "ABDM gateway callback: the link token for a care-context link.",
+        "tags": [
+          "interop"
+        ]
+      }
+    },
+    "/api/v3/link/on_carecontext": {
+      "post": {
+        "description": "Requires the gateway's signed bearer token.",
+        "operationId": "abdmOnCareContext",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "security": [],
+        "summary": "ABDM gateway callback: the result of linking a care context.",
+        "tags": [
+          "interop"
         ]
       }
     },

@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { AlertTriangle, Check, Clock, Mic, MicOff, Speaker, X } from '../components/icons';
 import { Badge, Button, ErrorNote } from '../components/ui';
-import { describeError } from '../lib/api';
-import { isRTL, pick, value as formatValue, FIELD_LABEL } from '../lib/format';
+import { useI18n, type I18n, type I18nKey } from '../i18n';
+import { isRTL, LOCALES, pick } from '../lib/format';
 import { useInterpret, useLanguages, useProposalAction, useProviders } from '../lib/queries';
 import type { InterpretResult, Messages, Proposal, ReadbackLine } from '../lib/types';
 import { browserRecognitionAvailable, speak, startBrowserRecognition, startServerStream, type Capture } from '../lib/voice';
@@ -16,13 +16,13 @@ import { FLOW_PROVIDER, FlowHelp, trackInsertion, type Burst } from './WisprFlow
 const FALLBACK_EXAMPLES = ['Bed teen, dhadkan ek sau chalis', 'Kiski dhadkan baaki hai?', 'Bed chaar ka haal?'];
 const EXAMPLE_ORDER = ['record', 'bp', 'contractions', 'due', 'query'];
 
-const CLARIFY: Record<string, string> = {
-  BED_REQUIRED: 'Which bed? Say or tap the bed number first.',
-  BED_VALUE_COUNT: 'The number of beds and values did not match. Say each bed with its value.',
-  UNRESOLVED_MEASUREMENT: 'I could not read a value. Say the bed, then the reading: “Bed 3, FHR 140”.',
-  OBSERVATION_REQUIRED: 'Which reading? Say it after the bed: “Bed 3, FHR 140”.',
-  UNRESOLVED_TIME: 'The time was unclear. Say it again.',
-  REPEAT_COMMAND: 'That sounded like a command. Please repeat it with the bed number first.',
+const CLARIFY_KEYS: Record<string, I18nKey> = {
+  BED_REQUIRED: 'voice.clarify.BED_REQUIRED',
+  BED_VALUE_COUNT: 'voice.clarify.BED_VALUE_COUNT',
+  UNRESOLVED_MEASUREMENT: 'voice.clarify.UNRESOLVED_MEASUREMENT',
+  OBSERVATION_REQUIRED: 'voice.clarify.OBSERVATION_REQUIRED',
+  UNRESOLVED_TIME: 'voice.clarify.UNRESOLVED_TIME',
+  REPEAT_COMMAND: 'voice.clarify.REPEAT_COMMAND',
 };
 
 /** Wait after Flow stops typing before sending what it typed. */
@@ -35,19 +35,22 @@ type Pending = { proposal: Proposal; readback: ReadbackLine[] };
 
 export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
   const { language, sessionId, flow, setFlow } = usePrefs();
+  const i18n = useI18n();
+  const { t, describeError } = i18n;
   const providers = useProviders();
   const languages = useLanguages();
   const support = languages.data?.find((l) => l.locale === language);
+  const languageName = support?.name ?? LOCALES.find((l) => l.locale === language)?.name ?? language;
   const examples = support?.examples ? EXAMPLE_ORDER.flatMap((k) => (support.examples![k] ? [support.examples![k]!] : [])) : FALLBACK_EXAMPLES;
   const interpret = useInterpret();
   const action = useProposalAction();
   const [text, setText] = useState('');
   const [partial, setPartial] = useState('');
   const [pending, setPending] = useState<Pending | null>(null);
-  const [answer, setAnswer] = useState<{ label: string; text: string } | null>(null);
+  const [answer, setAnswer] = useState<{ labelKey: I18nKey; text?: string; textKey?: I18nKey } | null>(null);
   const navigate = useNavigate();
-  const [clarify, setClarify] = useState<string | null>(null);
-  const [saved, setSaved] = useState<string | null>(null);
+  const [clarifyKey, setClarifyKey] = useState<I18nKey | null>(null);
+  const [savedKey, setSavedKey] = useState<I18nKey | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
   const [level, setLevel] = useState(0);
@@ -78,8 +81,8 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
 
   const reset = () => {
     setAnswer(null);
-    setClarify(null);
-    setSaved(null);
+    setClarifyKey(null);
+    setSavedKey(null);
     setError(null);
   };
 
@@ -109,37 +112,37 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
     }
     if (result.intent === 'confirm' && 'proposal' in result) {
       setPending(null);
-      setSaved('Saved and time-stamped.');
+      setSavedKey('voice.savedTimestamped');
       return;
     }
     if (result.intent === 'cancel') {
       setPending(null);
-      setSaved('Cancelled. Nothing was saved.');
+      setSavedKey('voice.cancelledNothingSaved');
       return;
     }
     if ('answer' in result && result.answer) {
       const said = pick(result.answer as Messages, language);
-      setAnswer({ label: 'Answer from the chart', text: said });
+      setAnswer({ labelKey: 'voice.answerChart', text: said });
       void speak({ text: said, language });
       return;
     }
     if (result.intent === 'handover') {
-      setAnswer({ label: 'Handover', text: 'Opening the ward handover.' });
+      setAnswer({ labelKey: 'voice.handoverLabel', textKey: 'voice.openingHandover' });
       void navigate('/app/handover');
       return;
     }
     if (result.intent === 'phrase' && 'texts' in result) {
       // A phrasebook line for the mother ("please drink some water").
       const said = pick(result.texts as Messages, language);
-      setAnswer({ label: 'Phrase for the mother', text: said });
+      setAnswer({ labelKey: 'voice.phraseMother', text: said });
       void speak({ text: said, language });
       return;
     }
     if (result.intent === 'clarify') {
-      setClarify(CLARIFY[String((result as { code?: string }).code)] ?? 'Please say that again with the bed number first.');
+      setClarifyKey(CLARIFY_KEYS[String((result as { code?: string }).code)] ?? 'voice.repeatBedFirst');
       return;
     }
-    setClarify('That is not on the chart. Start with the bed number.');
+    setClarifyKey('voice.notOnChart');
   }
 
   function stopFlowTimer() {
@@ -149,12 +152,12 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
   }
 
   async function submit(transcript: string, kind: SourceKind = 'typed') {
-    const t = transcript.trim();
+    const trimmed = transcript.trim();
     stopFlowTimer();
     dictated.current = false;
     editing.current = false;
     burst.current = null;
-    if (!t) return;
+    if (!trimmed) return;
     reset();
     const p = pendingRef.current;
     try {
@@ -162,7 +165,7 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
       // Tamil nurse may still type Hinglish, Flow may write Hinglish), falling
       // back to hers. Speech: the browser recogniser listened in her language.
       const result = await interpret.mutateAsync({
-        transcript: t, sessionId, kind,
+        transcript: trimmed, sessionId, kind,
         ...(kind === 'dictation' ? { provider: FLOW_PROVIDER } : {}),
         ...(kind === 'speech' ? { language } : { language: 'auto' as const, fallbackLanguage: language }),
         ...(p?.proposal.armed ? { proposalId: p.proposal.id, proposalVersion: p.proposal.version } : {}),
@@ -213,7 +216,7 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
     try {
       await action.mutateAsync({ action: 'confirm', proposal: pending.proposal, verifiedExceptions: verified });
       setPending(null);
-      setSaved('Saved and time-stamped.');
+      setSavedKey('voice.savedTimestamped');
     } catch (e) {
       setError(describeError(e));
     }
@@ -227,7 +230,7 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
       /* already gone */
     }
     setPending(null);
-    setSaved('Cancelled. Nothing was saved.');
+    setSavedKey('voice.cancelledNothingSaved');
   }
 
   async function toggleMic() {
@@ -257,7 +260,7 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
         : startBrowserRecognition({ language, onEvent });
       setListening(true);
     } catch (e) {
-      setError(e instanceof DOMException && e.name === 'NotAllowedError' ? 'Microphone permission was refused. Tap to type instead.' : describeError(e));
+      setError(e instanceof DOMException && e.name === 'NotAllowedError' ? t('voice.micRefused') : describeError(e));
     }
   }
 
@@ -269,7 +272,7 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
   // On a phone the read-back appears below the fold: bring it into view so
   // the nurse sees what she is confirming, moving the page as little as
   // possible.
-  const outcomeKey = `${pending?.proposal.id ?? ''}|${clarify ?? ''}|${answer?.text ?? ''}|${saved ?? ''}|${error ?? ''}`;
+  const outcomeKey = `${pending?.proposal.id ?? ''}|${clarifyKey ?? ''}|${answer?.text ?? answer?.textKey ?? ''}|${savedKey ?? ''}|${error ?? ''}`;
   useEffect(() => {
     if (outcomeKey === '||||') return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -280,23 +283,23 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
   const requiresRepeat = pending?.proposal.entries.some((e) => e.requiresRepeat || e.readings?.some((r) => r.requiresRepeat));
 
   return (
-    <section aria-label="Voice charting" className="clinical rounded-[26px] bg-plum-900 p-5 text-paper-50 shadow-[0_30px_80px_-40px_rgb(23_7_18/0.9)]">
+    <section aria-label={t('voice.title')} className="clinical rounded-[26px] bg-plum-900 p-5 text-paper-50 shadow-[0_30px_80px_-40px_rgb(23_7_18/0.9)]">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="eyebrow text-marigold-300">Voice charting</p>
+          <p className="eyebrow text-marigold-300">{t('voice.title')}</p>
           <p className="text-sm text-paper-300">
-            {flow ? 'Wispr Flow dictation · every value verified on read-back'
-              : serverVoice ? `Ward recogniser: ${providers.data?.status.provider}` : browserVoice ? 'No ward recogniser · browser speech available' : 'Typing mode · no recogniser configured'}
+            {flow ? t('voice.flowStatus')
+              : serverVoice ? t('voice.wardRecogniser', { provider: providers.data?.status.provider ?? '' }) : browserVoice ? t('voice.browserSpeechAvail') : t('voice.typingMode')}
           </p>
           <button type="button" onClick={() => { setFlow(!flow); inputRef.current?.focus(); }} aria-pressed={flow}
             className={clsx('mt-2 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold transition',
               flow ? 'border-marigold-400 bg-marigold-400 text-plum-950' : 'border-white/20 text-paper-200 hover:bg-white/10')}>
             <span aria-hidden="true" className={clsx('size-2 rounded-full', flow ? 'bg-plum-950' : 'bg-paper-400')} />
-            Dictate with Wispr Flow
+            {t('voice.dictateWithFlow')}
           </button>
         </div>
         <button type="button" onClick={toggleMic} disabled={!canMic}
-          aria-pressed={listening} aria-label={listening ? 'Stop listening' : 'Start listening'}
+          aria-pressed={listening} aria-label={listening ? t('voice.stopListening') : t('voice.startListening')}
           className={clsx('grid size-16 shrink-0 place-items-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-40',
             listening ? 'animate-pulse-ring bg-marigold-400 text-plum-950' : 'bg-white/10 text-paper-50 hover:bg-white/15')}>
           {listening ? <Mic size={26} /> : canMic ? <Mic size={26} /> : <MicOff size={26} />}
@@ -305,19 +308,16 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
 
       {support && (
         <p className="mt-3 text-xs text-paper-300" role="status">
-          {support.native}: typed commands ✓
-          {support.spokenValidated
-            ? ' · spoken commands validated'
-            : ' · spoken commands work, but every value is read back digit by digit to verify (not yet validated on recorded speech)'}
+          {t('voice.typedCommandsOk', { native: support.native })} · {support.spokenValidated ? t('voice.spokenValidated') : t('voice.spokenUnvalidated')}
         </p>
       )}
 
-      {flow && <FlowHelp locale={language} name={support?.name ?? 'your language'} />}
+      {flow && <FlowHelp locale={language} name={languageName} />}
 
       {!serverVoice && browserVoice && !browserConsent && !flow && (
         <div className="mt-4 rounded-2xl bg-white/5 p-3 text-sm text-paper-200">
-          The ward has no local recogniser. Your browser can recognise speech, but it may send audio to the browser vendor.
-          <button type="button" onClick={() => setBrowserConsent(true)} className="ml-1 font-semibold text-marigold-300 underline underline-offset-4">Use browser speech for this session</button>
+          {t('voice.browserConsentText')}{' '}
+          <button type="button" onClick={() => setBrowserConsent(true)} className="font-semibold text-marigold-300 underline underline-offset-4">{t('voice.useBrowserSpeech')}</button>
         </div>
       )}
 
@@ -328,22 +328,22 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
               <span key={i} className="w-1.5 rounded-full bg-marigold-400 transition-[height]" style={{ height: `${Math.max(4, Math.min(24, level * 60 * k + 4))}px` }} />
             ))}
           </span>
-          <span className="text-paper-200">{partial ? <>Hearing: <em>{partial}</em></> : 'Listening… start with the bed number.'}</span>
+          <span className="text-paper-200">{partial ? <>{t('voice.hearing')} <em>{partial}</em></> : t('voice.listeningPrompt')}</span>
         </div>
       )}
 
       <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); void submit(text, dictated.current ? 'dictation' : 'typed'); }}>
-        <label htmlFor="command" className="sr-only">{flow ? 'Dictate with Wispr Flow or type a command' : 'Type a command'}</label>
+        <label htmlFor="command" className="sr-only">{flow ? t('voice.dictateOrType') : t('voice.typeCommand')}</label>
         <input id="command" ref={inputRef} value={text} onChange={onCommandChange} onKeyDown={onCommandKeyDown} autoComplete="off"
-          placeholder={pending?.proposal.armed ? `Say “${support?.examples?.confirm ?? 'haan'}” or “${support?.examples?.cancel ?? 'nahi'}”`
-            : flow ? 'Hold the Flow key and speak…' : examples[0]}
+          placeholder={pending?.proposal.armed ? t('voice.sayConfirmCancel', { confirm: support?.examples?.confirm ?? 'haan', cancel: support?.examples?.cancel ?? 'nahi' })
+            : flow ? t('voice.holdFlowKey') : examples[0]}
           lang={language} dir={isRTL(language) ? 'rtl' : 'ltr'}
           className="h-14 min-w-0 flex-1 rounded-2xl border border-white/15 bg-white/10 px-4 text-lg text-paper-50 placeholder:text-paper-400 focus:border-marigold-400 focus:outline-none" />
-        <Button type="submit" variant="primary" size="lg" loading={interpret.isPending}>Send</Button>
+        <Button type="submit" variant="primary" size="lg" loading={interpret.isPending}>{t('common.send')}</Button>
       </form>
 
       {flowSending && (
-        <p className="mt-2 text-sm text-marigold-300" role="status">Flow typed this. Sending… press any key to edit first.</p>
+        <p className="mt-2 text-sm text-marigold-300" role="status">{t('voice.flowSending')}</p>
       )}
 
       {!pending && (
@@ -358,26 +358,26 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
 
       <div ref={outcomeRef} aria-live="polite" className="mt-4 space-y-3 scroll-mb-4">
         {error && <ErrorNote onDismiss={() => setError(null)}>{error}</ErrorNote>}
-        {clarify && (
+        {clarifyKey && (
           <div className="rounded-2xl bg-marigold-300 p-4 text-plum-950">
-            <p className="flex items-center gap-2 font-semibold"><Clock size={18} /> {clarify}</p>
+            <p className="flex items-center gap-2 font-semibold"><Clock size={18} /> {t(clarifyKey)}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {[1, 2, 3, 4, 5, 6].map((b) => (
-                <button key={b} type="button" onClick={() => setText((t) => `Bed ${b}, ${t}`)} className="size-12 rounded-xl bg-plum-950 text-lg font-semibold text-paper-50">{b}</button>
+                <button key={b} type="button" onClick={() => setText((prev) => `Bed ${b}, ${prev}`)} className="size-12 rounded-xl bg-plum-950 text-lg font-semibold text-paper-50">{b}</button>
               ))}
             </div>
           </div>
         )}
         {answer && (
           <div className="rounded-2xl bg-white p-4 text-plum-900">
-            <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-plum-500"><Speaker size={14} /> {answer.label}</p>
-            <p className="text-lg leading-snug">{answer.text}</p>
+            <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-plum-500"><Speaker size={14} /> {t(answer.labelKey)}</p>
+            <p className="text-lg leading-snug">{answer.textKey ? t(answer.textKey) : answer.text}</p>
           </div>
         )}
-        {saved && <p className="flex items-center gap-2 rounded-2xl bg-ok px-4 py-3 font-semibold text-white" role="status"><Check size={18} /> {saved}</p>}
+        {savedKey && <p className="flex items-center gap-2 rounded-2xl bg-ok px-4 py-3 font-semibold text-white" role="status"><Check size={18} /> {t(savedKey)}</p>}
         {pending && (
           <ProposalCard pending={pending} armed={pending.proposal.armed} busy={action.isPending} requiresRepeat={!!requiresRepeat}
-            verified={verified} setVerified={setVerified} onConfirm={confirm} onCancel={cancel} onReplay={() => void readBackAndArm(pending)} />
+            verified={verified} setVerified={setVerified} onConfirm={confirm} onCancel={cancel} onReplay={() => void readBackAndArm(pending)} i18n={i18n} />
         )}
       </div>
 
@@ -386,47 +386,48 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
   );
 }
 
-function ProposalCard({ pending, armed, busy, requiresRepeat, verified, setVerified, onConfirm, onCancel, onReplay }: {
+function ProposalCard({ pending, armed, busy, requiresRepeat, verified, setVerified, onConfirm, onCancel, onReplay, i18n }: {
   pending: Pending; armed: boolean; busy: boolean; requiresRepeat: boolean; verified: boolean;
-  setVerified: (v: boolean) => void; onConfirm: () => void; onCancel: () => void; onReplay: () => void;
+  setVerified: (v: boolean) => void; onConfirm: () => void; onCancel: () => void; onReplay: () => void; i18n: I18n;
 }) {
+  const { t } = i18n;
   const p = pending.proposal;
-  const hints = verificationHints(p);
+  const hints = verificationHints(p, i18n);
   return (
-    <div className="rounded-2xl bg-paper-50 p-4 text-ink" role="alertdialog" aria-label="Confirm the read-back">
+    <div className="rounded-2xl bg-paper-50 p-4 text-ink" role="alertdialog" aria-label={t('voice.confirmReadbackAria')}>
       <div className="flex items-center justify-between gap-2">
-        <Badge tone="pending">{armed ? 'Awaiting “haan”' : 'Reading back…'}</Badge>
+        <Badge tone="pending">{armed ? t('voice.awaitingHaan') : t('voice.readingBack')}</Badge>
         <button type="button" onClick={onReplay} className="flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-plum-700 hover:bg-plum-900/5">
-          <Speaker size={14} /> Read again
+          <Speaker size={14} /> {t('voice.readAgain')}
         </button>
       </div>
       <p className="mt-3 text-lg leading-snug text-plum-900">{pending.readback.map((l) => l.text).join(' ')}</p>
       <ul className="mt-3 space-y-1 text-sm">
         {p.entries.map((e) => (
           <li key={e.encounterId + e.bed} className="flex flex-wrap gap-x-2">
-            <strong>Bed {e.bed} · {e.name}</strong>
-            {e.readings?.map((r) => <span key={r.field} className="text-ink-soft">{FIELD_LABEL[r.field] ?? r.field}: {formatValue(r.field, r.value)}</span>)}
-            {e.transition && <span className="text-ink-soft">Stage: {e.transition.stage}</span>}
+            <strong>{t('common.bed', { n: e.bed })} · {e.name}</strong>
+            {e.readings?.map((r) => <span key={r.field} className="text-ink-soft">{i18n.field(r.field)}: {i18n.value(r.field, r.value)}</span>)}
+            {e.transition && <span className="text-ink-soft">{t('voice.stagePrefix', { stage: i18n.stage(e.transition.stage) })}</span>}
           </li>
         ))}
       </ul>
       {hints.length > 0 && (
-        <ul className="mt-3 space-y-1 rounded-xl bg-marigold-300/30 p-3 text-sm text-plum-950" aria-label="Check before saving">
+        <ul className="mt-3 space-y-1 rounded-xl bg-marigold-300/30 p-3 text-sm text-plum-950" aria-label={t('voice.checkBeforeSavingAria')}>
           {hints.map((h) => <li key={h} className="flex items-start gap-1.5"><AlertTriangle size={14} className="mt-1 shrink-0" />{h}</li>)}
         </ul>
       )}
       {requiresRepeat && (
         <label className="mt-3 flex items-start gap-2 rounded-xl bg-alert-soft p-3 text-sm text-alert">
           <input type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)} className="mt-1 size-4" />
-          <span><AlertTriangle size={14} className="mr-1 inline" />This value is unusual. I have rechecked it at the bedside.</span>
+          <span><AlertTriangle size={14} className="mr-1 inline" />{t('voice.unusualRecheck')}</span>
         </label>
       )}
       <div className="mt-4 grid grid-cols-2 gap-2">
         <Button variant="ok" size="lg" onClick={onConfirm} disabled={!armed || (requiresRepeat && !verified)} loading={busy}>
-          <Check /> Haan · save
+          <Check /> {t('bed.haanSave')}
         </Button>
         <Button variant="outline" size="lg" onClick={onCancel} className="text-plum-900">
-          <X /> Nahi
+          <X /> {t('bed.nahi')}
         </Button>
       </div>
     </div>
@@ -435,16 +436,23 @@ function ProposalCard({ pending, armed, busy, requiresRepeat, verified, setVerif
 
 /** What the nurse should check before saving: how the text was captured and
  * which values are easily misheard. */
-function verificationHints(p: Proposal): string[] {
+function verificationHints(p: Proposal, i18n: I18n): string[] {
+  const { t } = i18n;
   const out = new Set<string>();
-  if (p.source?.kind === 'dictation') out.add(`Dictated${p.source.provider === FLOW_PROVIDER ? ' with Wispr Flow' : ''}: no recogniser confidence, so check each value.`);
+  if (p.source?.kind === 'dictation') {
+    out.add(p.source.provider === FLOW_PROVIDER ? t('voice.hintDictatedFlow') : t('voice.hintDictated'));
+  }
   for (const a of p.ambiguities ?? []) {
     if (a.code === 'CONFUSABLE_NUMBER' && a.alternatives?.length) {
-      out.add(`Bed ${a.bed} ${FIELD_LABEL[a.field ?? ''] ?? a.field ?? ''}: easily confused with ${a.alternatives.join(' or ')}. Check the number.`);
+      out.add(t('voice.hintConfusable', {
+        bed: a.bed,
+        field: a.field ? i18n.field(a.field) : '',
+        alts: a.alternatives.join(` ${t('common.or')} `),
+      }));
     } else if (a.code === 'KEYWORD_REPAIRED' && a.heard) {
-      out.add(`Bed ${a.bed}: “${a.heard}” was read as a chart word. Check the field.`);
+      out.add(t('voice.hintKeywordRepaired', { bed: a.bed, heard: a.heard }));
     } else if (a.code === 'UNVALIDATED_LANGUAGE') {
-      out.add(`Bed ${a.bed}: speech in this language is not yet validated. Check each value.`);
+      out.add(t('voice.hintUnvalidatedLang', { bed: a.bed }));
     }
   }
   return [...out];

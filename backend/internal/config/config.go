@@ -70,6 +70,13 @@ type Config struct {
 	// nurse. For a public demo link only; never with real data.
 	OpenDemo bool
 	HFRID    string
+	ABDM     ABDM
+}
+
+// ABDM configures the ABDM gateway as a Health Information Provider; it is
+// on when ClientID is set.
+type ABDM struct {
+	Gateway, ClientID, ClientSecret, CMID, JWKSURL string
 }
 
 // FollowUp configures postpartum follow-up messaging [BFR-FUP].
@@ -157,6 +164,20 @@ func Load(getenv func(string) string) (Config, error) {
 	c.WebDir = strings.TrimSpace(getenv("PEHLI_WEB_DIR"))
 	// The facility's ABDM Health Facility Registry ID, for ABDM exports.
 	c.HFRID = strings.TrimSpace(getenv("PEHLI_HFR_ID"))
+	c.ABDM = ABDM{Gateway: strings.TrimRight(or("PEHLI_ABDM_GATEWAY", "https://dev.abdm.gov.in/api/hiecm"), "/"),
+		ClientID: strings.TrimSpace(getenv("PEHLI_ABDM_CLIENT_ID")), ClientSecret: getenv("PEHLI_ABDM_CLIENT_SECRET"),
+		CMID: or("PEHLI_ABDM_CM_ID", "sbx"), JWKSURL: strings.TrimSpace(getenv("PEHLI_ABDM_JWKS_URL"))}
+	if c.ABDM.JWKSURL == "" {
+		c.ABDM.JWKSURL = c.ABDM.Gateway + "/gateway/v3/certs"
+	}
+	if c.ABDM.ClientID != "" {
+		if c.ABDM.ClientSecret == "" || c.HFRID == "" {
+			return Config{}, errors.New("ABDM needs PEHLI_ABDM_CLIENT_SECRET and PEHLI_HFR_ID (the HIP ID) with PEHLI_ABDM_CLIENT_ID")
+		}
+		if !strings.HasPrefix(c.ABDM.Gateway, "https://") || !strings.HasPrefix(c.ABDM.JWKSURL, "https://") {
+			return Config{}, errors.New("PEHLI_ABDM_GATEWAY and PEHLI_ABDM_JWKS_URL must be https URLs")
+		}
+	}
 	if c.FollowUp, err = followUp(getenv, or); err != nil {
 		return Config{}, err
 	}

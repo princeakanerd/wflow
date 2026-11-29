@@ -75,6 +75,9 @@ type State struct {
 	// [BFR-FUP].
 	FollowUps      []*FollowUp      `json:"followUps,omitempty"`
 	CommunityTasks []*CommunityTask `json:"communityTasks,omitempty"`
+	// ABDM is this facility's exchange with the ABDM gateway as a Health
+	// Information Provider [BFR-ABD-03..05].
+	ABDM *ABDMExchange `json:"abdm,omitempty"`
 }
 
 // Record appends an audit row for an action taken outside this package.

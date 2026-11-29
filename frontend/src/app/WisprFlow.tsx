@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { enIN, interpolate, useI18n, type I18n } from '../i18n';
 import type { Locale } from '../lib/types';
 
 /** Provider recorded on every reading dictated through Wispr Flow. */
@@ -17,15 +18,13 @@ export const FLOW_PROVIDER = 'wispr-flow';
  */
 const FLOW_LISTED: Locale[] = ['as-IN', 'bn-IN', 'gu-IN', 'mr-IN', 'ne-IN', 'sd-IN', 'ta-IN', 'te-IN', 'ur-IN'];
 
-export function flowLanguageTip(locale: Locale, name: string): string {
-  if (locale === 'hi-IN') {
-    return 'Flow recognises Hindi by itself. For Hindi mixed with English, choose Hinglish in Flow: it writes Hindi in Latin letters, which this box reads too.';
-  }
-  if (locale === 'en-IN') return 'Flow recognises English by itself.';
-  if (FLOW_LISTED.includes(locale)) {
-    return `Select ${name} in Flow → Settings → Languages. Flow cannot tell ${name} from speech alone, so keep only one such language selected.`;
-  }
-  return `${name} was not in Flow's language list when we checked. Dictate in Hindi, Hinglish or English (this box reads all three), or type ${name}; select it in Flow if it is added.`;
+const defaultT: I18n['t'] = (key, params) => interpolate(enIN[key], params);
+
+export function flowLanguageTip(locale: Locale, name: string, t: I18n['t'] = defaultT): string {
+  if (locale === 'hi-IN') return t('flow.langHi');
+  if (locale === 'en-IN') return t('flow.langEn');
+  if (FLOW_LISTED.includes(locale)) return t('flow.langListed', { name });
+  return t('flow.langUnlisted', { name });
 }
 
 /** Text that arrived as a dictation app's insertion rather than keystrokes. */
@@ -50,24 +49,25 @@ export function trackInsertion(prev: Burst | null, inputType: string, inserted: 
 }
 
 export function FlowHelp({ locale, name }: { locale: Locale; name: string }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   return (
     <div className="mt-3 rounded-2xl border border-marigold-400/40 bg-white/5 p-3 text-sm text-paper-200">
       <p className="text-paper-100">
-        <strong className="text-marigold-300">Wispr Flow dictation is on.</strong> Hold <kbd className="kbd">Ctrl</kbd> + <kbd className="kbd">Win</kbd> (Windows)
-        or <kbd className="kbd">Fn</kbd> (Mac), speak the command into this box, and release. It is sent by itself and read back before anything is saved.
+        <strong className="text-marigold-300">{t('flow.onBanner')}</strong> {t('flow.holdBefore')} <kbd className="kbd" dir="ltr">Ctrl</kbd> + <kbd className="kbd" dir="ltr">Win</kbd> {t('flow.holdWin')}{' '}
+        <kbd className="kbd" dir="ltr">Fn</kbd> {t('flow.holdMac')}
       </p>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
         className="mt-1 font-semibold text-marigold-300 underline underline-offset-4">
-        {open ? 'Hide Flow tips' : 'Flow tips'}
+        {open ? t('flow.hideTips') : t('flow.showTips')}
       </button>
       {open && (
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          <li>{flowLanguageTip(locale, name)}</li>
-          <li>Save the same way: dictate “Yes, that’s correct” or “Haan, sahi hai”; cancel with “No, that’s wrong” or “Nahi”.</li>
-          <li>Use hold-to-talk rather than hands-free (<kbd className="kbd">Ctrl</kbd> + <kbd className="kbd">Win</kbd> + <kbd className="kbd">Space</kbd>), so Flow does not type the spoken read-back.</li>
-          <li>Add FHR, partograph, cervix and oxytocin to Flow’s dictionary.</li>
-          <li>Flow rewrites what it hears and gives no confidence score, so every dictated value is marked unverified and the commonly confused alternatives (140, 114, 104) are shown. Check them before you save.</li>
+          <li>{flowLanguageTip(locale, name, t)}</li>
+          <li>{t('flow.tipSave')}</li>
+          <li>{t('flow.tipHoldBefore')}<kbd className="kbd" dir="ltr">Ctrl</kbd> + <kbd className="kbd" dir="ltr">Win</kbd> + <kbd className="kbd" dir="ltr">Space</kbd>{t('flow.tipHoldAfter')}</li>
+          <li>{t('flow.tipDict')}</li>
+          <li>{t('flow.tipVerify')}</li>
         </ul>
       )}
     </div>
