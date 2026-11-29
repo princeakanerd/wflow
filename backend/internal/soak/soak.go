@@ -47,7 +47,10 @@ type Config struct {
 	// of every OutageEvery.
 	OutageEvery, OutageFor time.Duration
 	ErrorRate, SlowRate    float64 // random primary faults outside outages
-	Progress               func(string)
+	// ArchiveAfter moves finished proposals out of the snapshot after this
+	// long (zero disables archiving in the run), for measuring BFR-NXT-08.
+	ArchiveAfter time.Duration
+	Progress     func(string)
 }
 
 // Default is the one-hour profile of BFR-SOAK-01.
@@ -227,7 +230,7 @@ func Run(ctx context.Context, cfg Config) (*Report, error) {
 	backup := &engine{name: "backup"}
 	metrics := telemetry.New()
 	voice := chain.New([]speech.Transcriber{primary, backup}, []speech.Synthesizer{tts{}}, metrics, time.Now)
-	app := service.New(store, voice, nil).WithMetrics(metrics)
+	app := service.New(store, voice, nil).WithMetrics(metrics).WithProposalArchive(cfg.ArchiveAfter, max(cfg.ArchiveAfter/4, time.Second))
 
 	var access []httpapi.Credential
 	for i := range cfg.Workers {

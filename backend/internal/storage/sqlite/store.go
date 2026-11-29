@@ -141,3 +141,35 @@ func (s *Store) Health(ctx context.Context) (int, error) {
 	}
 	return version, nil
 }
+
+// ArchiveProposals moves finished proposals older than cutoff out of the
+// ward snapshot into proposals_archive, in one transaction [BFR-NXT-08].
+func (s *Store) ArchiveProposals(ctx context.Context, cutoff time.Time) (int, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	state, err := readState(ctx, tx)
+	if err != nil {
+		return 0, err
+	}
+	gone := state.CompactProposals(cutoff)
+	if len(gone) == 0 {
+		return 0, nil
+	}
+	now := time.Now().UnixMilli()
+	for _, p := range gone {
+		data, err := json.Marshal(p)
+		if err != nil {
+			return 0, err
+		}
+		if _, err := tx.ExecContext(ctx, "INSERT OR REPLACE INTO proposals_archive VALUES (?,?,?,?)", p.ID, p.Status, now, string(data)); err != nil {
+			return 0, err
+		}
+	}
+	if err := writeState(ctx, tx, state); err != nil {
+		return 0, err
+	}
+	return len(gone), tx.Commit()
+}

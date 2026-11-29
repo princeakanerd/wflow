@@ -16,7 +16,7 @@ Start the API first (`make run` in `../backend`). The dev proxy drops the browse
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run check` | Type-check, lint, unit tests, build |
 | `npm test` | Vitest unit tests |
-| `npm run e2e` | Playwright end-to-end and accessibility tests. Builds nothing: run `npm run build` first. Starts the Go API on port 8790 with a fresh database, serving `dist/`. Uses the installed Edge (Windows) or Chrome; `PW_CHANNEL` overrides. |
+| `npm run e2e` | Playwright end-to-end and accessibility tests. Builds nothing: run `npm run build` first. Starts the Go API on port 8790 with a fresh database, serving `dist/`. Uses the installed Edge (Windows) or Chrome; `PW_CHANNEL` overrides. Runs silently: Chrome starts with `--mute-audio`, and `e2e/fixtures.ts` replaces speech synthesis with a recorder that tests read through `spoken(page)`. On macOS, browser speech otherwise reaches the speakers even when headless. |
 
 ## Structure
 

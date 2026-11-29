@@ -68,6 +68,9 @@ type State struct {
 	Shifts       []*Shift         `json:"shifts"`
 	HandoverAcks []HandoverAck    `json:"handoverAcks"`
 	Notes        []*Note          `json:"notes,omitempty"`
+	// ArchivedProposals counts proposals moved out of the snapshot, by
+	// status and by "source:<kind>", so pilot metrics stay complete.
+	ArchivedProposals map[string]int `json:"archivedProposals,omitempty"`
 	// FollowUps and CommunityTasks carry postpartum care after discharge
 	// [BFR-FUP].
 	FollowUps      []*FollowUp      `json:"followUps,omitempty"`

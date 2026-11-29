@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"pehli-saans/backend/internal/fault"
 	"pehli-saans/backend/internal/input"
@@ -56,7 +57,8 @@ func (s *Store) Command(ctx context.Context, actor ward.Actor, key, operation st
 	if err != nil {
 		return nil, err
 	}
-	if _, err = tx.ExecContext(ctx, "INSERT INTO receipts VALUES (?,?,?,?)", actor.ID, key, fingerprint, string(encoded)); err != nil {
+	if _, err = tx.ExecContext(ctx, "INSERT INTO receipts (actor, key, fingerprint, response, created_at) VALUES (?,?,?,?,?)",
+		actor.ID, key, fingerprint, string(encoded), time.Now().UnixMilli()); err != nil {
 		return nil, err
 	}
 	return encoded, tx.Commit()
@@ -101,4 +103,14 @@ func (s *Store) Replay(ctx context.Context, actor ward.Actor, key, operation str
 		return nil, false, fault.Conflict("IDEMPOTENCY_CONFLICT", "This key was already used for a different request.")
 	}
 	return json.RawMessage(response), true, nil
+}
+
+// PruneReceipts deletes idempotency receipts created before cutoff and
+// reports how many went [BFR-NXT-09].
+func (s *Store) PruneReceipts(ctx context.Context, cutoff time.Time) (int64, error) {
+	res, err := s.db.ExecContext(ctx, "DELETE FROM receipts WHERE created_at < ?", cutoff.UnixMilli())
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
 }

@@ -44,6 +44,7 @@ Every response carries `X-Request-ID` (a valid incoming value is reused) and err
 | `PEHLI_VOICE_TIMEOUT_SECONDS` | Per-call engine timeout, default 20. |
 | `PEHLI_LOG_LEVEL` | `debug`, `info` (default), `warn` or `error`. |
 | `PEHLI_RATE_LIMIT` | POST requests per actor per minute, default 240; `0` disables limiting. |
+| `PEHLI_RECEIPT_RETENTION_DAYS` | Days idempotency receipts are kept, default 30; `0` keeps them forever. Keep it longer than any device stays offline, because a replayed event whose receipt is gone would write again. |
 | `PEHLI_SWEEP_SECONDS` | Interval of the background job that expires lapsed proposals and runs postpartum follow-up, default 5. |
 | `PEHLI_WEB_DIR` | Serve the built web app (`frontend/dist`) at `/`. Empty serves the API only. |
 | `PEHLI_FOLLOWUP_CHANNEL` | `simulator` (default) or `whatsapp`. See [docs/FOLLOW_UP.md](docs/FOLLOW_UP.md). |
@@ -232,6 +233,7 @@ When transcription opt-in returns an `audioClipId`, pass it together with the un
 | 0.5.0 | HTTP integration, reports, handover, roles, and batch sync |
 | 0.6.0 | Offline observation receipts, source clip retention, concurrent retry coverage, and a database migration smoke test |
 | 0.6.1 | Package separation, API compatibility checks, and regression coverage for atomic audio and ward changes |
+| 2.2.0 | WhatsApp voice notes transcribed in the mother's language (a spoken "no" is re-asked), sentence replies classified, reduced-motion fix found by the WCAG test, receipt pruning (schema v4), finished proposals archived out of the snapshot |
 | 2.1.0 | Care continuity: Labour Sentinel countdowns and second-stage review rule, referral packets, FHIR R4 document export with mother–newborn linking, ABHA linking, postpartum WhatsApp/simulator follow-up with ASHA tasks and a transactional outbox, same-origin web app serving |
 | 2.0.0 | Thirteen languages (catalogues, CLDR front-ends, locally trained language ID, Indic engine servers), dictation and labelled translation, narration and earcons for blind users, postpartum and newborn charting with the WHO haemorrhage trigger, counselling, interpreter phrasebook, yes/no answers, referral summary |
 | 1.6.0 | One-hour soak test with injected engine faults: no duplicate writes, bounded retries, breakers, no leak; snapshot growth measured |

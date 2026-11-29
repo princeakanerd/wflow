@@ -25,6 +25,7 @@ func main() {
 	flag.DurationVar(&cfg.Duration, "duration", cfg.Duration, "how long to run")
 	flag.IntVar(&cfg.Workers, "workers", cfg.Workers, "simulated recording devices")
 	flag.DurationVar(&cfg.Think, "think", cfg.Think, "mean pause between a device's flows")
+	flag.DurationVar(&cfg.ArchiveAfter, "archive-after", 6*time.Hour, "archive finished proposals after this long (0 disables)")
 	report := flag.String("report", "docs/SOAK.md", "markdown report")
 	raw := flag.String("json", "docs/SOAK.json", "machine-readable report")
 	flag.StringVar(&cfg.Dir, "keep", "", "keep the database in this directory for inspection")

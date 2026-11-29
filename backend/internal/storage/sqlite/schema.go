@@ -3,6 +3,7 @@ package sqlite
 import (
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"pehli-saans/backend/internal/ward"
 )
@@ -20,7 +21,7 @@ func (s *Store) initialize() error {
 	if err := tx.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version > 3 {
+	if version > 4 {
 		return fmt.Errorf("unsupported database schema version %d", version)
 	}
 	if version == 0 {
@@ -61,6 +62,22 @@ func (s *Store) initialize() error {
 				id TEXT PRIMARY KEY, created_at INTEGER NOT NULL, reason TEXT NOT NULL, state TEXT NOT NULL
 			);
 			PRAGMA user_version=3;`)
+		if err != nil {
+			return err
+		}
+	}
+	if version < 4 {
+		// Receipts gain a creation time so they can be pruned after the
+		// retention period [BFR-NXT-09]. Existing rows count from now, so
+		// nothing is pruned earlier than it would have been.
+		_, err = tx.Exec(fmt.Sprintf(`
+			ALTER TABLE receipts ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0;
+			UPDATE receipts SET created_at = %d;
+			CREATE INDEX receipts_created ON receipts(created_at);
+			CREATE TABLE IF NOT EXISTS proposals_archive (
+				id TEXT PRIMARY KEY, status TEXT NOT NULL, archived_at INTEGER NOT NULL, proposal TEXT NOT NULL
+			);
+			PRAGMA user_version=4;`, time.Now().UnixMilli()))
 		if err != nil {
 			return err
 		}

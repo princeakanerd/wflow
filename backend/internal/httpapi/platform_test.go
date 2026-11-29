@@ -98,7 +98,7 @@ func TestReadyAndMetrics(t *testing.T) {
 		Readiness service.Readiness `json:"readiness"`
 	}
 	_ = json.NewDecoder(res.Body).Decode(&ready)
-	if res.StatusCode != 200 || !ready.Readiness.Ready || ready.Readiness.SchemaVersion != 3 || ready.Version != "test" {
+	if res.StatusCode != 200 || !ready.Readiness.Ready || ready.Readiness.SchemaVersion != 4 || ready.Version != "test" {
 		t.Fatalf("ready: %d %+v", res.StatusCode, ready)
 	}
 	p.do(t, "GET", "/api/v1/ward", nil, nil)

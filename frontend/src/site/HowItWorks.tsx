@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState, type ReactNode } from 'react';
 import { AlertTriangle, Check, Chat, Clock, Mic, Speaker } from '../components/icons';
 
@@ -69,6 +69,9 @@ const STEPS: { title: string; body: string; screen: ReactNode }[] = [
 
 export function HowItWorks() {
   const [active, setActive] = useState(0);
+  // MotionConfig's reducedMotion="user" stops movement but still fades;
+  // readers who ask for reduced motion get an instant swap instead.
+  const reduce = useReducedMotion();
   return (
     <section id="how" className="relative bg-paper-100 py-28 sm:py-36">
       <div className="mx-auto max-w-[1320px] px-5 sm:px-8">
@@ -82,7 +85,8 @@ export function HowItWorks() {
             <div className="sticky top-28">
               <Phone>
                 <AnimatePresence mode="wait">
-                  <motion.div key={active} className="h-full" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.4 }}>
+                  <motion.div key={active} className="h-full" initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+                    exit={reduce ? { opacity: 1 } : { opacity: 0, y: -16 }} transition={{ duration: reduce ? 0 : 0.4 }}>
                     {STEPS[active]!.screen}
                   </motion.div>
                 </AnimatePresence>

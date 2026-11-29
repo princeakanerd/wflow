@@ -4,6 +4,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"sync"
 	"time"
 
 	"pehli-saans/backend/internal/speech"
@@ -42,8 +43,15 @@ type Service struct {
 	voiceSlots chan struct{}
 	metrics    *telemetry.Registry
 	translator translate.Translator
-	narrations narrations
-	followUps  FollowUpConfig
+	// receiptRetention bounds the receipts table; lastPrune throttles it.
+	receiptRetention time.Duration
+	pruneMu          sync.Mutex
+	lastPrune        time.Time
+	archiveRetention time.Duration
+	archiveEvery     time.Duration
+	lastArchive      time.Time
+	narrations       narrations
+	followUps        FollowUpConfig
 }
 
 // WithTranslator attaches a machine translator for notes; nil disables it.
@@ -56,7 +64,8 @@ func New(store Store, voice speech.Provider, clock func() time.Time) *Service {
 	if clock == nil {
 		clock = time.Now
 	}
-	return &Service{store: store, voice: voice, clock: clock, voiceSlots: make(chan struct{}, 4)}
+	return &Service{store: store, voice: voice, clock: clock, voiceSlots: make(chan struct{}, 4),
+		receiptRetention: DefaultReceiptRetention, archiveRetention: DefaultProposalArchive, archiveEvery: 10 * time.Minute}
 }
 
 func (s *Service) VoiceStatus() speech.Status { return s.voice.Status() }

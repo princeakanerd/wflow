@@ -1,7 +1,7 @@
 {
   "name": "pehli-saans-web",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Pehli Saans product site and ward app: voice-first WHO Labour Care Guide charting.",
   "type": "module",
   "engines": {

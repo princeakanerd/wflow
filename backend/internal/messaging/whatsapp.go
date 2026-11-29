@@ -190,11 +190,14 @@ func VerifySignature(appSecret string, body []byte, header string) bool {
 
 // Inbound is a mother's message from a webhook.
 type Inbound struct {
-	From        string // E.164
-	ProviderID  string
-	Text        string
-	ButtonID    string
-	Unsupported bool // a voice note, image or other type we cannot read yet
+	From       string // E.164
+	ProviderID string
+	Text       string
+	ButtonID   string
+	// MediaID and MediaMime identify a voice note or audio message, which
+	// the service downloads and transcribes in the mother's language.
+	MediaID, MediaMime string
+	Unsupported        bool // an image, video or other type we cannot read
 }
 
 // Status is a delivery receipt from a webhook.
@@ -225,6 +228,10 @@ type webhook struct {
 						Payload string `json:"payload"`
 						Text    string `json:"text"`
 					} `json:"button"`
+					Audio *struct {
+						ID       string `json:"id"`
+						MimeType string `json:"mime_type"`
+					} `json:"audio"`
 				} `json:"messages"`
 				Statuses []struct {
 					ID     string `json:"id"`
@@ -266,6 +273,8 @@ func ParseWebhook(body []byte) ([]Inbound, []Status, error) {
 					msg.ButtonID, msg.Text = m.Interactive.ButtonReply.ID, m.Interactive.ButtonReply.Title
 				case m.Type == "button" && m.Button != nil:
 					msg.ButtonID, msg.Text = m.Button.Payload, m.Button.Text
+				case m.Type == "audio" && m.Audio != nil && input.ID(m.Audio.ID):
+					msg.MediaID, msg.MediaMime = m.Audio.ID, m.Audio.MimeType
 				default:
 					msg.Unsupported = true
 				}
@@ -277,4 +286,71 @@ func ParseWebhook(body []byte) ([]Inbound, []Status, error) {
 		}
 	}
 	return in, st, nil
+}
+
+// MediaDownloader fetches an inbound attachment. The WhatsApp channel
+// implements it; channels without media (the simulator) do not.
+type MediaDownloader interface {
+	DownloadMedia(ctx context.Context, mediaID string) (data []byte, mime string, err error)
+}
+
+// MaxMedia bounds a downloaded voice note (about two minutes of Opus).
+const MaxMedia = 2 << 20
+
+// DownloadMedia resolves a media ID to its short-lived URL and fetches it,
+// both with the access token, as the Cloud API requires.
+func (w *WhatsApp) DownloadMedia(ctx context.Context, mediaID string) ([]byte, string, error) {
+	if !input.ID(mediaID) {
+		return nil, "", errors.New("invalid media id")
+	}
+	client := w.Client
+	if client == nil {
+		client = &http.Client{Timeout: 30 * time.Second}
+	}
+	get := func(url string, limit int64) ([]byte, string, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+		if err != nil {
+			return nil, "", err
+		}
+		req.Header.Set("Authorization", "Bearer "+w.Token)
+		res, err := client.Do(req)
+		if err != nil {
+			return nil, "", errors.New("media request failed")
+		}
+		defer res.Body.Close()
+		if res.StatusCode != http.StatusOK {
+			return nil, "", fmt.Errorf("media request: status %d", res.StatusCode)
+		}
+		body, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
+		if err != nil {
+			return nil, "", err
+		}
+		if int64(len(body)) > limit {
+			return nil, "", errors.New("media too large")
+		}
+		return body, res.Header.Get("Content-Type"), nil
+	}
+	meta, _, err := get(strings.TrimRight(w.API, "/")+"/"+mediaID, 64<<10)
+	if err != nil {
+		return nil, "", err
+	}
+	var info struct {
+		URL      string `json:"url"`
+		MimeType string `json:"mime_type"`
+		FileSize int64  `json:"file_size"`
+	}
+	if err := json.Unmarshal(meta, &info); err != nil || !strings.HasPrefix(info.URL, "https://") {
+		return nil, "", errors.New("media metadata unusable")
+	}
+	if info.FileSize > MaxMedia {
+		return nil, "", errors.New("media too large")
+	}
+	data, mime, err := get(info.URL, MaxMedia)
+	if err != nil {
+		return nil, "", err
+	}
+	if info.MimeType != "" {
+		mime = info.MimeType
+	}
+	return data, mime, nil
 }

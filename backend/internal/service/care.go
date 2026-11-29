@@ -4,14 +4,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"mime"
+	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"pehli-saans/backend/internal/fault"
 	"pehli-saans/backend/internal/fhir"
 	"pehli-saans/backend/internal/i18n"
 	"pehli-saans/backend/internal/input"
 	"pehli-saans/backend/internal/messaging"
+	"pehli-saans/backend/internal/speech"
 	"pehli-saans/backend/internal/ward"
 )
 
@@ -111,6 +115,32 @@ func (app *Service) EnrollFollowUp(ctx context.Context, actor ward.Actor, key, e
 // classifyReply turns a mother's typed or spoken reply into yes, no or
 // unclear: the catalogue's own Yes/No words first, then the speech grammar.
 func classifyReply(text, language string) string {
+	if a := exactReply(text, language); a != "unclear" {
+		return a
+	}
+	// Mothers answer in sentences: "हाँ, बहुत खून आ रहा है", "नहीं, सब ठीक है".
+	// A reply that starts with a yes or no word, and contains no word of
+	// the opposite answer, is that answer; a mixed reply stays unclear.
+	words := strings.FieldsFunc(text, func(r rune) bool {
+		return unicode.IsSpace(r) || unicode.IsPunct(r) || r == '।' || r == '۔'
+	})
+	if len(words) < 2 {
+		return "unclear"
+	}
+	first := exactReply(words[0], language)
+	if first == "unclear" {
+		return "unclear"
+	}
+	for _, w := range words[1:] {
+		if a := exactReply(w, language); a != "unclear" && a != first {
+			return "unclear"
+		}
+	}
+	return first
+}
+
+// exactReply classifies a reply that is only a yes or no.
+func exactReply(text, language string) string {
 	t := strings.ToLower(strings.Trim(strings.TrimSpace(text), ".!?।۔"))
 	c := i18n.Get(language)
 	switch t {
@@ -228,6 +258,9 @@ func (app *Service) WhatsAppWebhook(ctx context.Context, body []byte) (map[strin
 		return nil, fault.Invalid("INVALID_WEBHOOK", err.Error())
 	}
 	counts := map[string]int{"replies": 0, "unmatched": 0, "receipts": 0}
+	// Voice notes are downloaded and transcribed before the write
+	// transaction, never inside it.
+	heard := app.transcribeVoiceNotes(ctx, inbound)
 	err = app.store.Mutate(ctx, func(s *ward.State) (bool, error) {
 		changed := false
 		now := s.Now(app.clock())
@@ -239,9 +272,16 @@ func (app *Service) WhatsAppWebhook(ctx context.Context, body []byte) (map[strin
 			}
 			in := ward.ReplyInput{Text: m.Text, ButtonID: m.ButtonID, ProviderID: m.ProviderID}
 			answer := "unclear"
-			if m.Unsupported {
-				in.Text = "[voice note or attachment]"
-			} else if m.ButtonID == "" {
+			switch {
+			case m.MediaID != "":
+				in.Text = "[voice note]"
+				if t, ok := heard[m.ProviderID]; ok {
+					in.Text = truncateReply("[voice note] " + t)
+					answer = voiceNoteAnswer(classifyReply(t, f.Language))
+				}
+			case m.Unsupported:
+				in.Text = "[attachment]"
+			case m.ButtonID == "":
 				answer = classifyReply(m.Text, f.Language)
 			}
 			if _, err := s.ReceiveFollowUpReply(webhookActor, f.ID, in, answer, now); err != nil {
@@ -262,6 +302,84 @@ func (app *Service) WhatsAppWebhook(ctx context.Context, body []byte) (map[strin
 		return nil, err
 	}
 	return counts, nil
+}
+
+// voiceNoteAnswer accepts a spoken "yes" (it escalates a danger sign) but
+// turns a spoken "no" into "unclear", so the question is asked again with
+// buttons. A misheard "yes" only costs an ASHA visit; a misheard "no" would
+// hide a danger sign [BFR-FUP-06].
+func voiceNoteAnswer(answer string) string {
+	if answer == "yes" {
+		return "yes"
+	}
+	return "unclear"
+}
+
+func truncateReply(s string) string {
+	if r := []rune(s); len(r) > 900 {
+		return string(r[:900])
+	}
+	return s
+}
+
+// transcribeVoiceNotes downloads and transcribes voice notes from mothers
+// with an active follow-up, in her language. A note already recorded (a
+// redelivered webhook) is skipped. Failures leave the note unheard, and the
+// question is asked again.
+func (app *Service) transcribeVoiceNotes(ctx context.Context, inbound []messaging.Inbound) map[string]string {
+	out := map[string]string{}
+	downloader, ok := app.followUpConfig().Channel.(messaging.MediaDownloader)
+	if !ok {
+		return out
+	}
+	var s *ward.State
+	for _, m := range inbound {
+		if m.MediaID == "" {
+			continue
+		}
+		if s == nil {
+			var err error
+			if s, err = app.store.Load(ctx); err != nil {
+				return out
+			}
+		}
+		f, err := s.ActiveFollowUpByPhone(m.From)
+		if err != nil || slices.ContainsFunc(f.Messages, func(x *ward.FollowUpMessage) bool { return x.ProviderID == m.ProviderID }) {
+			continue
+		}
+		mctx, cancel := context.WithTimeout(ctx, 45*time.Second)
+		text, err := app.transcribeVoiceNote(mctx, downloader, m.MediaID, f.Language)
+		cancel()
+		outcome := "transcribed"
+		if err != nil {
+			outcome = "failed"
+		} else {
+			out[m.ProviderID] = text
+		}
+		app.metrics.Inc("pehli_followup_voice_notes_total", "WhatsApp voice notes by outcome.", "outcome", outcome)
+	}
+	return out
+}
+
+func (app *Service) transcribeVoiceNote(ctx context.Context, d messaging.MediaDownloader, mediaID, language string) (string, error) {
+	audio, kind, err := d.DownloadMedia(ctx, mediaID)
+	if err != nil {
+		return "", err
+	}
+	kind, _, _ = mime.ParseMediaType(kind)
+	if _, ok := speech.AudioExtension(kind); !ok {
+		return "", fault.New(415, "UNSUPPORTED_AUDIO", "Unsupported voice note format.")
+	}
+	release, err := app.reserveVoice(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer release()
+	t, err := app.voice.Transcribe(ctx, audio, kind, language)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(t.Transcript), nil
 }
 
 // careOperation handles the care-continuity commands routed through Execute.

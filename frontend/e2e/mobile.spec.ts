@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { resetWard } from './helpers';
 
 // UI-001: at 390 px, no page-level horizontal overflow, and the voice

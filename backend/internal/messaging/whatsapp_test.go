@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -133,7 +134,7 @@ func TestParseWebhook(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(in) != 4 || in[0].ButtonID != "c1:bleeding:no" || in[1].ButtonID != "c1:bleeding:yes" ||
-		in[2].Text != "haan" || !in[3].Unsupported || in[0].From != "+919876543210" {
+		in[2].Text != "haan" || in[3].MediaID != "media-1" || in[3].Unsupported || in[0].From != "+919876543210" {
 		t.Fatalf("inbound: %+v", in)
 	}
 	if len(st) != 1 || st[0].ProviderID != "wamid.OUT" || st[0].Status != "read" {
@@ -148,5 +149,48 @@ func TestSimulator(t *testing.T) {
 	id, err := Simulator{}.Send(context.Background(), outbound(true, yesNo...))
 	if err != nil || id != "sim.m1" {
 		t.Fatalf("%q %v", id, err)
+	}
+}
+
+func TestVoiceNotesAreParsedAndDownloaded(t *testing.T) {
+	body := `{"object":"whatsapp_business_account","entry":[{"changes":[{"field":"messages","value":{"messages":[` +
+		`{"from":"919876543210","id":"wamid.v1","type":"audio","audio":{"id":"MEDIA123","mime_type":"audio/ogg; codecs=opus","voice":true}},` +
+		`{"from":"919876543210","id":"wamid.i1","type":"image","image":{"id":"IMG1"}}]}}]}]}`
+	in, _, err := ParseWebhook([]byte(body))
+	if err != nil || len(in) != 2 || in[0].MediaID != "MEDIA123" || in[0].Unsupported || !in[1].Unsupported {
+		t.Fatalf("parse: %+v %v", in, err)
+	}
+
+	var srv *httptest.Server
+	srv = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer tok" {
+			w.WriteHeader(401)
+			return
+		}
+		switch r.URL.Path {
+		case "/v27.0/MEDIA123":
+			fmt.Fprintf(w, `{"url":"%s/blob/MEDIA123","mime_type":"audio/ogg; codecs=opus","file_size":5}`, srv.URL)
+		case "/blob/MEDIA123":
+			w.Write([]byte("OggS!"))
+		case "/v27.0/BIG":
+			fmt.Fprintf(w, `{"url":"%s/blob/BIG","file_size":%d}`, srv.URL, MaxMedia+1)
+		default:
+			w.WriteHeader(404)
+		}
+	}))
+	defer srv.Close()
+	wa := &WhatsApp{API: srv.URL + "/v27.0", Token: "tok", Client: srv.Client()}
+	data, mime, err := wa.DownloadMedia(t.Context(), "MEDIA123")
+	if err != nil || string(data) != "OggS!" || mime != "audio/ogg; codecs=opus" {
+		t.Fatalf("download: %q %q %v", data, mime, err)
+	}
+	if _, _, err := wa.DownloadMedia(t.Context(), "BIG"); err == nil {
+		t.Fatal("an oversized voice note must be refused")
+	}
+	if _, _, err := wa.DownloadMedia(t.Context(), "../etc"); err == nil {
+		t.Fatal("an invalid media id must be refused")
+	}
+	if _, _, err := (&WhatsApp{API: srv.URL + "/v27.0", Token: "wrong", Client: srv.Client()}).DownloadMedia(t.Context(), "MEDIA123"); err == nil {
+		t.Fatal("a refused token must fail")
 	}
 }

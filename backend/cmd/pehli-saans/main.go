@@ -25,7 +25,7 @@ import (
 )
 
 // version is overridden at build time with -ldflags "-X main.version=...".
-var version = "2.1.0"
+var version = "2.2.0"
 
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "--version" {
@@ -92,7 +92,8 @@ func run() error {
 	}
 	defer store.Close()
 	metrics := telemetry.New()
-	app := service.New(store, buildVoice(cfg.Voice, metrics, defaultLookPath), nil).WithMetrics(metrics)
+	app := service.New(store, buildVoice(cfg.Voice, metrics, defaultLookPath), nil).WithMetrics(metrics).
+		WithReceiptRetention(cfg.ReceiptRetention)
 	if cfg.Voice.TranslateURL != "" {
 		app = app.WithTranslator(translate.NewHTTP(cfg.Voice.TranslateURL, cfg.Voice.Timeout))
 	}

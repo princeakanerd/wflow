@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { expectAccessible, resetWard, watchConsole } from './helpers';
 
 // Wispr Flow types into whichever box has focus: a whole phrase at once, or

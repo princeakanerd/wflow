@@ -154,5 +154,8 @@ func (s *State) Pilot(now Instant) PilotMetrics {
 		m.Proposals[p.Status]++
 		m.Proposals["source:"+p.Source.Kind]++
 	}
+	for k, n := range s.ArchivedProposals {
+		m.Proposals[k] += n
+	}
 	return m
 }

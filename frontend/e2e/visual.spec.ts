@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 // Captures screenshots for design review (not assertions on pixels).
 const SHOTS = process.env.SHOTS_DIR ?? 'test-results/shots';

@@ -255,10 +255,16 @@ v1.5 verification: `docker compose config` parses (the token guard refuses an em
 
 | ID | Requirement | Status |
 |---|---|---|
-| BFR-SOAK-01 | `cmd/soak` runs the real handler and SQLite store for a set duration (one hour by default) with scripted command flows: interpret → arm → confirm, cancellations, revisions, queries, retries with the same idempotency key, and clients that abandon requests mid-flight. | Planned |
-| BFR-SOAK-02 | Engine faults are injected behind the real failover chain: errors, timeouts and slow replies. | Planned |
-| BFR-SOAK-03 | Checks: every committed observation matches exactly one confirmed proposal (no duplicate writes); engine calls are bounded by requests × engines (no runaway retries); open breakers stop calls; heap after GC and goroutine counts reach a plateau; no 500 responses. | Planned |
-| BFR-SOAK-04 | A report (`docs/SOAK.md`) records duration, request mix, latencies and the result of each check. | Planned |
+| BFR-SOAK-01 | `cmd/soak` runs the real handler and SQLite store for a set duration (one hour by default) with scripted command flows: interpret → arm → confirm, cancellations, revisions, queries, retries with the same idempotency key, and clients that abandon requests mid-flight. | Done v1.6 |
+| BFR-SOAK-02 | Engine faults are injected behind the real failover chain: errors, timeouts and slow replies. | Done v1.6 |
+| BFR-SOAK-03 | Checks: every committed observation matches exactly one confirmed proposal (no duplicate writes); engine calls are bounded by requests × engines (no runaway retries); open breakers stop calls; heap after GC and goroutine counts reach a plateau; no 500 responses. | Done v1.6 |
+| BFR-SOAK-04 | A report (`docs/SOAK.md`) records duration, request mix, latencies and the result of each check. | Done v1.6 |
+
+v1.6 result (docs/SOAK.md): one hour, 39,817 requests at about 11 per second, 7,122 confirmed proposals, all six checks passed. There were no server errors; no duplicate or lost writes despite 2,700 abandoned requests retried under the same key; 4,036 engine calls for 3,839 utterances; 48 calls reached the failed engine across 13 outages; live heap went from 6.0 MB to 7.1 MB; goroutines returned to baseline.
+
+Two harness lessons: (1) one GC leaves pooled JSON buffers in sync.Pool's victim cache, so leak checks collect twice; (2) a flow interrupted by the end of the run must still finish, as a real client retries until it knows the outcome.
+
+**Finding:** latency grows with history. The ward is one JSON snapshot decoded and re-encoded by every request, and it reached 16.3 MB: 54% terminal proposals, 27% observations, 19% audit rows. Interpret p95 rose from 0.4 s to 2.8 s over the hour. The hour held about seven shifts of data, so a real shift is unaffected, but a long-running ward would be. That is the next storage change (BFR-NXT-08).
 
 ## 13. Version 2: no language barrier, accessibility and wider use cases
 
@@ -334,8 +340,8 @@ The research in [RESEARCH.md](RESEARCH.md) drove this section. In Bengaluru, 48%
 
 | ID | Requirement | Why |
 |---|---|---|
-| BFR-NXT-08 | Split the ward snapshot into indexed tables (terminal proposals, observations, audit) so request cost stops growing with history. | The one-hour soak saw interpret p95 rise from 0.4 s to 2.8 s as the snapshot reached 16.3 MB, 54% of it terminal proposals. |
-| BFR-NXT-09 | Prune idempotency receipts after a retention period. | The receipts table grows without bound. |
+| BFR-NXT-08 | Split the ward snapshot into indexed tables (terminal proposals, observations, audit) so request cost stops growing with history. | The one-hour soak saw interpret p95 rise from 0.4 s to 2.8 s as the snapshot reached 16.3 MB, 54% of it terminal proposals. **Partial v2.2:** finished proposals are archived (15.3); observations and audit rows remain. |
+| BFR-NXT-09 | Prune idempotency receipts after a retention period. | The receipts table grows without bound. **Done v2.2** (15.3). |
 | BFR-NXT-10 | Run the AI4Bharat servers (once a Hugging Face token is available) and re-run the language gate with IndicConformer; enable each language that passes. | Whisper is the bottleneck for Indian languages (v1.3). |
 | BFR-NXT-11 | Native-speaker clinical review of all twelve non-English catalogues, the vocabularies and the counselling scripts, recorded per catalogue. | Machine-authored wording is unreviewed. |
 | BFR-NXT-12 | Collect the consented human recordings (docs/RECORDING_PROTOCOL.md) in every language. | Every accuracy number so far is synthetic. |
@@ -401,3 +407,28 @@ Data sources checked for v2.1 (all public, none of it patient data; demo patient
 | 2.1.0 | Care continuity: Labour Sentinel, FHIR/ABHA, postpartum follow-up, web app | BFR-SEN-01–04, BFR-FHR-01–03, BFR-ABD-01, BFR-FUP-01–05, BFR-WEB-01–02 |
 
 New catalogue keys (alert, sentinel and follow-up wording) exist in all thirteen languages and pass the key and format-verb test. They are machine-authored: Hindi, the one natively reviewed catalogue, lists them under `pendingReview` until a clinician signs them off (BFR-NXT-11). Adding them changed the language identifier's held-out set (541 to 566 sentences); the retrained model commits on 86% of sentences (was 83%) at 82.2% accuracy (was 82.4%).
+
+## 15. Version 2.2: finishing the open parts
+
+This version was a review of the whole project after the web app and care-continuity work (v2.1) landed: building and testing everything, then finishing what was left open.
+
+### 15.1 Follow-up replies (BFR-FUP-06, BFR-FUP-07)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-FUP-06 | WhatsApp voice notes are downloaded from the Cloud API (the media ID resolves to an https URL; both calls use the access token; at most 2 MB) and transcribed in the mother's language before the write transaction. A redelivered note is not transcribed twice. A spoken "yes" is accepted, because it escalates. A spoken "no", or anything unclear, is asked again with buttons, because a misheard "no" would hide a danger sign. Images and other attachments are still recorded as unclear. | Done v2.2 |
+| BFR-FUP-07 | Replies in sentences are classified: a reply that opens with a yes or no word and contains no word of the opposite answer is that answer ("हाँ, बहुत खून आ रहा है" is yes, "नहीं, सब ठीक है" is no). Mixed replies and "पता नहीं" stay unclear. Before this, every reply longer than a bare yes or no was unclear. | Done v2.2 |
+
+### 15.2 Web app accessibility (BFR-WEB-03)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-WEB-03 | The product site honours reduced motion everywhere. MotionConfig's `reducedMotion="user"` stops movement but still fades, so the "How it works" phone cross-fade now swaps instantly for readers who ask for reduced motion. The end-to-end WCAG 2.1 AA check had caught text measured mid-fade. The static contrast of every pair was already AA (6.2:1 to 13.2:1). | Done v2.2 |
+
+### 15.3 Storage growth (BFR-NXT-08 part, BFR-NXT-09)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-STO-01 | Schema v4 gives idempotency receipts a creation time (existing rows count from the migration, so none is pruned early). The sweeper prunes receipts older than `PEHLI_RECEIPT_RETENTION_DAYS` (default 30; 0 keeps them) at most hourly. Retention must exceed the longest offline period, because a replayed event whose receipt is gone would write again. | Done v2.2 |
+| BFR-STO-02 | Finished proposals (confirmed, cancelled, expired) whose reply window closed more than six hours ago move from the ward snapshot to `proposals_archive` in one transaction. Recent ones stay for "undo the last entry". Pilot metrics count archived proposals through running totals, so their numbers are unchanged. | Done v2.2 |
+| BFR-STO-03 | Measured over two 10-minute soaks, archiving after 2 minutes versus not at all: 18% more requests served, the final snapshot 4.4 MB instead of 6.5 MB, and final interpret p95 527 ms instead of 829 ms. All six soak checks pass in both. Latency still rises, because observations and audit rows remain in the snapshot; moving audit rows to an indexed table is next. | Measured v2.2 |

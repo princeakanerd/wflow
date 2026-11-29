@@ -58,7 +58,9 @@ type Config struct {
 	Credentials        []Credential
 	RateLimitPerMinute int
 	SweepInterval      time.Duration
-	Voice              Voice
+	// ReceiptRetention keeps idempotency receipts this long; 0 keeps them.
+	ReceiptRetention time.Duration
+	Voice            Voice
 	// WebDir is the built web app served at / (frontend/dist); empty
 	// serves the API only.
 	WebDir   string
@@ -116,6 +118,11 @@ func Load(getenv func(string) string) (Config, error) {
 		return Config{}, fmt.Errorf("PEHLI_SWEEP_SECONDS %w", err)
 	}
 	c.SweepInterval = time.Duration(sweep) * time.Second
+	days, err := intIn(or("PEHLI_RECEIPT_RETENTION_DAYS", "30"), 0, 3650)
+	if err != nil {
+		return Config{}, fmt.Errorf("PEHLI_RECEIPT_RETENTION_DAYS %w", err)
+	}
+	c.ReceiptRetention = time.Duration(days) * 24 * time.Hour
 	if c.Credentials, err = credentials(getenv); err != nil {
 		return Config{}, err
 	}

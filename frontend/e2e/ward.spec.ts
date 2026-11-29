@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, spoken, test, type Page } from './fixtures';
 import { advance, expectAccessible, resetWard, watchConsole } from './helpers';
 
 test.beforeEach(async ({ request, page }) => {
@@ -32,6 +32,8 @@ test('a spoken reading is read back, confirmed and charted', async ({ page }) =>
   await expect(card).toContainText('140');
   const save = card.getByRole('button', { name: /Haan/ });
   await expect(save).toBeEnabled(); // armed after the read-back
+  // The read-back was spoken (silently, through the test recorder).
+  expect((await spoken(page)).some((s) => s.text.includes('140'))).toBe(true);
   await save.click();
   await expect(page.getByText('Saved and time-stamped.')).toBeVisible();
   await expect(page.getByRole('button', { name: /Bed 3.*Meena/ })).toContainText('140');

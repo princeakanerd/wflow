@@ -20,6 +20,9 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     channel,
+    // Silence media elements and Web Audio; speech synthesis is silenced
+    // in e2e/fixtures.ts, where it is also recorded for assertions.
+    launchOptions: { args: ['--mute-audio'] },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     reducedMotion: 'reduce',

@@ -1,5 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { expectAccessible, resetWard, watchConsole } from './helpers';
+import { readFileSync } from 'node:fs';
+
+const appVersion = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version;
 
 test.beforeEach(async ({ request }) => resetWard(request));
 
@@ -52,7 +55,8 @@ test('unknown pages explain themselves and offer a way back', async ({ page }) =
 
 test('the API contract and health are served beside the app', async ({ request }) => {
   const health = await request.get('/health');
-  expect((await health.json()).version).toBe('2.1.0');
+  // The server and the web app are released together, so their versions match.
+  expect((await health.json()).version).toBe(appVersion);
   const spec = await request.get('/openapi.json');
   expect((await spec.json()).paths['/api/v1/insights']).toBeTruthy();
 });
