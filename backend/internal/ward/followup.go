@@ -170,11 +170,16 @@ type FollowUpInput struct {
 	// Consent must be true: the mother agreed to be contacted.
 	Consent bool  `json:"consent"`
 	ASHA    *ASHA `json:"asha,omitempty"`
+	// Contact is "message" (default: WhatsApp or the simulator) or "call",
+	// for a mother without WhatsApp or who prefers to listen [BFR-FUP-09].
+	Contact string `json:"contact,omitempty"`
 }
 
 // FollowUpSettings come from server configuration.
 type FollowUpSettings struct {
 	Channel, Facility, EmergencyNumber string
+	// Calls reports whether a voice-call channel is configured.
+	Calls bool
 }
 
 type ReplyInput struct {
@@ -198,6 +203,9 @@ type TaskEventInput struct {
 type Outbound struct {
 	FollowUpID string
 	Recipient  string // "asha", or empty for the mother
+	// Channel is "voice" for a call to a mother enrolled for calls; empty
+	// for the messaging channel.
+	Channel    string
 	To         string
 	Locale     string
 	MotherName string
@@ -274,8 +282,19 @@ func (s *State) EnrollFollowUp(actor Actor, encounterID string, in FollowUpInput
 			return nil, fault.Conflict("FOLLOWUP_EXISTS", "This mother is already enrolled.")
 		}
 	}
+	channel := cfg.Channel
+	switch in.Contact {
+	case "", "message":
+	case "call":
+		if !cfg.Calls {
+			return nil, fault.Conflict("CALLS_UNAVAILABLE", "Voice calls are not configured on this server.")
+		}
+		channel = "voice"
+	default:
+		return nil, fault.Invalid("INVALID_OPTION", "contact must be message or call.")
+	}
 	f := &FollowUp{ID: NewID(), EncounterID: e.ID, MotherName: e.Name, Phone: phone, Language: language,
-		Channel: cfg.Channel, Facility: cfg.Facility, EmergencyNumber: cfg.EmergencyNumber, ASHA: asha,
+		Channel: channel, Facility: cfg.Facility, EmergencyNumber: cfg.EmergencyNumber, ASHA: asha,
 		ConsentAt: now, EnrolledBy: actor.ID, DischargedAt: now, Status: "active",
 		CheckIns: []*CheckIn{}, Messages: []*FollowUpMessage{}}
 	for _, step := range checkInSchedule {
@@ -678,7 +697,10 @@ func (s *State) ClaimOutbound(wallMS int64, limit int) []Outbound {
 					o := Outbound{FollowUpID: f.ID, Recipient: recipient, To: f.Phone, Locale: f.Language,
 						MotherName: f.MotherName, Facility: f.Facility, Message: *m}
 					if recipient == "asha" {
+						// The ASHA is always messaged, whatever the mother chose.
 						o.To, o.Locale = f.ASHA.Phone, f.ashaLanguage()
+					} else if f.Channel == "voice" {
+						o.Channel = "voice"
 					}
 					out = append(out, o)
 				}
@@ -785,4 +807,98 @@ func maskPhone(p string) string {
 		return "••••"
 	}
 	return "••••••" + p[len(p)-4:]
+}
+
+// CallTurn is what a call says next: the messages to speak, in order, and
+// the question to wait for, if any.
+type CallTurn struct {
+	Language string
+	Say      []FollowUpMessage
+	// CheckInID and Question name the question being asked; empty when the
+	// call should end.
+	CheckInID, Question string
+	// Seq counts the replies received so far. An answer carries the Seq it
+	// was asked under, so a redelivered webhook is recognised while a new
+	// answer to a question asked again is not mistaken for one.
+	Seq int
+}
+
+// currentQuestion is the question an in-progress check-in waits for.
+func (f *FollowUp) currentQuestion() (*CheckIn, string) {
+	for _, c := range f.CheckIns {
+		if c.Status == "in_progress" && c.Current < len(FollowUpQuestions) {
+			return c, FollowUpQuestions[c.Current]
+		}
+	}
+	return nil, ""
+}
+
+// AnswerCall is the first turn of a call placed for message messageID: that
+// message, then anything else queued for her, all taken as spoken on this
+// call. A call answered after the check-in ended just ends.
+func (s *State) AnswerCall(followUpID, messageID, callID string, now Instant) (CallTurn, error) {
+	f, err := s.followUp(followUpID)
+	if err != nil {
+		return CallTurn{}, err
+	}
+	turn := CallTurn{Language: f.Language}
+	if f.Status != "active" {
+		return turn, nil
+	}
+	for _, m := range f.Messages {
+		if m.ID == messageID && m.Direction == "out" && m.Recipient == "" {
+			turn.Say = append(turn.Say, *m)
+		}
+	}
+	if len(turn.Say) == 0 {
+		return turn, fault.New(404, "MESSAGE_NOT_FOUND", "No such call message.")
+	}
+	turn.Say = append(turn.Say, s.takeForCall(f, callID, now)...)
+	turn.Seq = replies(f)
+	if c, q := f.currentQuestion(); c != nil {
+		turn.CheckInID, turn.Question = c.ID, q
+	}
+	return turn, nil
+}
+
+// ContinueCall is the turn after an answer was applied: whatever the reply
+// queued (advice, the next question, a closing word) is spoken on this
+// call rather than by a new one. When nothing new was queued (a
+// redelivered webhook), the current question is asked again.
+func (s *State) ContinueCall(followUpID, callID string, now Instant) (CallTurn, error) {
+	f, err := s.followUp(followUpID)
+	if err != nil {
+		return CallTurn{}, err
+	}
+	turn := CallTurn{Language: f.Language, Say: s.takeForCall(f, callID, now), Seq: replies(f)}
+	c, q := f.currentQuestion()
+	if c != nil {
+		turn.CheckInID, turn.Question = c.ID, q
+		if len(turn.Say) == 0 {
+			turn.Say = []FollowUpMessage{{Kind: "question", Question: q, Text: f.catalog().FollowUpText(q), Language: f.Language}}
+		}
+	}
+	return turn, nil
+}
+
+// takeForCall marks the mother's queued messages as spoken on this call.
+func replies(f *FollowUp) int {
+	n := 0
+	for _, m := range f.Messages {
+		if m.Direction == "in" {
+			n++
+		}
+	}
+	return n
+}
+
+func (s *State) takeForCall(f *FollowUp, callID string, now Instant) []FollowUpMessage {
+	var out []FollowUpMessage
+	for _, m := range f.Messages {
+		if m.Direction == "out" && m.Recipient == "" && m.Status == "queued" {
+			m.Status, m.ProviderID, m.SentAt, m.Attempts = "sent", callID, &now, m.Attempts+1
+			out = append(out, *m)
+		}
+	}
+	return out
 }

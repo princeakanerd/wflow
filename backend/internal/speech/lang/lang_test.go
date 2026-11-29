@@ -108,3 +108,16 @@ func TestEveryNumberRoundTrips(t *testing.T) {
 		}
 	}
 }
+
+// TestEveryFrontEndBuilds keeps the embedded-data check that start-up used
+// to make: front-ends are now built on first use.
+func TestEveryFrontEndBuilds(t *testing.T) {
+	for _, l := range Locales() {
+		if Get(l) == nil || Get(l).Locale != l {
+			t.Errorf("%s did not build", l)
+		}
+	}
+	if Get("xx-YY") != nil {
+		t.Error("unknown locale")
+	}
+}

@@ -101,3 +101,29 @@ test('handover reads every bed in the chosen language and can be acknowledged', 
   await page.getByRole('button', { name: 'Acknowledge' }).click();
   await expect(page.getByText('Handover acknowledged.')).toBeVisible();
 });
+
+test('a mother without WhatsApp is called instead and answers with the keypad', async ({ page, request }) => {
+  await page.goto('/app/bed/1');
+  await page.getByRole('button', { name: 'Record birth' }).click();
+  const birth = page.getByRole('dialog', { name: 'Record birth' });
+  await birth.getByRole('button', { name: 'Boy' }).click();
+  await birth.getByRole('button', { name: 'Read back' }).click();
+  await birth.getByRole('button', { name: /Haan/ }).click();
+  await birth.getByRole('button', { name: 'Done' }).click();
+
+  await page.getByRole('button', { name: 'Enrol' }).click();
+  const enrol = page.getByRole('dialog', { name: 'Postpartum follow-up' });
+  await enrol.getByLabel("Mother's mobile").fill('98765 43210');
+  await enrol.getByLabel('Contact by').selectOption('call');
+  await enrol.getByLabel('Her language').selectOption('te-IN');
+  await enrol.getByRole('checkbox').check();
+  await enrol.getByRole('button', { name: 'Enrol' }).click();
+  await enrol.getByRole('link', { name: 'Open the follow-up console' }).click();
+
+  await advance(request, 24 * 60);
+  const phone = page.getByRole('region', { name: 'Conversation with Sunita' });
+  await expect(phone.getByText(/voice call/)).toBeVisible();
+  await expect(phone.getByText('Spoken').first()).toBeVisible({ timeout: 15_000 });
+  await phone.getByRole('button', { name: /^Press 2:/ }).click();
+  await expect(phone.getByText(/జ్వరం/).first()).toBeVisible({ timeout: 15_000 });
+});

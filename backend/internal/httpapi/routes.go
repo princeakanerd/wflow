@@ -12,7 +12,7 @@ import (
 
 // ContractVersion is the version of the documented API contract. It moves
 // with the release whenever a route, parameter or schema changes.
-const ContractVersion = "2.3.0"
+const ContractVersion = "2.4.0"
 
 // route binds one documented operation to its handler. Exactly one of
 // handle (authenticated, under /api/v1) and raw (served as-is) is set.
@@ -140,6 +140,17 @@ func (a *api) routes() []route {
 			Summary:     "WhatsApp Cloud API webhook: the mother's replies, the ASHA's acknowledgements and delivery receipts.",
 			Description: "Requires a valid `X-Hub-Signature-256` HMAC of the body with the app secret.", LenientBody: true,
 			Body: obj{"object": "", "entry": []map[string]any{}}, Response: obj{"replies": 0, "unmatched": 0, "receipts": 0, "asha": 0}}, raw: a.whatsAppWebhook},
+		{doc: openapi.Op{Method: "POST", Path: "/webhooks/voice/answer", ID: "voiceCallAnswer", Tag: "followup", Public: true, ResponseMedia: "text/xml",
+			Summary:     "Twilio: the call script once the mother answers a follow-up call (query f, m).",
+			Description: "Form body from Twilio; requires a valid `X-Twilio-Signature`. Returns TwiML.", LenientBody: true}, raw: a.callAnswer},
+		{doc: openapi.Op{Method: "POST", Path: "/webhooks/voice/gather", ID: "voiceCallGather", Tag: "followup", Public: true, ResponseMedia: "text/xml",
+			Summary:     "Twilio: apply a key press (1 yes, 2 no) or spoken answer and return the next question (query f, c, q, n, s).",
+			Description: "Form body from Twilio (Digits, SpeechResult, CallSid); requires a valid `X-Twilio-Signature`. Returns TwiML.", LenientBody: true}, raw: a.callGather},
+		{doc: openapi.Op{Method: "POST", Path: "/webhooks/voice/status", ID: "voiceCallStatus", Tag: "followup", Public: true,
+			Summary:     "Twilio: a follow-up call's final status (completed, busy, no-answer, failed, canceled).",
+			Description: "Form body from Twilio; requires a valid `X-Twilio-Signature`.", LenientBody: true}, raw: a.callStatus},
+		{doc: openapi.Op{Method: "GET", Path: "/webhooks/voice/audio/{id}", ID: "voiceCallAudio", Tag: "followup", Public: true, ResponseMedia: "audio/wav",
+			Summary: "A call prompt spoken by the server's own engine, for languages Twilio has no voice for. The ID is unguessable and expires in 15 minutes."}, raw: a.callAudio},
 	}
 	type mutation struct {
 		path, id, summary, tag, operation string

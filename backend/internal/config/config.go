@@ -77,6 +77,17 @@ type FollowUp struct {
 	Facility        string // name in greetings; defaults to the ward name
 	EmergencyNumber string // in danger advice; 108 by default
 	WhatsApp        WhatsApp
+	// Calls is off, simulator (the default with the simulator channel) or
+	// twilio [BFR-FUP-09].
+	Calls  string
+	Twilio Twilio
+}
+
+// Twilio holds Twilio Programmable Voice settings for follow-up calls.
+type Twilio struct {
+	API, AccountSID, AuthToken, From string
+	// PublicURL is the https base Twilio reaches this server on.
+	PublicURL string
 }
 
 // WhatsApp holds WhatsApp Business Cloud API settings.
@@ -157,6 +168,30 @@ func followUp(getenv func(string) string, or func(string, string) string) (Follo
 			Template: getenv("PEHLI_WHATSAPP_TEMPLATE"), AppSecret: getenv("PEHLI_WHATSAPP_APP_SECRET"),
 			VerifyToken:        getenv("PEHLI_WHATSAPP_VERIFY_TOKEN"),
 			ASHAUrgentTemplate: getenv("PEHLI_WHATSAPP_ASHA_URGENT_TEMPLATE"), ASHARoutineTemplate: getenv("PEHLI_WHATSAPP_ASHA_ROUTINE_TEMPLATE")}}
+	callDefault := "off"
+	if f.Channel == "simulator" {
+		callDefault = "simulator"
+	}
+	f.Calls = or("PEHLI_CALL_CHANNEL", callDefault)
+	f.Twilio = Twilio{API: or("PEHLI_TWILIO_API", "https://api.twilio.com"), AccountSID: getenv("PEHLI_TWILIO_ACCOUNT_SID"),
+		AuthToken: getenv("PEHLI_TWILIO_AUTH_TOKEN"), From: getenv("PEHLI_TWILIO_FROM"),
+		PublicURL: strings.TrimRight(strings.TrimSpace(getenv("PEHLI_PUBLIC_URL")), "/")}
+	switch f.Calls {
+	case "off", "simulator":
+	case "twilio":
+		t := f.Twilio
+		if t.AccountSID == "" || t.AuthToken == "" || t.From == "" || t.PublicURL == "" {
+			return FollowUp{}, errors.New("the twilio call channel needs PEHLI_TWILIO_ACCOUNT_SID, _AUTH_TOKEN, _FROM and PEHLI_PUBLIC_URL")
+		}
+		if !strings.HasPrefix(t.PublicURL, "https://") || !strings.HasPrefix(t.API, "https://") {
+			return FollowUp{}, errors.New("PEHLI_PUBLIC_URL and PEHLI_TWILIO_API must be https URLs")
+		}
+		if len(t.From) < 8 || t.From[0] != '+' || strings.Trim(t.From[1:], "0123456789") != "" {
+			return FollowUp{}, errors.New("PEHLI_TWILIO_FROM must be an E.164 number such as +918012345678")
+		}
+	default:
+		return FollowUp{}, errors.New("PEHLI_CALL_CHANNEL must be off, simulator or twilio")
+	}
 	for _, r := range f.EmergencyNumber {
 		if r < '0' || r > '9' {
 			return FollowUp{}, errors.New("PEHLI_EMERGENCY_NUMBER must be digits, e.g. 108")

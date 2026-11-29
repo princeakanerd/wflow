@@ -19,13 +19,14 @@ import (
 	"pehli-saans/backend/internal/httpapi"
 	"pehli-saans/backend/internal/messaging"
 	"pehli-saans/backend/internal/service"
+	"pehli-saans/backend/internal/speech/lang"
 	"pehli-saans/backend/internal/storage/sqlite"
 	"pehli-saans/backend/internal/telemetry"
 	"pehli-saans/backend/internal/translate"
 )
 
 // version is overridden at build time with -ldflags "-X main.version=...".
-var version = "2.3.0"
+var version = "2.4.0"
 
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "--version" {
@@ -54,6 +55,13 @@ func followUpConfig(c config.FollowUp) service.FollowUpConfig {
 		out.Channel = &messaging.WhatsApp{API: w.API, PhoneNumberID: w.PhoneNumberID, Token: w.Token, Template: w.Template,
 			ASHAUrgentTemplate: w.ASHAUrgentTemplate, ASHARoutineTemplate: w.ASHARoutineTemplate}
 		out.WebhookSecret, out.VerifyToken = w.AppSecret, w.VerifyToken
+	}
+	switch c.Calls {
+	case "simulator":
+		out.Voice = messaging.VoiceSimulator{}
+	case "twilio":
+		t := c.Twilio
+		out.Voice = &messaging.Twilio{API: t.API, AccountSID: t.AccountSID, AuthToken: t.AuthToken, From: t.From, PublicURL: t.PublicURL}
 	}
 	return out
 }
@@ -117,6 +125,9 @@ func run() error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	// The language front-ends build on first use; build them now, off the
+	// request path, so a nurse's first command in a language is not slow.
+	go lang.Warm()
 	var workers sync.WaitGroup
 	workers.Add(1)
 	go func() {

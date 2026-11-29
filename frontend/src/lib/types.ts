@@ -1,4 +1,4 @@
-// Types mirror the Go API (backend/docs/openapi.json, contract 2.3.0).
+// Types mirror the Go API (backend/docs/openapi.json, contract 2.4.0).
 
 export type Locale =
   | 'as-IN' | 'bn-IN' | 'en-IN' | 'gu-IN' | 'hi-IN' | 'kn-IN' | 'ml-IN'
@@ -321,6 +321,8 @@ export interface CommunityTask {
 export interface FollowUpList {
   asOf: string;
   channel: string;
+  /** Voice calls can be chosen at enrolment. */
+  calls?: boolean;
   followUps: FollowUp[];
   tasks: CommunityTask[];
   questions: string[];

@@ -25,7 +25,9 @@ import (
 
 // FollowUpConfig configures postpartum follow-up messaging.
 type FollowUpConfig struct {
-	Channel         messaging.Channel
+	Channel messaging.Channel
+	// Voice places calls to mothers enrolled for calls; nil disables them.
+	Voice           messaging.Channel
 	Facility        string // overrides the ward name in greetings
 	EmergencyNumber string // spoken in danger advice, e.g. 108
 	// WebhookSecret verifies inbound WhatsApp webhooks; VerifyToken answers
@@ -90,7 +92,7 @@ func (app *Service) FollowUps(ctx context.Context) (map[string]any, error) {
 	if tasks == nil {
 		tasks = []*ward.CommunityTask{}
 	}
-	return map[string]any{"asOf": now, "channel": app.followUpConfig().Channel.Name(), "followUps": followUps,
+	return map[string]any{"asOf": now, "channel": app.followUpConfig().Channel.Name(), "calls": app.followUpConfig().Voice != nil, "followUps": followUps,
 		"tasks": tasks, "questions": ward.FollowUpQuestions}, nil
 }
 
@@ -106,7 +108,8 @@ func (app *Service) EnrollFollowUp(ctx context.Context, actor ward.Actor, key, e
 		if facility == "" {
 			facility = s.FacilityName()
 		}
-		settings := ward.FollowUpSettings{Channel: cfg.Channel.Name(), Facility: facility, EmergencyNumber: cfg.EmergencyNumber}
+		settings := ward.FollowUpSettings{Channel: cfg.Channel.Name(), Facility: facility, EmergencyNumber: cfg.EmergencyNumber,
+			Calls: cfg.Voice != nil}
 		f, err := s.EnrollFollowUp(actor, encounterID, in, settings, s.Now(app.clock()))
 		return map[string]any{"followUp": f}, err
 	})
@@ -226,15 +229,26 @@ func (app *Service) RunFollowUps(ctx context.Context) error {
 	}
 	var errs []error
 	for _, o := range claimed {
-		sendCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
-		providerID, sendErr := cfg.Channel.Send(sendCtx, o)
-		cancel()
+		channel := cfg.Channel
+		if o.Channel == "voice" && cfg.Voice != nil {
+			channel = cfg.Voice
+		}
+		var providerID string
+		var sendErr error
+		if o.Channel == "voice" && cfg.Voice == nil {
+			// Never fall back to text: she chose calls.
+			sendErr = errors.New("voice calls are no longer configured")
+		} else {
+			sendCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
+			providerID, sendErr = channel.Send(sendCtx, o)
+			cancel()
+		}
 		outcome, reason := "sent", ""
 		if sendErr != nil {
 			outcome, reason = "error", sendErr.Error()
 		}
 		app.metrics.Inc("pehli_followup_messages_total", "Follow-up messages by channel and outcome.",
-			"channel", cfg.Channel.Name(), "outcome", outcome)
+			"channel", channel.Name(), "outcome", outcome)
 		if err := app.store.Mutate(ctx, func(s *ward.State) (bool, error) {
 			return s.RecordSend(o.FollowUpID, o.Message.ID, providerID, reason, app.clock().UnixMilli(), s.Now(app.clock())), nil
 		}); err != nil {

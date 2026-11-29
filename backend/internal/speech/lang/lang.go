@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode"
 
 	"golang.org/x/text/unicode/norm"
@@ -59,20 +60,51 @@ var numberContext = map[string]bool{"": true, ",": true, "bed": true, "and": tru
 	"fhr": true, "pulse": true, "bp": true, "temperature": true, "cervix": true, "duration": true, "contraction": true,
 	"minute mein": true, "apgar": true, "weight": true, "oxytocin": true, "blood loss": true}
 
-var registry = map[string]*Language{}
-
-func init() {
+// registry builds each front-end on first use. Building one expands 0–999
+// through the CLDR rules, and doing all of them at start-up cost every
+// process half a second (six under the race detector) before it served
+// anything. Every language is built and checked by the package tests, so
+// an error in the embedded data still fails CI rather than a ward.
+var registry = func() map[string]*lazyLanguage {
+	m := map[string]*lazyLanguage{}
 	for _, v := range vocabularies {
-		l, err := build(v)
-		if err != nil {
-			panic(fmt.Sprintf("lang %s: %v", v.locale, err)) // embedded data: a programming error
-		}
-		registry[v.locale] = l
+		m[v.locale] = &lazyLanguage{v: v}
 	}
+	return m
+}()
+
+type lazyLanguage struct {
+	v    vocabulary
+	once sync.Once
+	l    *Language
+}
+
+func (z *lazyLanguage) get() *Language {
+	z.once.Do(func() {
+		l, err := build(z.v)
+		if err != nil {
+			panic(fmt.Sprintf("lang %s: %v", z.v.locale, err)) // embedded data: a programming error
+		}
+		z.l = l
+	})
+	return z.l
 }
 
 // Get returns the front-end for a locale, or nil.
-func Get(locale string) *Language { return registry[locale] }
+func Get(locale string) *Language {
+	if z, ok := registry[locale]; ok {
+		return z.get()
+	}
+	return nil
+}
+
+// Warm builds every front-end now, for a server that would rather pay at
+// start-up than on a nurse's first command in a language.
+func Warm() {
+	for _, z := range registry {
+		z.get()
+	}
+}
 
 // Locales lists every front-end, enabled or not, sorted.
 func Locales() []string {

@@ -138,7 +138,7 @@ export function useLinkABHA() {
 export function useEnrollFollowUp() {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: ({ encounterId, ...body }: { encounterId: string; phone: string; language?: Locale; consent: boolean; asha?: ASHA }) =>
+    mutationFn: ({ encounterId, ...body }: { encounterId: string; phone: string; language?: Locale; consent: boolean; asha?: ASHA; contact?: 'message' | 'call' }) =>
       post<{ followUp: FollowUp }>(`/encounters/${encounterId}/followup`, body),
     onSuccess: refresh,
   });

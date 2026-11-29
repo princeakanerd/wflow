@@ -5,6 +5,9 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
 
 	"pehli-saans/backend/internal/fault"
 	"pehli-saans/backend/internal/fhir"
@@ -102,4 +105,90 @@ func (a *api) whatsAppWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	jsonReply(w, http.StatusOK, counts)
+}
+
+// callForm reads and verifies a Twilio webhook. The signed URL is the
+// public base plus the path and query exactly as requested.
+func (a *api) callForm(w http.ResponseWriter, r *http.Request) (url.Values, bool) {
+	token, base := a.app.VoiceWebhookConfigured()
+	if token == "" {
+		a.respondError(w, fault.New(404, "WEBHOOK_DISABLED", "Voice calls are not configured."))
+		return nil, false
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+	if err := r.ParseForm(); err != nil {
+		a.respondError(w, fault.New(400, "INVALID_WEBHOOK", "Unreadable form body."))
+		return nil, false
+	}
+	full := strings.TrimRight(base, "/") + r.URL.RequestURI()
+	if !messaging.VerifyTwilioSignature(token, full, r.PostForm, r.Header.Get("X-Twilio-Signature")) {
+		a.respondError(w, fault.New(401, "INVALID_SIGNATURE", "Webhook signature does not match."))
+		return nil, false
+	}
+	return r.PostForm, true
+}
+
+func twiml(w http.ResponseWriter, body []byte) {
+	w.Header().Set("Content-Type", "text/xml; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(body)
+}
+
+// callAnswer returns the call script once the mother picks up.
+func (a *api) callAnswer(w http.ResponseWriter, r *http.Request) {
+	form, ok := a.callForm(w, r)
+	if !ok {
+		return
+	}
+	q := r.URL.Query()
+	body, err := a.app.CallAnswered(r.Context(), q.Get("f"), q.Get("m"), form.Get("CallSid"))
+	if err != nil {
+		a.respondError(w, err)
+		return
+	}
+	twiml(w, body)
+}
+
+// callGather applies a key press or spoken answer and says what is next.
+func (a *api) callGather(w http.ResponseWriter, r *http.Request) {
+	form, ok := a.callForm(w, r)
+	if !ok {
+		return
+	}
+	q := r.URL.Query()
+	attempt, _ := strconv.Atoi(q.Get("n"))
+	seq, _ := strconv.Atoi(q.Get("s"))
+	body, err := a.app.CallGathered(r.Context(), q.Get("f"), q.Get("c"), q.Get("q"), attempt, seq,
+		form.Get("CallSid"), form.Get("Digits"), form.Get("SpeechResult"))
+	if err != nil {
+		a.respondError(w, err)
+		return
+	}
+	twiml(w, body)
+}
+
+// callStatus records a call's final status.
+func (a *api) callStatus(w http.ResponseWriter, r *http.Request) {
+	form, ok := a.callForm(w, r)
+	if !ok {
+		return
+	}
+	if err := a.app.CallStatus(r.Context(), form.Get("CallSid"), form.Get("CallStatus")); err != nil {
+		a.respondError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// callAudio serves a prompt spoken by the server's own engine. Its ID is
+// unguessable and expires in minutes.
+func (a *api) callAudio(w http.ResponseWriter, r *http.Request) {
+	audio, err := a.app.CallAudio(r.Context(), r.PathValue("id"))
+	if err != nil {
+		a.respondError(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "audio/wav")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(audio)
 }

@@ -109,6 +109,8 @@ function ReferralDialog({ encounterId, onClose }: { encounterId: string; onClose
 
 function EnrolDialog({ encounterId, name, language, onClose }: { encounterId: string; name: string; language?: Locale; onClose: () => void }) {
   const enrol = useEnrollFollowUp();
+  const calls = useFollowUps().data?.calls ?? false;
+  const [contact, setContact] = useState<'message' | 'call'>('message');
   const [phone, setPhone] = useState('');
   const [lang, setLang] = useState<Locale>(language ?? 'hi-IN');
   const [consent, setConsent] = useState(false);
@@ -132,7 +134,7 @@ function EnrolDialog({ encounterId, name, language, onClose }: { encounterId: st
       ) : (
         <form className="space-y-4" onSubmit={(ev) => {
           ev.preventDefault();
-          enrol.mutate({ encounterId, phone, language: lang, consent, asha: asha.name ? { name: asha.name, phone: asha.phone || undefined, village: asha.village || undefined, language: asha.language || undefined } : undefined });
+          enrol.mutate({ encounterId, phone, language: lang, consent, contact, asha: asha.name ? { name: asha.name, phone: asha.phone || undefined, village: asha.village || undefined, language: asha.language || undefined } : undefined });
         }}>
           <p className="text-ink-soft">
             Four yes/no danger-sign questions at 24 h, 48 h, day 7 and week 6 after discharge, in her language. A “yes” tells her to come in
@@ -142,6 +144,14 @@ function EnrolDialog({ encounterId, name, language, onClose }: { encounterId: st
             <Field label="Mother's mobile" hint="10-digit Indian mobile number">
               <input className={inputClass} inputMode="tel" autoComplete="off" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" />
             </Field>
+            {calls && (
+              <Field label="Contact by" hint="A call suits a basic phone, or a mother who prefers to listen">
+                <select className={inputClass} value={contact} onChange={(e) => setContact(e.target.value as 'message' | 'call')}>
+                  <option value="message">WhatsApp message</option>
+                  <option value="call">Voice call (press 1 or 2)</option>
+                </select>
+              </Field>
+            )}
             <Field label="Her language">
               <select className={inputClass} value={lang} onChange={(e) => setLang(e.target.value as Locale)}>
                 {LOCALES.map((l) => <option key={l.locale} value={l.locale}>{l.native} · {l.name}</option>)}

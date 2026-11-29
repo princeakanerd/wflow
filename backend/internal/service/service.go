@@ -52,6 +52,7 @@ type Service struct {
 	lastArchive      time.Time
 	narrations       narrations
 	followUps        FollowUpConfig
+	callAudio        callAudio
 }
 
 // WithTranslator attaches a machine translator for notes; nil disables it.

@@ -1,7 +1,8 @@
 // Package messaging sends postpartum follow-up messages to mothers and reads
 // their replies [BFR-FUP-03]. A Channel is chosen in configuration: the
 // in-app simulator for demonstrations and tests, or the WhatsApp Business
-// Cloud API. A voice-call (IVR) channel can implement the same interface.
+// Cloud API; and, for mothers enrolled for calls, Twilio voice calls or the
+// call simulator (twilio.go).
 package messaging
 
 import (

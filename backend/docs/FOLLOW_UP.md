@@ -41,7 +41,30 @@ The danger advice names the emergency number from `PEHLI_EMERGENCY_NUMBER` (108 
 | `simulator` (default) | Demonstrations and tests. Messages are "delivered" at once; the web app shows them on a simulated phone and posts the mother's taps, typed or spoken replies to `POST /followups/{id}/replies` and `/replies/audio`. |
 | `whatsapp` | WhatsApp Business Cloud API (Graph API v27.0). |
 
-A voice-call (IVR) provider can implement the same `messaging.Channel` interface: synthesize each message with the configured TTS and collect DTMF or speech replies.
+### Voice calls
+
+A mother without WhatsApp, or who would rather listen, can be enrolled for calls (`"contact": "call"`). `PEHLI_CALL_CHANNEL` is `simulator` (the default with the simulator channel; the web app shows the spoken prompts and a 1/2 keypad), `twilio`, or `off`.
+
+How a call runs:
+
+1. The outbox places one call per check-in or reminder (Twilio Calls API), never one per question.
+2. When she answers, `POST /webhooks/voice/answer` returns TwiML with the greeting, the first question and "press 1 for yes, 2 for no".
+3. Each key press arrives at `POST /webhooks/voice/gather`. The reply is applied, and whatever it queued (danger advice, the next question, a closing word) is spoken on the same call, in the same transaction that records it as said, so the outbox cannot also call for it.
+4. A key press is unambiguous in every language. A spoken answer (Twilio's own recognition, in the ten languages it speaks) follows the voice-note rule: "yes" counts, "no" is asked again.
+5. Silence is asked again once, then the call ends with "we will call again later"; the check-in's reminder calls back after six quiet hours, and twelve hours of silence hand her to the ASHA, who is messaged, not called.
+6. `POST /webhooks/voice/status` marks the call delivered, or failed when it was busy, unanswered or failed.
+
+Twilio speaks Bengali, English, Gujarati, Hindi, Kannada, Malayalam, Marathi, Punjabi, Tamil and Telugu (its Google voices). For Assamese, Nepali, Odia, Sindhi and Urdu, prompts are synthesized by the server's own engine and played from `GET /webhooks/voice/audio/{id}`, an unguessable URL that expires in 15 minutes; those calls take keys only. Every webhook must carry a valid `X-Twilio-Signature`, computed over `PEHLI_PUBLIC_URL` plus the requested path, never the Host header.
+
+```sh
+PEHLI_CALL_CHANNEL=twilio
+PEHLI_TWILIO_ACCOUNT_SID=AC…
+PEHLI_TWILIO_AUTH_TOKEN=<auth token>   # also verifies webhook signatures
+PEHLI_TWILIO_FROM=+91…                 # a voice-capable number on the account
+PEHLI_PUBLIC_URL=https://<host>        # how Twilio reaches this server
+```
+
+Calls in India need an Indian caller ID and Twilio's regulatory approval for it. Plivo and Exotel, common Indian providers, have the same shape (an answer URL returning XML, a digits callback) and could implement the same webhooks.
 
 ### WhatsApp setup
 

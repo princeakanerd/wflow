@@ -84,6 +84,7 @@ function PhoneSimulator({ followUp }: { followUp: FollowUp }) {
   const lastOut = [...messages].reverse().find((m) => m.direction === 'out');
   const waiting = followUp.checkIns.find((c) => c.status === 'in_progress');
   const rtl = isRTL(followUp.language);
+  const call = followUp.channel === 'voice';
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
@@ -97,7 +98,7 @@ function PhoneSimulator({ followUp }: { followUp: FollowUp }) {
             <span className="grid size-10 place-items-center rounded-full bg-white/20"><Phone size={18} /></span>
             <div className="min-w-0 leading-tight">
               <p className="truncate font-semibold">{followUp.facility}</p>
-              <p className="text-xs opacity-75">{followUp.motherName}'s phone · {followUp.channel}</p>
+              <p className="text-xs opacity-75">{followUp.motherName}'s phone · {call ? 'voice call' : followUp.channel}</p>
             </div>
           </div>
           <div className="flex-1 space-y-2 overflow-y-auto px-3 py-4 text-[0.95rem]" dir={rtl ? 'rtl' : 'ltr'} lang={followUp.language}>
@@ -111,6 +112,7 @@ function PhoneSimulator({ followUp }: { followUp: FollowUp }) {
               <div key={m.id} className={clsx('flex flex-col', m.direction === 'in' ? 'items-end' : 'items-start')}>
                 <p className={clsx('max-w-[86%] whitespace-pre-line rounded-2xl px-3.5 py-2 shadow-sm',
                   m.direction === 'in' ? 'rounded-tr-md bg-[#d9fdd3]' : m.kind === 'danger' ? 'rounded-tl-md bg-alert text-white' : 'rounded-tl-md bg-white')}>
+                  {call && m.direction === 'out' && <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide opacity-60" dir="ltr" lang="en">Spoken</span>}
                   {m.text}
                 </p>
                 <span className="mt-0.5 px-1 text-[10px] text-ink-soft" dir="ltr">
@@ -118,11 +120,12 @@ function PhoneSimulator({ followUp }: { followUp: FollowUp }) {
                 </span>
                 {m.id === lastOut?.id && m.buttons && waiting && (
                   <div className="mt-1 flex gap-2">
-                    {m.buttons.map((b) => (
+                    {m.buttons.map((b, i) => (
                       <button key={b.id} type="button" disabled={reply.isPending}
                         onClick={() => reply.mutate({ followUpId: followUp.id, buttonId: b.id })}
+                        aria-label={call ? `Press ${i + 1}: ${b.title}` : b.title}
                         className="min-h-11 rounded-xl bg-white px-5 font-semibold text-[#1f5c4b] shadow-sm hover:bg-[#f4fbf6]">
-                        {b.title}
+                        {call ? <><span className="font-mono">{i + 1}</span> · {b.title}</> : b.title}
                       </button>
                     ))}
                   </div>

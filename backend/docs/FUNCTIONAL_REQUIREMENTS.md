@@ -452,8 +452,17 @@ The agent prepares; it does not recommend. A stalled labour gets the referral pa
 |---|---|---|
 | BFR-FUP-08 | When a community task is raised and the ASHA's mobile is on record, she is messaged in her language (her own, or the mother's): urgent for a danger sign, naming the signs and the mother's number; a home visit otherwise. It is a business-initiated template (`PEHLI_WHATSAPP_ASHA_URGENT_TEMPLATE`, `_ASHA_ROUTINE_TEMPLATE`) with one "I am going" button. Her tap, in the signed webhook, acknowledges the task in her name; only her number can, and a repeat is a no-op. The mother and the ASHA are separate conversations in the outbox, so neither blocks the other, and a message that cannot reach the ASHA leaves the mother's check-in untouched: the task stays open and shows "message failed: call her". One message per task. The web app's task card shows the message and its delivery state. | Done v2.3 |
 
-### 16.3 Version plan
+### 16.3 Voice-call follow-up (BFR-FUP-09)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-FUP-09 | A mother can be enrolled for calls instead of messages (`contact: call`), for a basic phone or a mother who cannot read. One call per check-in or reminder; once she answers, every question, advice and closing word is spoken on that call, recorded as said in the same transaction, so the outbox never calls twice. She presses 1 for yes, 2 for no; a spoken "yes" counts and a spoken "no" is asked again (as BFR-FUP-06). A question asked again carries a new sequence number, so its answer is not mistaken for a redelivered webhook. Silence is asked again once, then the call ends; unanswered calls are failed and the six-hour reminder calls again; twelve quiet hours hand her to the ASHA, who is messaged. Twilio voices speak ten of the fifteen languages; the other five are synthesized by the server and played from unguessable URLs that expire in 15 minutes. Every Twilio webhook is verified (HMAC-SHA1 over `PEHLI_PUBLIC_URL` plus path and sorted parameters, matching Twilio's own SDK test vectors); a call is never sent as text when calls are switched off. The web app's simulator shows the call with a keypad. | Done v2.4 (tested against Twilio's documented contract; live calls need a Twilio account and an approved Indian caller ID) |
+
+Found while testing v2.4: every process spent 474 ms at start-up (6.0 s under the race detector) expanding 0–999 through the CLDR rules for eleven languages, which made an eSpeak test that re-executes the test binary time out. Front-ends are now built on first use, warmed in the background when the server starts, and all built and checked by `TestEveryFrontEndBuilds` (BFR-OPS-01, Done v2.4).
+
+### 16.4 Version plan
 
 | Version | Theme | Requirements |
 |---|---|---|
 | 2.3.0 | Sentinel unattended; the ASHA messaged | BFR-SEN-05–06, BFR-FUP-08 |
+| 2.4.0 | Voice-call follow-up | BFR-FUP-09 |
