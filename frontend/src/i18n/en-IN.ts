@@ -611,6 +611,8 @@ export const enIN = {
   'voice.repeatBedFirst': 'Please say that again with the bed number first.',
   'voice.micRefused': 'Microphone permission was refused. Tap to type instead.',
   'voice.clarify.BED_REQUIRED': 'Which bed? Say or tap the bed number first.',
+  'voice.clarify.READING_REQUIRED': 'Which reading for bed {bed}?',
+  'voice.clarify.BED_EMPTY': 'Bed {bed} is empty. Which bed?',
   'voice.clarify.BED_VALUE_COUNT': 'The number of beds and values did not match. Say each bed with its value.',
   'voice.clarify.UNRESOLVED_MEASUREMENT': 'I could not read a value. Say the bed, then the reading: “Bed 3, FHR 140”.',
   'voice.clarify.OBSERVATION_REQUIRED': 'Which reading? Say it after the bed: “Bed 3, FHR 140”.',

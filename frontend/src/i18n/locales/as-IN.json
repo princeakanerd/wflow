@@ -711,5 +711,7 @@
   "settings.llmHelp": "OpenAI-সামঞ্জস্যপূৰ্ণ চেট URL, যেনে লোকেল llama.cpp ছাৰ্ভাৰ: http://127.0.0.1:8081/v1/chat/completions। ই মাতৃসকলৰ উত্তৰ তেওঁলোকৰ ভাষাত পঢ়ে; সিদ্ধান্ত সুৰক্ষা নিয়মেহে লয়।",
   "settings.llmUrl": "চেট URL",
   "settings.llmModel": "মডেল",
-  "settings.saved": "ছেভ হ'ল।"
+  "settings.saved": "ছেভ হ'ল।",
+  "voice.clarify.READING_REQUIRED": "বেড {bed}ৰ কোনটো ৰিডিং?",
+  "voice.clarify.BED_EMPTY": "বেড {bed} খালী। কোনটো বেড?"
 }

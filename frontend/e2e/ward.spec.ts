@@ -66,8 +66,12 @@ test('questions are answered from the chart, and a reading without a bed asks wh
 
   await command(page, 'dhadkan ek sau chalis');
   await expect(page.getByText('Which bed? Say or tap the bed number first.')).toBeVisible();
-  await page.getByRole('button', { name: '3', exact: true }).click();
-  await expect(page.getByLabel('Type a command')).toHaveValue(/^Bed 3, /);
+  // Tapping the bed sends the reading with it: straight to the read-back.
+  await page.getByRole('button', { name: 'Bed 3', exact: true }).click();
+  const card = page.getByRole('alertdialog', { name: 'Confirm the read-back' });
+  await expect(card).toContainText('Bed 3, Meena');
+  await expect(card).toContainText('140');
+  await card.getByRole('button', { name: /Nahi/ }).click();
 });
 
 test('the Sentinel, alerts and their actions work on a stalled labour', async ({ page, request }) => {

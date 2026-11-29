@@ -711,5 +711,7 @@
   "settings.llmHelp": "OpenAI سان ٺهڪندڙ چيٽ URL، مثال لوڪل llama.cpp سرور: http://127.0.0.1:8081/v1/chat/completions۔ اهو مائرن جا جواب سندن ٻولي ۾ پڙهي ٿو؛ فيصلو حفاظتي اصول ئي ڪن ٿا۔",
   "settings.llmUrl": "چيٽ URL",
   "settings.llmModel": "ماڊل",
-  "settings.saved": "محفوظ ٿي ويو۔"
+  "settings.saved": "محفوظ ٿي ويو۔",
+  "voice.clarify.READING_REQUIRED": "بيڊ {bed} جي ڪهڙي ريڊنگ؟",
+  "voice.clarify.BED_EMPTY": "بيڊ {bed} خالي آهي۔ ڪهڙو بيڊ؟"
 }

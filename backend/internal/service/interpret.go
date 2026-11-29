@@ -87,14 +87,35 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 		// [BFR-LNG-17].
 		in.Confidence = nil
 	}
-	cmd := speech.InterpretLocale(in.Transcript, in.Language, captured, speech.Options{
-		Speech: in.Kind == "speech" || in.Kind == "dictation", Confidence: in.Confidence,
-		Unvalidated: in.Kind == "speech" && !speech.SupportedLocale(in.Language)})
-	if in.ProposalID != "" && cmd.Intent != "confirm" && cmd.Intent != "cancel" {
+	opts := speech.Options{Speech: in.Kind == "speech" || in.Kind == "dictation", Confidence: in.Confidence,
+		Unvalidated: in.Kind == "speech" && !speech.SupportedLocale(in.Language)}
+	var cmd speech.Command
+	understood := false
+	if in.ProposalID != "" {
 		// A read-back is waiting: a bare yes or no in any language answers
-		// it, whatever language the nurse selected ("ha" with English set).
+		// it at once, whatever language the nurse selected.
 		if intent := universalReply(in.Transcript); intent != "" {
-			cmd = speech.Command{Intent: intent}
+			cmd, understood = speech.Command{Intent: intent}, true
+		}
+	}
+	if !understood && in.Kind != "fixture" {
+		// The language model reads the command and asks only for what is
+		// missing [BFR-LNG-21]; without it, the grammar below decides.
+		var reply map[string]any
+		cmd, reply, understood = app.understandCommand(ctx, state, &in, captured, now, opts)
+		if reply != nil {
+			return tag(reply), nil
+		}
+	}
+	if !understood {
+		cmd = speech.InterpretLocale(in.Transcript, in.Language, captured, opts)
+		if in.ProposalID != "" && cmd.Intent != "confirm" && cmd.Intent != "cancel" {
+			if intent := universalReply(in.Transcript); intent != "" {
+				cmd = speech.Command{Intent: intent}
+			}
+		}
+		if cmd.Intent == "record" {
+			app.pendingCommands.clear(in.SessionID)
 		}
 	}
 	app.metrics.Inc("pehli_interpretations_total", "Transcripts interpreted by resulting intent.", "intent", cmd.Intent)

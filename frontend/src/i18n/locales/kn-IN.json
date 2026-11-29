@@ -711,5 +711,7 @@
   "settings.llmHelp": "OpenAI-ಹೊಂದಾಣಿಕೆಯ ಚಾಟ್ URL, ಉದಾ. ಲೋಕಲ್ llama.cpp ಸರ್ವರ್: http://127.0.0.1:8081/v1/chat/completions. ಇದು ತಾಯಂದಿರ ಉತ್ತರಗಳನ್ನು ಅವರ ಭಾಷೆಯಲ್ಲಿ ಓದುತ್ತದೆ; ನಿರ್ಧಾರ ಸುರಕ್ಷತಾ ನಿಯಮಗಳದ್ದೇ.",
   "settings.llmUrl": "ಚಾಟ್ URL",
   "settings.llmModel": "ಮಾದರಿ",
-  "settings.saved": "ಉಳಿಸಲಾಗಿದೆ."
+  "settings.saved": "ಉಳಿಸಲಾಗಿದೆ.",
+  "voice.clarify.READING_REQUIRED": "ಬೆಡ್ {bed} ಗೆ ಯಾವ ರೀಡಿಂಗ್?",
+  "voice.clarify.BED_EMPTY": "ಬೆಡ್ {bed} ಖಾಲಿ ಇದೆ. ಯಾವ ಬೆಡ್?"
 }

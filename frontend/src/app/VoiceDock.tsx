@@ -14,6 +14,7 @@ import { FLOW_PROVIDER, trackInsertion, type Burst } from './WisprFlow';
 
 const CLARIFY_KEYS: Record<string, I18nKey> = {
   BED_REQUIRED: 'voice.clarify.BED_REQUIRED',
+  READING_REQUIRED: 'voice.clarify.READING_REQUIRED',
   BED_VALUE_COUNT: 'voice.clarify.BED_VALUE_COUNT',
   UNRESOLVED_MEASUREMENT: 'voice.clarify.UNRESOLVED_MEASUREMENT',
   OBSERVATION_REQUIRED: 'voice.clarify.OBSERVATION_REQUIRED',
@@ -47,6 +48,11 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
   const [answer, setAnswer] = useState<{ labelKey: I18nKey; text?: string; textKey?: I18nKey } | null>(null);
   const navigate = useNavigate();
   const [clarifyKey, setClarifyKey] = useState<I18nKey | null>(null);
+  // Words for the clarify prompt ({bed}), and whether the bed is what is
+  // missing: only then are bed buttons offered.
+  const [clarifyParams, setClarifyParams] = useState<Record<string, string | number>>({});
+  const [askBed, setAskBed] = useState(false);
+  const lastSaid = useRef('');
   const [savedKey, setSavedKey] = useState<I18nKey | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
@@ -142,9 +148,17 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
     if (result.intent === 'clarify') {
       // Asked aloud as well as shown, in the selected language: the nurse's
       // eyes and hands are on the mother.
-      const key = CLARIFY_KEYS[String((result as { code?: string }).code)] ?? 'voice.repeatBedFirst';
+      const r = result as { code?: string; bed?: number; emptyBed?: number };
+      let key = CLARIFY_KEYS[String(r.code)] ?? 'voice.repeatBedFirst';
+      const params: Record<string, string | number> = {};
+      if (r.emptyBed) {
+        key = 'voice.clarify.BED_EMPTY';
+        params.bed = r.emptyBed;
+      } else if (r.bed) params.bed = r.bed;
       setClarifyKey(key);
-      void speak({ text: t(key), language, server: serverSpeech });
+      setClarifyParams(params);
+      setAskBed(r.code === 'BED_REQUIRED' || r.code === 'BED_VALUE_COUNT');
+      void speak({ text: t(key, params), language, server: serverSpeech });
       return;
     }
     setClarifyKey('voice.notOnChart');
@@ -164,6 +178,7 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
     editing.current = false;
     burst.current = null;
     if (!trimmed) return;
+    lastSaid.current = trimmed.replace(/^Bed \d+, /, '');
     reset();
     const p = pendingRef.current;
     try {
@@ -451,12 +466,16 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
         {error && <ErrorNote onDismiss={() => setError(null)}>{error}</ErrorNote>}
         {clarifyKey && (
           <div className="rounded-xl bg-marigold-300 p-3.5 text-plum-950">
-            <p className="flex items-center gap-2 text-sm font-semibold"><Clock size={16} /> {t(clarifyKey)}</p>
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {[1, 2, 3, 4, 5, 6].map((b) => (
-                <button key={b} type="button" onClick={() => setText((prev) => `Bed ${b}, ${prev}`)} className="size-10 rounded-xl bg-plum-950 text-base font-semibold text-paper-50">{b}</button>
-              ))}
-            </div>
+            <p className="flex items-center gap-2 text-sm font-semibold"><Clock size={16} /> {t(clarifyKey, clarifyParams)}</p>
+            {askBed && (
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {[1, 2, 3, 4, 5, 6].map((b) => (
+                  <button key={b} type="button" aria-label={t('common.bed', { n: b })}
+                    onClick={() => void submit(`Bed ${b}, ${lastSaid.current}`)}
+                    className="size-10 rounded-xl bg-plum-950 text-base font-semibold text-paper-50">{b}</button>
+                ))}
+              </div>
+            )}
           </div>
         )}
         {answer && (

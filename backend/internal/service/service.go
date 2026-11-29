@@ -57,6 +57,7 @@ type Service struct {
 	hfrID            string
 	abdm             *abdm.Gateway
 	settings         *settingsStore
+	pendingCommands  pendingCommands
 	wisprURL         string
 }
 

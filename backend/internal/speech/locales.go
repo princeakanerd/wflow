@@ -3,6 +3,7 @@ package speech
 import (
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"pehli-saans/backend/internal/i18n"
@@ -130,3 +131,27 @@ func InterpretLocale(raw, locale string, captured ward.Instant, opts Options) Co
 }
 
 var rxBabyHeartDeva = regexp.MustCompile(`(?:बच्चे|बच्चा|बच्चें)\s+(?:की|का|के)\s+(?:धड़कन|धड़कन|धडकन)`)
+
+var rxSpokenNumber = regexp.MustCompile(`\d+(?:\.\d+)?`)
+
+// SpokenNumbers lists the numbers in what was said, after number words in
+// the given language (and Hinglish) become digits. A value a language model
+// reports is accepted only if it is among them [BFR-LNG-21].
+func SpokenNumbers(raw, locale string) []float64 {
+	texts := []string{raw}
+	if f := lang.Get(locale); f != nil {
+		if t, _ := f.Canonical(raw); t != "" {
+			texts = append(texts, t)
+		}
+	}
+	var out []float64
+	for _, t := range texts {
+		n, _ := normalizeDetailed(t)
+		for _, m := range rxSpokenNumber.FindAllString(n, -1) {
+			if v, err := strconv.ParseFloat(m, 64); err == nil {
+				out = append(out, v)
+			}
+		}
+	}
+	return out
+}

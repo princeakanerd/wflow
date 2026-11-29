@@ -711,5 +711,7 @@
   "settings.llmHelp": "OpenAI-అనుకూల చాట్ URL, ఉదా. లోకల్ llama.cpp సర్వర్: http://127.0.0.1:8081/v1/chat/completions. ఇది తల్లుల జవాబులను వారి భాషలో చదువుతుంది; నిర్ణయం భద్రతా నియమాలదే.",
   "settings.llmUrl": "చాట్ URL",
   "settings.llmModel": "మోడల్",
-  "settings.saved": "సేవ్ అయింది."
+  "settings.saved": "సేవ్ అయింది.",
+  "voice.clarify.READING_REQUIRED": "బెడ్ {bed}కి ఏ రీడింగ్?",
+  "voice.clarify.BED_EMPTY": "బెడ్ {bed} ఖాళీగా ఉంది. ఏ బెడ్?"
 }

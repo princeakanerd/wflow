@@ -711,5 +711,7 @@
   "settings.llmHelp": "OpenAI-সামঞ্জস্যপূর্ণ চ্যাট URL, যেমন লোকাল llama.cpp সার্ভার: http://127.0.0.1:8081/v1/chat/completions। এটি মায়েদের উত্তর তাঁদের ভাষায় পড়ে; সিদ্ধান্ত নেয় নিরাপত্তা নিয়মই।",
   "settings.llmUrl": "চ্যাট URL",
   "settings.llmModel": "মডেল",
-  "settings.saved": "সেভ হয়েছে।"
+  "settings.saved": "সেভ হয়েছে।",
+  "voice.clarify.READING_REQUIRED": "বেড {bed}-এর কোন রিডিং?",
+  "voice.clarify.BED_EMPTY": "বেড {bed} খালি। কোন বেড?"
 }

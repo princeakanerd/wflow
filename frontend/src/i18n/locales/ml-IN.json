@@ -711,5 +711,7 @@
   "settings.llmHelp": "OpenAI-അനുയോജ്യ ചാറ്റ് URL, ഉദാ. ലോക്കൽ llama.cpp സെർവർ: http://127.0.0.1:8081/v1/chat/completions. ഇത് അമ്മമാരുടെ മറുപടികൾ അവരുടെ ഭാഷയിൽ വായിക്കുന്നു; തീരുമാനം സുരക്ഷാ നിയമങ്ങളുടേതാണ്.",
   "settings.llmUrl": "ചാറ്റ് URL",
   "settings.llmModel": "മോഡൽ",
-  "settings.saved": "സേവ് ചെയ്തു."
+  "settings.saved": "സേവ് ചെയ്തു.",
+  "voice.clarify.READING_REQUIRED": "ബെഡ് {bed}-ന് ഏത് റീഡിംഗ്?",
+  "voice.clarify.BED_EMPTY": "ബെഡ് {bed} ഒഴിവാണ്. ഏത് ബെഡ്?"
 }
