@@ -12,7 +12,7 @@ import (
 
 // ContractVersion is the version of the documented API contract. It moves
 // with the release whenever a route, parameter or schema changes.
-const ContractVersion = "2.2.0"
+const ContractVersion = "2.3.0"
 
 // route binds one documented operation to its handler. Exactly one of
 // handle (authenticated, under /api/v1) and raw (served as-is) is set.
@@ -137,9 +137,9 @@ func (a *api) routes() []route {
 		{doc: openapi.Op{Method: "GET", Path: "/webhooks/whatsapp", ID: "verifyWhatsAppWebhook", Tag: "followup", Public: true, ResponseMedia: "text/plain",
 			Summary: "Answer Meta's webhook subscription challenge (hub.mode, hub.verify_token, hub.challenge)."}, raw: a.whatsAppVerify},
 		{doc: openapi.Op{Method: "POST", Path: "/webhooks/whatsapp", ID: "whatsAppWebhook", Tag: "followup", Public: true,
-			Summary:     "WhatsApp Cloud API webhook: the mother's replies and delivery receipts.",
+			Summary:     "WhatsApp Cloud API webhook: the mother's replies, the ASHA's acknowledgements and delivery receipts.",
 			Description: "Requires a valid `X-Hub-Signature-256` HMAC of the body with the app secret.", LenientBody: true,
-			Body: obj{"object": "", "entry": []map[string]any{}}, Response: obj{"replies": 0, "unmatched": 0, "receipts": 0}}, raw: a.whatsAppWebhook},
+			Body: obj{"object": "", "entry": []map[string]any{}}, Response: obj{"replies": 0, "unmatched": 0, "receipts": 0, "asha": 0}}, raw: a.whatsAppWebhook},
 	}
 	type mutation struct {
 		path, id, summary, tag, operation string

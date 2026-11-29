@@ -41,3 +41,5 @@ export const WifiOff = (p: IconProps) => <Icon {...p}><path d="M3 3l18 18M8.5 16
 export const Printer = (p: IconProps) => <Icon {...p}><path d="M7 9V3.5h10V9M7 17.5H5A1.5 1.5 0 0 1 3.5 16v-5A1.5 1.5 0 0 1 5 9.5h14a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-2" /><rect x="7" y="14" width="10" height="7" rx="1" /></Icon>;
 export const Plus = (p: IconProps) => <Icon {...p}><path d="M12 5v14M5 12h14" /></Icon>;
 export const Baby = (p: IconProps) => <Icon {...p}><circle cx="12" cy="8" r="4.5" /><path d="M10.5 7.5h.01M13.5 7.5h.01M10.5 9.8c.8.6 2.2.6 3 0M6 21c.5-4 3-6.5 6-6.5s5.5 2.5 6 6.5" /></Icon>;
+export const Bell = (p: IconProps) => <Icon {...p}><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" /></Icon>;
+export const BellOff = (p: IconProps) => <Icon {...p}><path d="M8.2 6.1A6 6 0 0 1 18 11v4M6 11v5.5l-1.5 2h13M10 20.5a2 2 0 0 0 4 0M3 3l18 18" /></Icon>;

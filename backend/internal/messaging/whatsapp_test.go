@@ -194,3 +194,38 @@ func TestVoiceNotesAreParsedAndDownloaded(t *testing.T) {
 		t.Fatal("a refused token must fail")
 	}
 }
+
+func TestASHAAlertsUseTheirOwnTemplates(t *testing.T) {
+	srv, c := fakeGraph(t, 200, `{"messaging_product":"whatsapp","messages":[{"id":"wamid.A"}]}`)
+	w := &WhatsApp{API: srv.URL, PhoneNumberID: "1065", Token: "tok", Template: "postnatal_checkin",
+		ASHAUrgentTemplate: "asha_urgent_visit", ASHARoutineTemplate: "asha_home_visit"}
+	o := ward.Outbound{FollowUpID: "f1", Recipient: "asha", To: "+919123456789", Locale: "ta-IN", MotherName: "Meena",
+		Message: ward.FollowUpMessage{ID: "m2", Kind: "asha_urgent", Template: true, Text: "…",
+			Params:  []string{"Kamla", "Meena", "அதிக இரத்தப்போக்கு", "+919876543210", "District Hospital Sitapur"},
+			Buttons: []ward.ReplyButton{{ID: "task:t1:going", Title: "நான் செல்கிறேன்"}}}}
+	if _, err := w.Send(context.Background(), o); err != nil {
+		t.Fatal(err)
+	}
+	tmpl := c.body["template"].(map[string]any)
+	if c.body["to"] != "+919123456789" || tmpl["name"] != "asha_urgent_visit" || tmpl["language"].(map[string]any)["code"] != "ta" {
+		t.Fatalf("urgent: %v", c.body)
+	}
+	comps := tmpl["components"].([]any)
+	params := comps[0].(map[string]any)["parameters"].([]any)
+	if len(params) != 5 || params[2].(map[string]any)["text"] != "அதிக இரத்தப்போக்கு" ||
+		comps[1].(map[string]any)["parameters"].([]any)[0].(map[string]any)["payload"] != "task:t1:going" {
+		t.Fatalf("urgent components: %v", comps)
+	}
+	o.Message.Kind, o.Message.Params = "asha_routine", []string{"Kamla", "Meena", "+919876543210", "District Hospital Sitapur"}
+	if _, err := w.Send(context.Background(), o); err != nil {
+		t.Fatal(err)
+	}
+	if tmpl := c.body["template"].(map[string]any); tmpl["name"] != "asha_home_visit" {
+		t.Fatalf("routine: %v", c.body)
+	}
+	// Without an approved template (sandbox), it falls back to buttons.
+	w.ASHARoutineTemplate = ""
+	if _, err := w.Send(context.Background(), o); err != nil || c.body["type"] != "interactive" {
+		t.Fatalf("fallback: %v %v", c.body["type"], err)
+	}
+}

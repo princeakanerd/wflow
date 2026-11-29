@@ -25,7 +25,7 @@ import (
 )
 
 // version is overridden at build time with -ldflags "-X main.version=...".
-var version = "2.2.0"
+var version = "2.3.0"
 
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "--version" {
@@ -51,7 +51,8 @@ func followUpConfig(c config.FollowUp) service.FollowUpConfig {
 	out := service.FollowUpConfig{Channel: messaging.Simulator{}, Facility: c.Facility, EmergencyNumber: c.EmergencyNumber}
 	if c.Channel == "whatsapp" {
 		w := c.WhatsApp
-		out.Channel = &messaging.WhatsApp{API: w.API, PhoneNumberID: w.PhoneNumberID, Token: w.Token, Template: w.Template}
+		out.Channel = &messaging.WhatsApp{API: w.API, PhoneNumberID: w.PhoneNumberID, Token: w.Token, Template: w.Template,
+			ASHAUrgentTemplate: w.ASHAUrgentTemplate, ASHARoutineTemplate: w.ASHARoutineTemplate}
 		out.WebhookSecret, out.VerifyToken = w.AppSecret, w.VerifyToken
 	}
 	return out

@@ -34,7 +34,11 @@ type WhatsApp struct {
 	PhoneNumberID string
 	Token         string
 	Template      string // approved template name; empty sends interactive (sandbox testing only)
-	Client        *http.Client
+	// ASHAUrgentTemplate (body: ASHA, mother, danger signs, mother's number,
+	// facility) and ASHARoutineTemplate (ASHA, mother, number, facility)
+	// tell an ASHA about a new task; each has one quick-reply button.
+	ASHAUrgentTemplate, ASHARoutineTemplate string
+	Client                                  *http.Client
 }
 
 func (w *WhatsApp) Name() string { return "whatsapp" }
@@ -99,16 +103,34 @@ func truncate(s string, n int) string {
 	return string(r[:n])
 }
 
+// templateFor names the approved template for a business-initiated message.
+func (w *WhatsApp) templateFor(kind string) string {
+	switch kind {
+	case "asha_urgent":
+		return w.ASHAUrgentTemplate
+	case "asha_routine":
+		return w.ASHARoutineTemplate
+	}
+	return w.Template
+}
+
 // payload builds the Cloud API request body for one message.
 func (w *WhatsApp) payload(m ward.Outbound) waMessage {
 	msg := waMessage{MessagingProduct: "whatsapp", RecipientType: "individual", To: m.To}
 	lang, _, _ := strings.Cut(m.Locale, "-")
 	switch {
-	case m.Message.Template && w.Template != "":
-		t := &waTemplate{Name: w.Template}
+	case m.Message.Template && w.templateFor(m.Message.Kind) != "":
+		t := &waTemplate{Name: w.templateFor(m.Message.Kind)}
 		t.Language.Code = lang
-		t.Components = []waComponent{{Type: "body", Parameters: []waParam{
-			{Type: "text", Text: m.MotherName}, {Type: "text", Text: m.Facility}}}}
+		params := m.Message.Params
+		if len(params) == 0 {
+			params = []string{m.MotherName, m.Facility}
+		}
+		body := waComponent{Type: "body", Parameters: []waParam{}}
+		for _, p := range params {
+			body.Parameters = append(body.Parameters, waParam{Type: "text", Text: p})
+		}
+		t.Components = []waComponent{body}
 		for i, b := range m.Message.Buttons {
 			t.Components = append(t.Components, waComponent{Type: "button", SubType: "quick_reply",
 				Index: fmt.Sprint(i), Parameters: []waParam{{Type: "payload", Payload: b.ID}}})

@@ -112,7 +112,7 @@ function EnrolDialog({ encounterId, name, language, onClose }: { encounterId: st
   const [phone, setPhone] = useState('');
   const [lang, setLang] = useState<Locale>(language ?? 'hi-IN');
   const [consent, setConsent] = useState(false);
-  const [asha, setAsha] = useState({ name: '', phone: '', village: '' });
+  const [asha, setAsha] = useState<{ name: string; phone: string; village: string; language: Locale | '' }>({ name: '', phone: '', village: '', language: '' });
   const created = enrol.data?.followUp;
   return (
     <Dialog open onClose={onClose} title="Postpartum follow-up" wide>
@@ -132,11 +132,11 @@ function EnrolDialog({ encounterId, name, language, onClose }: { encounterId: st
       ) : (
         <form className="space-y-4" onSubmit={(ev) => {
           ev.preventDefault();
-          enrol.mutate({ encounterId, phone, language: lang, consent, asha: asha.name ? { name: asha.name, phone: asha.phone || undefined, village: asha.village || undefined } : undefined });
+          enrol.mutate({ encounterId, phone, language: lang, consent, asha: asha.name ? { name: asha.name, phone: asha.phone || undefined, village: asha.village || undefined, language: asha.language || undefined } : undefined });
         }}>
           <p className="text-ink-soft">
             Four yes/no danger-sign questions at 24 h, 48 h, day 7 and week 6 after discharge, in her language. A “yes” tells her to come in
-            and alerts her ASHA.
+            and messages her ASHA, if her mobile is given, with the danger sign and the mother's number.
           </p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Mother's mobile" hint="10-digit Indian mobile number">
@@ -149,6 +149,15 @@ function EnrolDialog({ encounterId, name, language, onClose }: { encounterId: st
             </Field>
             <Field label="ASHA name"><input className={inputClass} value={asha.name} onChange={(e) => setAsha({ ...asha, name: e.target.value })} placeholder="Kamla" /></Field>
             <Field label="ASHA village"><input className={inputClass} value={asha.village} onChange={(e) => setAsha({ ...asha, village: e.target.value })} placeholder="Mahmudabad" /></Field>
+            <Field label="ASHA's mobile" hint="She is messaged when a task is raised">
+              <input className={inputClass} inputMode="tel" autoComplete="off" value={asha.phone} onChange={(e) => setAsha({ ...asha, phone: e.target.value })} placeholder="91234 56789" />
+            </Field>
+            <Field label="ASHA's language">
+              <select className={inputClass} value={asha.language} onChange={(e) => setAsha({ ...asha, language: e.target.value as Locale | '' })}>
+                <option value="">Same as the mother's</option>
+                {LOCALES.map((l) => <option key={l.locale} value={l.locale}>{l.native} · {l.name}</option>)}
+              </select>
+            </Field>
           </div>
           <label className="flex items-start gap-3 rounded-2xl bg-white p-4">
             <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 size-5" />

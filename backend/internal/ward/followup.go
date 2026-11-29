@@ -49,6 +49,8 @@ type ASHA struct {
 	Name    string `json:"name"`
 	Phone   string `json:"phone,omitempty"`
 	Village string `json:"village,omitempty"`
+	// Language the ASHA is messaged in; the mother's when empty.
+	Language string `json:"language,omitempty"`
 }
 
 type ReplyButton struct {
@@ -60,15 +62,23 @@ type FollowUpMessage struct {
 	ID        string `json:"id"`
 	CheckInID string `json:"checkInId,omitempty"`
 	Direction string `json:"direction"` // out or in
-	// Kind: opening, question, reminder, unclear, danger, safe (out); reply (in).
+	// Recipient is "asha" for a message to the mother's ASHA; empty means
+	// the mother.
+	Recipient string `json:"recipient,omitempty"`
+	// TaskID links an ASHA message to the community task it announces.
+	TaskID string `json:"taskId,omitempty"`
+	// Kind: opening, question, reminder, unclear, danger, safe (to the
+	// mother); asha_urgent, asha_routine, asha_thanks (to the ASHA); reply (in).
 	Kind     string        `json:"kind"`
 	Question string        `json:"question,omitempty"`
 	Text     string        `json:"text"`
 	Language string        `json:"language"`
 	Buttons  []ReplyButton `json:"buttons,omitempty"`
 	// Template marks a business-initiated message, which WhatsApp only
-	// delivers as a pre-approved template.
-	Template bool `json:"template,omitempty"`
+	// delivers as a pre-approved template; Params are its body parameters
+	// in order (empty: the mother's name and the facility).
+	Template bool     `json:"template,omitempty"`
+	Params   []string `json:"params,omitempty"`
 	// Status: queued, sending, sent, delivered, read, failed, cancelled (out); received (in).
 	Status        string   `json:"status"`
 	Attempts      int      `json:"attempts,omitempty"`
@@ -134,20 +144,24 @@ type TaskEvent struct {
 // activist): an urgent visit after a danger sign, or a routine one when the
 // mother could not be reached or her answers were unclear.
 type CommunityTask struct {
-	ID          string      `json:"id"`
-	FollowUpID  string      `json:"followUpId"`
-	CheckInID   string      `json:"checkInId"`
-	EncounterID string      `json:"encounterId"`
-	MotherName  string      `json:"motherName"`
-	Phone       string      `json:"phone"`
-	ASHA        *ASHA       `json:"asha,omitempty"`
-	Kind        string      `json:"kind"`     // danger_sign, unreachable, unclear
-	Priority    string      `json:"priority"` // urgent, routine
-	DangerSigns []string    `json:"dangerSigns"`
-	Status      string      `json:"status"` // open, acknowledged, visited, referred, closed
-	CreatedAt   Instant     `json:"createdAt"`
-	Version     int         `json:"version"`
-	Events      []TaskEvent `json:"events"`
+	ID          string   `json:"id"`
+	FollowUpID  string   `json:"followUpId"`
+	CheckInID   string   `json:"checkInId"`
+	EncounterID string   `json:"encounterId"`
+	MotherName  string   `json:"motherName"`
+	Phone       string   `json:"phone"`
+	ASHA        *ASHA    `json:"asha,omitempty"`
+	Kind        string   `json:"kind"`     // danger_sign, unreachable, unclear
+	Priority    string   `json:"priority"` // urgent, routine
+	DangerSigns []string `json:"dangerSigns"`
+	Status      string   `json:"status"` // open, acknowledged, visited, referred, closed
+	// Notification is the state of the message telling the ASHA (queued,
+	// sending, sent, delivered, read, failed, cancelled); empty when she
+	// has no phone on record and the task is only in the app.
+	Notification string      `json:"notification,omitempty"`
+	CreatedAt    Instant     `json:"createdAt"`
+	Version      int         `json:"version"`
+	Events       []TaskEvent `json:"events"`
 }
 
 type FollowUpInput struct {
@@ -183,6 +197,7 @@ type TaskEventInput struct {
 // Outbound is a claimed message with what a channel needs to send it.
 type Outbound struct {
 	FollowUpID string
+	Recipient  string // "asha", or empty for the mother
 	To         string
 	Locale     string
 	MotherName string
@@ -245,6 +260,12 @@ func (s *State) EnrollFollowUp(actor Actor, encounterID string, in FollowUpInput
 			if a.Phone, ok = input.IndianMobile(a.Phone); !ok {
 				return nil, fault.Invalid("INVALID_PHONE", "Enter the ASHA's 10-digit mobile number.")
 			}
+			if a.Phone == phone {
+				return nil, fault.Invalid("INVALID_PHONE", "The ASHA's number must differ from the mother's.")
+			}
+		}
+		if a.Language != "" && !i18n.Has(a.Language) {
+			return nil, fault.Invalid("INVALID_OPTION", "The ASHA's language must be one from GET /languages.")
 		}
 		asha = &a
 	}
@@ -310,10 +331,111 @@ func (s *State) raiseTask(f *FollowUp, c *CheckIn, kind, priority string, now In
 		MotherName: f.MotherName, Phone: f.Phone, ASHA: f.ASHA, Kind: kind, Priority: priority,
 		DangerSigns: slices.Clone(c.DangerSigns), Status: "open", CreatedAt: now, Version: 1, Events: []TaskEvent{}}
 	s.CommunityTasks = append(s.CommunityTasks, t)
+	notified := f.notifyASHA(t, now)
 	s.audit(systemActor, "community_task_raised", f.EncounterID, now, map[string]any{"taskId": t.ID, "kind": kind,
-		"priority": priority, "followUpId": f.ID})
+		"priority": priority, "followUpId": f.ID, "ashaMessaged": notified})
 	return t
 }
+
+func (f *FollowUp) ashaLanguage() string {
+	if f.ASHA != nil && f.ASHA.Language != "" {
+		return f.ASHA.Language
+	}
+	return f.Language
+}
+
+// notifyASHA queues the message that tells the ASHA about a new task
+// [BFR-FUP-08]: urgent for a danger sign, a home visit otherwise. It names
+// the danger signs and gives the mother's number, so the ASHA can act from
+// the message alone. It is a business-initiated template, with one button
+// to say she is going. An ASHA without a phone on record sees the task only
+// in the app.
+func (f *FollowUp) notifyASHA(t *CommunityTask, now Instant) bool {
+	if f.ASHA == nil || f.ASHA.Phone == "" {
+		return false
+	}
+	cat := i18n.Get(f.ashaLanguage())
+	var text string
+	var params []string
+	kind := "asha_routine"
+	if t.Priority == "urgent" {
+		kind = "asha_urgent"
+		signs := make([]string, 0, len(t.DangerSigns))
+		for _, q := range t.DangerSigns {
+			signs = append(signs, cat.FollowUpText("sign"+strings.ToUpper(q[:1])+q[1:]))
+		}
+		params = []string{f.ASHA.Name, f.MotherName, strings.Join(signs, cat.ListSep()), f.Phone, f.Facility}
+		text = cat.FollowUpText("ashaUrgent", params[0], params[1], params[2], params[3], params[4])
+	} else {
+		params = []string{f.ASHA.Name, f.MotherName, f.Phone, f.Facility}
+		text = cat.FollowUpText("ashaRoutine", params[0], params[1], params[2], params[3])
+	}
+	m := &FollowUpMessage{ID: NewID(), CheckInID: t.CheckInID, Recipient: "asha", TaskID: t.ID, Direction: "out",
+		Kind: kind, Text: text, Language: f.ashaLanguage(), Template: true, Params: params,
+		Buttons: []ReplyButton{{ID: "task:" + t.ID + ":going", Title: cat.FollowUpText("ashaAck")}},
+		Status:  "queued", At: now}
+	f.Messages = append(f.Messages, m)
+	t.Notification = m.Status
+	return true
+}
+
+// syncNotification mirrors an ASHA message's delivery state on its task.
+func (s *State) syncNotification(m *FollowUpMessage) {
+	if m.TaskID == "" || m.Kind == "asha_thanks" {
+		return
+	}
+	for _, t := range s.CommunityTasks {
+		if t.ID == m.TaskID {
+			t.Notification = m.Status
+		}
+	}
+}
+
+// ParseTaskButton reads an ASHA's reply button: task:<id>:going.
+func ParseTaskButton(id string) (taskID string, ok bool) {
+	rest, ok := strings.CutPrefix(id, "task:")
+	if !ok {
+		return "", false
+	}
+	taskID, action, ok := strings.Cut(rest, ":")
+	return taskID, ok && action == "going" && taskID != ""
+}
+
+// ASHAResponds applies an ASHA's "I am going" reply from her phone: the
+// task is acknowledged in her name, and she is thanked. Only the ASHA on
+// the task can acknowledge it, and a repeat is a no-op.
+func (s *State) ASHAResponds(phone, taskID string, now Instant) (bool, error) {
+	var t *CommunityTask
+	for _, x := range s.CommunityTasks {
+		if x.ID == taskID {
+			t = x
+		}
+	}
+	if t == nil || t.ASHA == nil || t.ASHA.Phone != phone {
+		return false, fault.New(404, "TASK_NOT_FOUND", "No task for this ASHA.")
+	}
+	if t.Status != "open" {
+		return false, nil
+	}
+	f, err := s.followUp(t.FollowUpID)
+	if err != nil {
+		return false, err
+	}
+	t.Status = "acknowledged"
+	t.Version++
+	t.Events = append(t.Events, TaskEvent{Type: "acknowledge", Note: "ASHA replied on her phone", ActorID: ashaActor.ID, At: now})
+	s.audit(ashaActor, "community_task_acknowledge", t.EncounterID, now, map[string]any{"taskId": t.ID, "via": "asha_phone"})
+	if f.Status == "active" || f.Status == "completed" {
+		cat := i18n.Get(f.ashaLanguage())
+		f.Messages = append(f.Messages, &FollowUpMessage{ID: NewID(), CheckInID: t.CheckInID, Recipient: "asha",
+			TaskID: t.ID, Direction: "out", Kind: "asha_thanks", Text: cat.FollowUpText("ashaAcked"),
+			Language: f.ashaLanguage(), Status: "queued", At: now})
+	}
+	return true, nil
+}
+
+// ashaActor records what an ASHA does from her own phone.
+var ashaActor = Actor{ID: "asha", Initials: "AS", Role: "system", DeviceID: "asha-phone"}
 
 func (s *State) finishCheckIn(f *FollowUp, c *CheckIn, status, outcome string, now Instant) {
 	c.Status, c.Outcome, c.CompletedAt = status, outcome, &now
@@ -488,6 +610,7 @@ func (s *State) StopFollowUp(actor Actor, id string, in StopInput, now Instant) 
 	for _, m := range f.Messages {
 		if m.Direction == "out" && (m.Status == "queued" || m.Status == "sending") {
 			m.Status = "cancelled"
+			s.syncNotification(m)
 		}
 	}
 	s.audit(actor, "followup_stopped", f.EncounterID, now, map[string]any{"followUpId": f.ID, "reason": f.StopReason})
@@ -533,24 +656,34 @@ func (s *State) RecordTaskEvent(actor Actor, id string, in TaskEventInput, now I
 // ClaimOutbound leases the next unsent message of each follow-up for
 // sending. Messages of one follow-up go strictly in order, so the mother
 // never sees a question before its greeting.
+//
+// The mother and her ASHA are separate conversations: each keeps its own
+// order, and a message stuck for one never holds up the other.
 func (s *State) ClaimOutbound(wallMS int64, limit int) []Outbound {
 	out := []Outbound{}
 	for _, f := range s.FollowUps {
-		if len(out) >= limit {
-			break
-		}
-		for _, m := range f.Messages {
-			if m.Direction != "out" || m.Status != "queued" && m.Status != "sending" {
-				continue
+		for _, recipient := range []string{"", "asha"} {
+			if len(out) >= limit {
+				return out
 			}
-			claimable := m.Status == "queued" && m.NextAttemptMS <= wallMS || m.Status == "sending" && m.LeaseUntilMS <= wallMS
-			if claimable {
-				m.Status, m.LeaseUntilMS = "sending", wallMS+sendLease.Milliseconds()
-				m.Attempts++
-				out = append(out, Outbound{FollowUpID: f.ID, To: f.Phone, Locale: f.Language,
-					MotherName: f.MotherName, Facility: f.Facility, Message: *m})
+			for _, m := range f.Messages {
+				if m.Direction != "out" || m.Recipient != recipient || m.Status != "queued" && m.Status != "sending" {
+					continue
+				}
+				claimable := m.Status == "queued" && m.NextAttemptMS <= wallMS || m.Status == "sending" && m.LeaseUntilMS <= wallMS
+				if claimable {
+					m.Status, m.LeaseUntilMS = "sending", wallMS+sendLease.Milliseconds()
+					m.Attempts++
+					s.syncNotification(m)
+					o := Outbound{FollowUpID: f.ID, Recipient: recipient, To: f.Phone, Locale: f.Language,
+						MotherName: f.MotherName, Facility: f.Facility, Message: *m}
+					if recipient == "asha" {
+						o.To, o.Locale = f.ASHA.Phone, f.ashaLanguage()
+					}
+					out = append(out, o)
+				}
+				break // the earliest unsent message blocks the rest
 			}
-			break // the earliest unsent message blocks the rest
 		}
 	}
 	return out
@@ -569,6 +702,7 @@ func (s *State) RecordSend(followUpID, messageID, providerID, sendErr string, wa
 			continue
 		}
 		m.LeaseUntilMS = 0
+		defer s.syncNotification(m)
 		if sendErr == "" {
 			m.Status, m.ProviderID, m.SentAt, m.Error = "sent", providerID, &now, ""
 			return true
@@ -580,6 +714,13 @@ func (s *State) RecordSend(followUpID, messageID, providerID, sendErr string, wa
 			return true
 		}
 		m.Status = "failed"
+		if m.Recipient == "asha" {
+			// The task stays open in the app; staff see that the
+			// message did not reach her and call instead.
+			s.audit(systemActor, "asha_message_failed", f.EncounterID, now,
+				map[string]any{"followUpId": f.ID, "messageId": m.ID, "taskId": m.TaskID, "attempts": m.Attempts})
+			return true
+		}
 		for _, c := range f.CheckIns {
 			if c.ID == m.CheckInID && c.Status == "in_progress" {
 				s.finishCheckIn(f, c, "no_response", "unreachable", now)
@@ -588,7 +729,7 @@ func (s *State) RecordSend(followUpID, messageID, providerID, sendErr string, wa
 		}
 		// Later messages of the same check-in can no longer make sense.
 		for _, later := range f.Messages {
-			if later.Direction == "out" && later.CheckInID == m.CheckInID && later.Status == "queued" {
+			if later.Direction == "out" && later.Recipient == "" && later.CheckInID == m.CheckInID && later.Status == "queued" {
 				later.Status = "cancelled"
 			}
 		}
@@ -610,6 +751,7 @@ func (s *State) RecordDeliveryStatus(providerID, status string) bool {
 			}
 			if status == "failed" || rank[status] > rank[m.Status] {
 				m.Status = status
+				s.syncNotification(m)
 				return true
 			}
 			return false

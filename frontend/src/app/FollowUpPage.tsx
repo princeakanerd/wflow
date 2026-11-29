@@ -5,7 +5,7 @@ import { Badge, Button, Empty, ErrorNote } from '../components/ui';
 import { describeError } from '../lib/api';
 import { CHECKIN_LABEL, clock, DANGER_SIGN, day, isRTL, LOCALES, maskPhone } from '../lib/format';
 import { useClock, useFollowUpReply, useFollowUps, useStopFollowUp, useTaskEvent } from '../lib/queries';
-import type { CheckIn, CommunityTask, FollowUp } from '../lib/types';
+import type { CheckIn, CommunityTask, FollowUp, FollowUpMessage } from '../lib/types';
 
 export function FollowUpPage() {
   const list = useFollowUps();
@@ -57,7 +57,7 @@ export function FollowUpPage() {
             ))}
           </section>
           {current && <PhoneSimulator followUp={current} />}
-          <TaskBoard tasks={list.data?.tasks ?? []} />
+          <TaskBoard tasks={list.data?.tasks ?? []} followUps={list.data?.followUps ?? []} />
         </div>
       )}
     </div>
@@ -79,7 +79,8 @@ function PhoneSimulator({ followUp }: { followUp: FollowUp }) {
   const stop = useStopFollowUp();
   const [text, setText] = useState('');
   const end = useRef<HTMLDivElement>(null);
-  const messages = followUp.messages;
+  // The ASHA's messages are a separate conversation, shown on her task.
+  const messages = followUp.messages.filter((m) => !m.recipient);
   const lastOut = [...messages].reverse().find((m) => m.direction === 'out');
   const waiting = followUp.checkIns.find((c) => c.status === 'in_progress');
   const rtl = isRTL(followUp.language);
@@ -163,7 +164,30 @@ const COLUMNS: { status: CommunityTask['status'][]; title: string }[] = [
   { status: ['visited', 'referred'], title: 'Visited / referred' },
 ];
 
-function TaskBoard({ tasks }: { tasks: CommunityTask[] }) {
+const NOTIFIED: Record<string, string> = {
+  queued: 'Message to her queued', sending: 'Messaging her…', sent: 'Messaged', delivered: 'Delivered to her phone',
+  read: 'Read by her', failed: 'Message failed: call her', cancelled: 'Message cancelled',
+};
+
+function ashaMessage(followUps: FollowUp[], t: CommunityTask) {
+  return followUps.find((f) => f.id === t.followUpId)?.messages.find((m) => m.taskId === t.id && m.kind !== 'asha_thanks');
+}
+
+function AshaMessage({ task, message }: { task: CommunityTask; message?: FollowUpMessage }) {
+  if (!task.notification) {
+    return task.asha ? <p className="mt-1 text-xs text-ink-soft dark:text-paper-400">No mobile on record: tell her by phone.</p> : null;
+  }
+  return (
+    <details className="mt-2 rounded-xl bg-plum-900/[0.04] px-3 py-2 text-xs dark:bg-white/5">
+      <summary className={clsx('cursor-pointer font-semibold', task.notification === 'failed' ? 'text-alert' : 'text-ink-soft dark:text-paper-300')}>
+        {NOTIFIED[task.notification] ?? task.notification}
+      </summary>
+      {message && <p className="mt-1.5 whitespace-pre-line" lang={message.language} dir={isRTL(message.language) ? 'rtl' : 'ltr'}>{message.text}</p>}
+    </details>
+  );
+}
+
+function TaskBoard({ tasks, followUps }: { tasks: CommunityTask[]; followUps: FollowUp[] }) {
   const event = useTaskEvent();
   const closed = tasks.filter((t) => t.status === 'closed');
   return (
@@ -190,6 +214,7 @@ function TaskBoard({ tasks }: { tasks: CommunityTask[] }) {
                         : t.kind === 'unreachable' ? 'Could not be reached: home visit' : 'Answers unclear: home visit'}
                     </p>
                     {t.asha && <p className="mt-1 text-xs text-ink-soft dark:text-paper-400">ASHA {t.asha.name}{t.asha.village ? ` · ${t.asha.village}` : ''}</p>}
+                    <AshaMessage task={t} message={ashaMessage(followUps, t)} />
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {t.status === 'open' && <Button size="sm" variant="plum" onClick={() => event.mutate({ task: t, type: 'acknowledge' })}>Acknowledge</Button>}
                       {(t.status === 'open' || t.status === 'acknowledged') && (

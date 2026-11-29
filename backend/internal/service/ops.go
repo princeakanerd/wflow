@@ -41,9 +41,7 @@ func (app *Service) ExpireProposals(ctx context.Context) (int, error) {
 }
 
 // RunSweeper runs the background work on an interval until ctx is
-// cancelled: it expires lapsed proposals and advances postpartum follow-up
-// (starting check-ins, sending queued messages). One failing job does not
-// stop the other.
+// cancelled. One failing job does not stop the others.
 func (app *Service) RunSweeper(ctx context.Context, interval time.Duration, report func(error)) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
@@ -52,18 +50,53 @@ func (app *Service) RunSweeper(ctx context.Context, interval time.Duration, repo
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			for _, job := range []func(context.Context) error{
-				func(ctx context.Context) error { _, err := app.ExpireProposals(ctx); return err },
-				app.RunFollowUps,
-				func(ctx context.Context) error { _, err := app.PruneReceipts(ctx); return err },
-				func(ctx context.Context) error { _, err := app.ArchiveProposals(ctx); return err },
-			} {
-				if err := job(ctx); err != nil && ctx.Err() == nil && report != nil {
+			for _, err := range app.SweepOnce(ctx) {
+				if ctx.Err() == nil && report != nil {
 					report(err)
 				}
 			}
 		}
 	}
+}
+
+// SweepOnce performs one pass of the background work: it re-checks every
+// chart against the clock, expires lapsed proposals, advances postpartum
+// follow-up (starting check-ins, sending queued messages), and trims
+// storage. It returns the jobs' errors.
+func (app *Service) SweepOnce(ctx context.Context) []error {
+	var errs []error
+	for _, job := range []func(context.Context) error{
+		func(ctx context.Context) error { _, err := app.WatchWard(ctx); return err },
+		func(ctx context.Context) error { _, err := app.ExpireProposals(ctx); return err },
+		app.RunFollowUps,
+		func(ctx context.Context) error { _, err := app.PruneReceipts(ctx); return err },
+		func(ctx context.Context) error { _, err := app.ArchiveProposals(ctx); return err },
+	} {
+		if err := job(ctx); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errs
+}
+
+// WatchWard re-evaluates every chart against the clock [BFR-SEN-05].
+// Time-based findings (cervical lag, a long second stage, an overdue
+// postpartum check) need no new reading to appear. Without this pass they
+// were detected only when someone next opened the ward, so on an
+// unattended screen an alert was late by however long nobody looked, and
+// so was its detection time. It returns how many alerts were raised.
+func (app *Service) WatchWard(ctx context.Context) (int, error) {
+	raised := 0
+	err := app.store.Mutate(ctx, func(s *ward.State) (bool, error) {
+		before := len(s.Alerts)
+		changed := s.RefreshAlerts(s.Now(app.clock()))
+		raised = len(s.Alerts) - before
+		return len(changed) > 0, nil
+	})
+	if raised > 0 {
+		app.metrics.Add("pehli_sentinel_alerts_raised_total", "Review alerts raised by the background watch, with no request in flight.", float64(raised))
+	}
+	return raised, err
 }
 
 // ReceiptPruner is implemented by stores that can drop old receipts.

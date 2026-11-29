@@ -27,6 +27,8 @@ test('birth → consent → WhatsApp-style check-in → danger sign → ASHA tas
   await enrol.getByLabel("Mother's mobile").fill('98765 43210');
   await enrol.getByLabel('Her language').selectOption('hi-IN');
   await enrol.getByLabel('ASHA name').fill('Kamla');
+  await enrol.getByLabel("ASHA's mobile").fill('91234 56789');
+  await enrol.getByLabel("ASHA's language").selectOption('ta-IN');
   await expect(enrol.getByRole('button', { name: 'Enrol' })).toBeDisabled(); // consent first
   await enrol.getByRole('checkbox').check();
   await enrol.getByRole('button', { name: 'Enrol' }).click();
@@ -46,6 +48,11 @@ test('birth → consent → WhatsApp-style check-in → danger sign → ASHA tas
   const tasks = page.getByRole('region', { name: 'ASHA tasks' });
   await expect(tasks.getByText('Urgent')).toBeVisible();
   await expect(tasks).toContainText('Heavy bleeding');
+  // Her ASHA is messaged in Tamil, apart from the mother's conversation.
+  await expect(tasks.getByText('Messaged')).toBeVisible({ timeout: 15_000 });
+  await tasks.getByText('Messaged').click();
+  await expect(tasks.getByText(/அதிக இரத்தப்போக்கு/)).toBeVisible();
+  await expect(phone).not.toContainText('Kamla');
   await tasks.getByRole('button', { name: 'Acknowledge' }).click();
   await expect(tasks.getByText('Acknowledged · 1')).toBeVisible();
 

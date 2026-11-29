@@ -432,3 +432,28 @@ This version was a review of the whole project after the web app and care-contin
 | BFR-STO-01 | Schema v4 gives idempotency receipts a creation time (existing rows count from the migration, so none is pruned early). The sweeper prunes receipts older than `PEHLI_RECEIPT_RETENTION_DAYS` (default 30; 0 keeps them) at most hourly. Retention must exceed the longest offline period, because a replayed event whose receipt is gone would write again. | Done v2.2 |
 | BFR-STO-02 | Finished proposals (confirmed, cancelled, expired) whose reply window closed more than six hours ago move from the ward snapshot to `proposals_archive` in one transaction. Recent ones stay for "undo the last entry". Pilot metrics count archived proposals through running totals, so their numbers are unchanged. | Done v2.2 |
 | BFR-STO-03 | Measured over two 10-minute soaks, archiving after 2 minutes versus not at all: 18% more requests served, the final snapshot 4.4 MB instead of 6.5 MB, and final interpret p95 527 ms instead of 829 ms. All six soak checks pass in both. Latency still rises, because observations and audit rows remain in the snapshot; moving audit rows to an indexed table is next. | Measured v2.2 |
+
+## 16. Versions 2.3–2.7: finishing the care-continuity features
+
+A review against five proposed extensions (ABDM and UHI, voice follow-up, the maternal-and-infant FHIR guide, a native app, a proactive partograph agent) found three partly built and two not started. This section finishes them, one version each, with tests at every step. Computer-vision blood-loss estimation was out of scope.
+
+### 16.1 The Sentinel works unattended (BFR-SEN-05, BFR-SEN-06)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-SEN-05 | The background sweeper (every `PEHLI_SWEEP_SECONDS`, default 5) re-evaluates every chart against the clock. Time-based findings (cervical lag, a long second stage, overdue postpartum checks) need no new reading to appear; before this they were detected only when someone next opened the ward, so on an unattended screen an alert was late, and so was its detection time. Metric `pehli_sentinel_alerts_raised_total`. | Done v2.3 |
+| BFR-SEN-06 | Opt-in system notifications. While the ward tab is hidden (a reviewer's dashboard in the background), a new review alert or a prepared referral packet is also raised as an operating-system notification in the user's language, once, persistent until dismissed; tapping it brings the ward back. What is on screen when the app opens is not re-announced. The browser asks permission; nothing is sent off the device. | Done v2.3 |
+
+The agent prepares; it does not recommend. A stalled labour gets the referral packet (summary in English and the family's language, plus the FHIR record) assembled at once, but the decision to refer stays with the doctor (CLN-013). "Drafting a referral recommendation" was deliberately not built.
+
+### 16.2 The ASHA is told (BFR-FUP-08)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-FUP-08 | When a community task is raised and the ASHA's mobile is on record, she is messaged in her language (her own, or the mother's): urgent for a danger sign, naming the signs and the mother's number; a home visit otherwise. It is a business-initiated template (`PEHLI_WHATSAPP_ASHA_URGENT_TEMPLATE`, `_ASHA_ROUTINE_TEMPLATE`) with one "I am going" button. Her tap, in the signed webhook, acknowledges the task in her name; only her number can, and a repeat is a no-op. The mother and the ASHA are separate conversations in the outbox, so neither blocks the other, and a message that cannot reach the ASHA leaves the mother's check-in untouched: the task stays open and shows "message failed: call her". One message per task. The web app's task card shows the message and its delivery state. | Done v2.3 |
+
+### 16.3 Version plan
+
+| Version | Theme | Requirements |
+|---|---|---|
+| 2.3.0 | Sentinel unattended; the ASHA messaged | BFR-SEN-05–06, BFR-FUP-08 |

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { get, post, request } from './api';
 import type {
+  ASHA,
   Alert, Capabilities, CommunityTask, Encounter, EncounterReport, FollowUp, FollowUpList, Insight, InterpretResult,
   LanguageSupport, Locale, Notification, Proposal, Reminder, WardView,
 } from './types';
@@ -137,7 +138,7 @@ export function useLinkABHA() {
 export function useEnrollFollowUp() {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: ({ encounterId, ...body }: { encounterId: string; phone: string; language?: Locale; consent: boolean; asha?: { name: string; phone?: string; village?: string } }) =>
+    mutationFn: ({ encounterId, ...body }: { encounterId: string; phone: string; language?: Locale; consent: boolean; asha?: ASHA }) =>
       post<{ followUp: FollowUp }>(`/encounters/${encounterId}/followup`, body),
     onSuccess: refresh,
   });

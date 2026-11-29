@@ -68,6 +68,19 @@ A voice-call (IVR) provider can implement the same `messaging.Channel` interface
    PEHLI_WHATSAPP_VERIFY_TOKEN=<verify token>  # answers the subscription challenge
    ```
 
+5. For ASHA alerts, submit two more utility templates per language, each with one quick-reply button (the catalogue's `ashaAck`, "I am going"):
+
+   ```
+   asha_urgent_visit:  {{1}}, urgent: {{2}} reported a danger sign after birth: {{3}}. Please visit her now and help her reach {{5}}. Her number is {{4}}.
+   asha_home_visit:    {{1}}, {{2}} could not complete her check-in from {{4}} after birth. Please visit her at home. Her number is {{3}}.
+   ```
+
+   The texts per language are the catalogues' `ashaUrgent` and `ashaRoutine`. Set `PEHLI_WHATSAPP_ASHA_URGENT_TEMPLATE` and `PEHLI_WHATSAPP_ASHA_ROUTINE_TEMPLATE` to their names. Without them (sandbox testing) the alert is sent as an interactive message, which WhatsApp only delivers inside a 24-hour session.
+
+### The ASHA's messages
+
+When a task is raised and the ASHA's mobile is on record, she is messaged in her language (set at enrolment, else the mother's). An urgent alert names the danger signs and the mother's number, so she can act from the message alone. Her "I am going" tap acknowledges the task in the app; only her number can acknowledge it. Her conversation is separate from the mother's: neither waits for the other, and a message that cannot reach her leaves the mother's check-in untouched, with the task showing that she must be called instead.
+
 Why a template: WhatsApp delivers a business-initiated message only as a pre-approved template; free-form and interactive messages are allowed for 24 hours after the user last wrote. So a check-in (and its reminder, if she has not replied yet) opens with the template; once she replies, the remaining questions go as interactive reply-button messages. Button IDs (`<checkIn>:<question>:yes|no`) come back in the webhook, so a tap is unambiguous; typed replies are classified with the catalogue's Yes/No words and the speech grammar, including sentences that open with the answer ("हाँ, बहुत खून आ रहा है"); a reply mixing both answers stays unclear. Voice notes are downloaded from the Cloud API (only https media URLs, at most 2 MB) and transcribed in the mother's language before the write transaction, and a redelivered note is not transcribed twice. A spoken "yes" is accepted, because it escalates. A spoken "no", or anything unclear, is asked again with buttons, because a misheard "no" would hide a danger sign.
 
 ## Reliability

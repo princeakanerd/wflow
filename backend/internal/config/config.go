@@ -82,6 +82,9 @@ type FollowUp struct {
 // WhatsApp holds WhatsApp Business Cloud API settings.
 type WhatsApp struct {
 	API, PhoneNumberID, Token, Template, AppSecret, VerifyToken string
+	// ASHAUrgentTemplate and ASHARoutineTemplate are the approved templates
+	// that tell an ASHA about a new task (docs/FOLLOW_UP.md).
+	ASHAUrgentTemplate, ASHARoutineTemplate string
 }
 
 // Loopback reports whether the server binds only to the local machine.
@@ -152,7 +155,8 @@ func followUp(getenv func(string) string, or func(string, string) string) (Follo
 		WhatsApp: WhatsApp{API: or("PEHLI_WHATSAPP_API", "https://graph.facebook.com/v27.0"),
 			PhoneNumberID: getenv("PEHLI_WHATSAPP_PHONE_ID"), Token: getenv("PEHLI_WHATSAPP_TOKEN"),
 			Template: getenv("PEHLI_WHATSAPP_TEMPLATE"), AppSecret: getenv("PEHLI_WHATSAPP_APP_SECRET"),
-			VerifyToken: getenv("PEHLI_WHATSAPP_VERIFY_TOKEN")}}
+			VerifyToken:        getenv("PEHLI_WHATSAPP_VERIFY_TOKEN"),
+			ASHAUrgentTemplate: getenv("PEHLI_WHATSAPP_ASHA_URGENT_TEMPLATE"), ASHARoutineTemplate: getenv("PEHLI_WHATSAPP_ASHA_ROUTINE_TEMPLATE")}}
 	for _, r := range f.EmergencyNumber {
 		if r < '0' || r > '9' {
 			return FollowUp{}, errors.New("PEHLI_EMERGENCY_NUMBER must be digits, e.g. 108")

@@ -259,22 +259,33 @@ func TestOutboxOrderRetryAndPermanentFailure(t *testing.T) {
 	sendAll(t, s, wall)
 	tap(t, s, f, "yes", wall) // queues danger advice, then the next question
 	ms := wall.UnixMilli()
-	first := s.ClaimOutbound(ms, 10)
+	// The ASHA's conversation is separate (TestASHAIsMessagedAndCanAcknowledge);
+	// this test follows the mother's.
+	claim := func(at int64) []Outbound {
+		var out []Outbound
+		for _, o := range s.ClaimOutbound(at, 10) {
+			if o.Recipient == "" {
+				out = append(out, o)
+			}
+		}
+		return out
+	}
+	first := claim(ms)
 	if len(first) != 1 || first[0].Message.Kind != "danger" {
 		t.Fatalf("one message in flight per mother, oldest first: %+v", first)
 	}
-	if again := s.ClaimOutbound(ms, 10); len(again) != 0 {
+	if again := claim(ms); len(again) != 0 {
 		t.Fatal("a leased message blocks the queue")
 	}
-	if again := s.ClaimOutbound(ms+sendLease.Milliseconds(), 10); len(again) != 1 || again[0].Message.Attempts != 2 {
+	if again := claim(ms + sendLease.Milliseconds()); len(again) != 1 || again[0].Message.Attempts != 2 {
 		t.Fatal("an expired lease is reclaimed")
 	}
 	id := first[0].Message.ID
 	s.RecordSend(f.ID, id, "", "timeout", ms, s.Now(wall))
-	if got := s.ClaimOutbound(ms, 10); len(got) != 0 {
+	if got := claim(ms); len(got) != 0 {
 		t.Fatal("a failed message waits for its back-off")
 	}
-	retry := s.ClaimOutbound(ms+10*60_000, 10)
+	retry := claim(ms + 10*60_000)
 	if len(retry) != 1 || retry[0].Message.Attempts != 3 {
 		t.Fatalf("retry: %+v", retry)
 	}
@@ -284,9 +295,122 @@ func TestOutboxOrderRetryAndPermanentFailure(t *testing.T) {
 		t.Fatalf("permanent failure: %+v tasks %d", c, len(s.CommunityTasks))
 	}
 	for _, m := range f.Messages {
-		if m.Direction == "out" && m.CheckInID == c.ID && m.Status == "queued" {
+		if m.Direction == "out" && m.Recipient == "" && m.CheckInID == c.ID && m.Status == "queued" {
 			t.Fatal("messages after a permanent failure are cancelled")
 		}
+	}
+}
+
+// TestASHAIsMessagedAndCanAcknowledge covers BFR-FUP-08: a danger sign
+// sends the ASHA an urgent message in her language naming the sign and the
+// mother's number; her "I am going" reply acknowledges the task; a failure
+// to reach her leaves the mother's check-in untouched.
+func TestASHAIsMessagedAndCanAcknowledge(t *testing.T) {
+	s, e, wall := deliveredMother(t)
+	f, err := s.EnrollFollowUp(nurse, e.ID, FollowUpInput{Phone: "98765 43210", Consent: true,
+		ASHA: &ASHA{Name: "Kamla", Phone: "91234 56789", Language: "ta-IN"}}, settings, s.Now(wall))
+	if err != nil {
+		t.Fatal(err)
+	}
+	advance(t, s, 24*60, wall)
+	s.FollowUpWork(s.Now(wall))
+	sendAll(t, s, wall)
+	tap(t, s, f, "yes", wall) // heavy bleeding
+	task := s.CommunityTasks[0]
+	if task.Notification != "queued" {
+		t.Fatalf("task notification: %q", task.Notification)
+	}
+	sent := sendAll(t, s, wall)
+	var alert *Outbound
+	for i := range sent {
+		if sent[i].Recipient == "asha" {
+			alert = &sent[i]
+		}
+	}
+	if alert == nil || alert.To != "+919123456789" || alert.Locale != "ta-IN" || alert.Message.Kind != "asha_urgent" ||
+		!alert.Message.Template || len(alert.Message.Params) != 5 {
+		t.Fatalf("ASHA alert: %+v", alert)
+	}
+	for _, want := range []string{"Kamla", "Meena", "அதிக இரத்தப்போக்கு", "+919876543210", "District Hospital Sitapur"} {
+		if !strings.Contains(alert.Message.Text, want) {
+			t.Errorf("ASHA alert lacks %q: %s", want, alert.Message.Text)
+		}
+	}
+	if task.Notification != "sent" {
+		t.Fatalf("after send: %q", task.Notification)
+	}
+	if s.RecordDeliveryStatus("sim-"+alert.Message.ID, "read"); task.Notification != "read" {
+		t.Fatalf("delivery receipt: %q", task.Notification)
+	}
+	// A second danger sign in the same check-in updates the task but does
+	// not message her again.
+	tap(t, s, f, "yes", wall)
+	if again := sendAll(t, s, wall); slices.ContainsFunc(again, func(o Outbound) bool { return o.Recipient == "asha" }) {
+		t.Fatal("one alert per task")
+	}
+
+	// Only her phone can acknowledge, and only once.
+	button := alert.Message.Buttons[0].ID
+	id, ok := ParseTaskButton(button)
+	if !ok || id != task.ID {
+		t.Fatalf("button %q", button)
+	}
+	if _, err := s.ASHAResponds("+919876543210", id, s.Now(wall)); err == nil {
+		t.Fatal("the mother's phone must not acknowledge the ASHA's task")
+	}
+	if done, err := s.ASHAResponds("+919123456789", id, s.Now(wall)); err != nil || !done || task.Status != "acknowledged" {
+		t.Fatalf("acknowledge: %v %v %s", done, err, task.Status)
+	}
+	if done, _ := s.ASHAResponds("+919123456789", id, s.Now(wall)); done {
+		t.Fatal("a repeated tap is a no-op")
+	}
+	thanks := sendAll(t, s, wall)
+	if len(thanks) != 1 || thanks[0].Message.Kind != "asha_thanks" || thanks[0].Message.Template {
+		t.Fatalf("thanks: %+v", thanks)
+	}
+
+	// The mother's next check-in is unaffected when the ASHA cannot be
+	// reached: the routine alert fails, the task stays open.
+	advance(t, s, 24*60, wall)
+	s.FollowUpWork(s.Now(wall))
+	sendAll(t, s, wall)
+	advance(t, s, 12*60, wall) // silence: unreachable, routine task
+	s.FollowUpWork(s.Now(wall))
+	ms := wall.UnixMilli()
+	for range maxSendAttempts {
+		for _, o := range s.ClaimOutbound(ms, 10) {
+			if o.Recipient == "asha" {
+				s.RecordSend(o.FollowUpID, o.Message.ID, "", "recipient not on WhatsApp", ms, s.Now(wall))
+			}
+		}
+		ms += 10 * 60_000
+	}
+	routine := s.CommunityTasks[len(s.CommunityTasks)-1]
+	if routine.Kind != "unreachable" || routine.Notification != "failed" || routine.Status != "open" {
+		t.Fatalf("failed ASHA message: %+v", routine)
+	}
+	if f.Status != "active" || f.CheckIns[2].Status != "scheduled" {
+		t.Fatal("a failed ASHA message must not end the follow-up")
+	}
+}
+
+func TestASHAWithoutPhoneIsNotMessaged(t *testing.T) {
+	s, e, wall := deliveredMother(t)
+	f, err := s.EnrollFollowUp(nurse, e.ID, FollowUpInput{Phone: "98765 43210", Consent: true,
+		ASHA: &ASHA{Name: "Kamla"}}, settings, s.Now(wall))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.EnrollFollowUp(nurse, e.ID, FollowUpInput{Phone: "98765 43210", Consent: true,
+		ASHA: &ASHA{Name: "Kamla", Phone: "98765 43210"}}, settings, s.Now(wall)); err == nil {
+		t.Fatal("the ASHA's number must differ from the mother's")
+	}
+	advance(t, s, 24*60, wall)
+	s.FollowUpWork(s.Now(wall))
+	sendAll(t, s, wall)
+	tap(t, s, f, "yes", wall)
+	if s.CommunityTasks[0].Notification != "" || slices.ContainsFunc(f.Messages, func(m *FollowUpMessage) bool { return m.Recipient == "asha" }) {
+		t.Fatal("no phone, no message: the task is in the app only")
 	}
 }
 

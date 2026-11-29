@@ -1,4 +1,4 @@
-// Types mirror the Go API (backend/docs/openapi.json, contract 2.2.0).
+// Types mirror the Go API (backend/docs/openapi.json, contract 2.3.0).
 
 export type Locale =
   | 'as-IN' | 'bn-IN' | 'en-IN' | 'gu-IN' | 'hi-IN' | 'kn-IN' | 'ml-IN'
@@ -250,6 +250,9 @@ export interface FollowUpMessage {
   id: string;
   checkInId?: string;
   direction: 'out' | 'in';
+  /** "asha" for a message to the mother's ASHA; absent for the mother. */
+  recipient?: 'asha';
+  taskId?: string;
   kind: string;
   question?: string;
   text: string;
@@ -275,6 +278,8 @@ export interface ASHA {
   name: string;
   phone?: string;
   village?: string;
+  /** The ASHA's language for messages; the mother's when absent. */
+  language?: Locale;
 }
 
 export interface FollowUp {
@@ -306,6 +311,8 @@ export interface CommunityTask {
   priority: 'urgent' | 'routine';
   dangerSigns: string[];
   status: 'open' | 'acknowledged' | 'visited' | 'referred' | 'closed';
+  /** State of the message that told the ASHA; absent when she has no phone on record. */
+  notification?: string;
   createdAt: string;
   version: number;
   events: { type: string; note?: string; actorId: string; at: string }[];

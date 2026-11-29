@@ -49,7 +49,7 @@ Every response carries `X-Request-ID` (a valid incoming value is reused) and err
 | `PEHLI_WEB_DIR` | Serve the built web app (`frontend/dist`) at `/`. Empty serves the API only. |
 | `PEHLI_FOLLOWUP_CHANNEL` | `simulator` (default) or `whatsapp`. See [docs/FOLLOW_UP.md](docs/FOLLOW_UP.md). |
 | `PEHLI_FACILITY_NAME`, `PEHLI_EMERGENCY_NUMBER` | Name in follow-up greetings (default: the ward name) and the number in danger advice (default 108). |
-| `PEHLI_WHATSAPP_PHONE_ID`, `_TOKEN`, `_TEMPLATE`, `_APP_SECRET`, `_VERIFY_TOKEN`, `_API` | WhatsApp Business Cloud API (Graph v27.0 by default). All but the template and API are required for the `whatsapp` channel. |
+| `PEHLI_WHATSAPP_PHONE_ID`, `_TOKEN`, `_TEMPLATE`, `_APP_SECRET`, `_VERIFY_TOKEN`, `_API`, `_ASHA_URGENT_TEMPLATE`, `_ASHA_ROUTINE_TEMPLATE` | WhatsApp Business Cloud API (Graph v27.0 by default). All but the templates and API are required for the `whatsapp` channel. |
 
 The demo uses a single ward and SQLite transactions. It stores the ward as a structured snapshot with separate SQLite tables for idempotency receipts and bounded audio clips. The recorder, reviewer, and observer credentials are demonstration identities. Use synthetic data.
 
@@ -233,6 +233,7 @@ When transcription opt-in returns an `audioClipId`, pass it together with the un
 | 0.5.0 | HTTP integration, reports, handover, roles, and batch sync |
 | 0.6.0 | Offline observation receipts, source clip retention, concurrent retry coverage, and a database migration smoke test |
 | 0.6.1 | Package separation, API compatibility checks, and regression coverage for atomic audio and ward changes |
+| 2.3.0 | The Labour Sentinel re-checks every chart in the background (time-based alerts raised unattended, at the right time), opt-in system notifications for a hidden dashboard, the ASHA messaged on WhatsApp in her language with an "I am going" acknowledgement |
 | 2.2.0 | WhatsApp voice notes transcribed in the mother's language (a spoken "no" is re-asked), sentence replies classified, reduced-motion fix found by the WCAG test, receipt pruning (schema v4), finished proposals archived out of the snapshot |
 | 2.1.0 | Care continuity: Labour Sentinel countdowns and second-stage review rule, referral packets, FHIR R4 document export with mother–newborn linking, ABHA linking, postpartum WhatsApp/simulator follow-up with ASHA tasks and a transactional outbox, same-origin web app serving |
 | 2.0.0 | Thirteen languages (catalogues, CLDR front-ends, locally trained language ID, Indic engine servers), dictation and labelled translation, narration and earcons for blind users, postpartum and newborn charting with the WHO haemorrhage trigger, counselling, interpreter phrasebook, yes/no answers, referral summary |

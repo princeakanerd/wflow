@@ -1,7 +1,7 @@
 // Pehli Saans service worker: the app shell works offline; clinical data
 // never comes from a cache. API, webhook and health requests always go to
 // the network (the offline outbox in IndexedDB covers writes).
-const SHELL = 'pehli-shell-v2';
+const SHELL = 'pehli-shell-v3';
 const PRECACHE = ['/', '/app', '/manifest.webmanifest', '/favicon.svg', '/icon.svg', '/pcm-worklet.js'];
 
 self.addEventListener('install', (event) => {
@@ -51,4 +51,15 @@ self.addEventListener('fetch', (event) => {
       })),
     );
   }
+});
+
+// A tapped alert notification brings the ward back to the front.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((w) => new URL(w.url).pathname.startsWith('/app'));
+      return open ? open.focus() : self.clients.openWindow('/app');
+    }),
+  );
 });

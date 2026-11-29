@@ -257,7 +257,7 @@ func (app *Service) WhatsAppWebhook(ctx context.Context, body []byte) (map[strin
 	if err != nil {
 		return nil, fault.Invalid("INVALID_WEBHOOK", err.Error())
 	}
-	counts := map[string]int{"replies": 0, "unmatched": 0, "receipts": 0}
+	counts := map[string]int{"replies": 0, "unmatched": 0, "receipts": 0, "asha": 0}
 	// Voice notes are downloaded and transcribed before the write
 	// transaction, never inside it.
 	heard := app.transcribeVoiceNotes(ctx, inbound)
@@ -265,6 +265,18 @@ func (app *Service) WhatsAppWebhook(ctx context.Context, body []byte) (map[strin
 		changed := false
 		now := s.Now(app.clock())
 		for _, m := range inbound {
+			// An ASHA's "I am going" button acknowledges her task.
+			if taskID, ok := ward.ParseTaskButton(m.ButtonID); ok {
+				done, err := s.ASHAResponds(m.From, taskID, now)
+				switch {
+				case err != nil:
+					counts["unmatched"]++
+				case done:
+					counts["asha"]++
+					changed = true
+				}
+				continue
+			}
 			f, err := s.ActiveFollowUpByPhone(m.From)
 			if err != nil {
 				counts["unmatched"]++

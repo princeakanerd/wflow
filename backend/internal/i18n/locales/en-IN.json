@@ -186,6 +186,16 @@
     "unclear": "Sorry, please reply Yes or No.",
     "safe": "Thank you. You and your baby seem well. Keep breastfeeding and keep the baby warm.",
     "danger": "Please come to the hospital now or call %s for an ambulance. Your ASHA has been told.",
-    "reminder": "We have not heard from you. Please reply Yes or No to the last question."
+    "reminder": "We have not heard from you. Please reply Yes or No to the last question.",
+    "signBleeding": "heavy bleeding",
+    "signMother": "fever, severe headache, blurred vision, fits or breathlessness",
+    "signFeeding": "baby not feeding well",
+    "signBaby": "baby has fever, feels cold, breathes fast or has fits",
+    "ashaUrgent": "%[1]s, urgent: %[2]s reported a danger sign after birth: %[3]s. Please visit her now and help her reach %[5]s. Her number is %[4]s.",
+    "ashaRoutine": "%[1]s, %[2]s could not complete her check-in from %[4]s after birth. Please visit her at home. Her number is %[3]s.",
+    "ashaAck": "I am going",
+    "ashaAcked": "Thank you. The hospital has been told you are on your way.",
+    "press": "Press 1 for Yes, 2 for No.",
+    "callAgain": "We will call you again later. Goodbye."
   }
 }

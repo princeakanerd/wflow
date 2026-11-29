@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
-import { Clipboard, Home, Moon, Pulse, Settings, Sun, Users, WifiOff } from '../components/icons';
+import { Bell, BellOff, Clipboard, Home, Moon, Pulse, Settings, Sun, Users, WifiOff } from '../components/icons';
 import { BreathMark, Logo } from '../components/Logo';
 import { Button, Dialog, ErrorNote, Field, inputClass } from '../components/ui';
 import { ApiError, describeError, setToken } from '../lib/api';
@@ -10,6 +10,7 @@ import { useCapabilities, useClock, useConfig, useWard } from '../lib/queries';
 import type { Locale } from '../lib/types';
 import { PrefsProvider, usePrefs } from './prefs';
 import { useConnection } from './useConnection';
+import { useSystemNotifications } from './useSystemNotifications';
 
 export function AppLayout() {
   return (
@@ -31,6 +32,7 @@ function Shell() {
   const ward = useWard();
   const { online, queued, problems } = useConnection();
   const { language, setLanguage, night, setNight } = usePrefs();
+  const notify = useSystemNotifications(language);
   const unauthorized = caps.error instanceof ApiError && caps.error.status === 401;
 
   return (
@@ -67,6 +69,14 @@ function Shell() {
               className="h-10 w-[5.5rem] rounded-full border border-plum-900/15 bg-white px-3 text-sm dark:border-white/15 dark:bg-plum-900 sm:w-auto">
               {LOCALES.map((l) => <option key={l.locale} value={l.locale}>{l.native}</option>)}
             </select>
+            {notify.supported && (
+              <button type="button" onClick={() => void notify.toggle()} aria-pressed={notify.enabled} disabled={notify.denied}
+                aria-label={notify.denied ? 'System notifications are blocked in this browser' : notify.enabled ? 'Turn off system notifications' : 'Notify me of new alerts when this tab is in the background'}
+                title={notify.denied ? 'Blocked in browser settings' : notify.enabled ? 'Alerts also notify when this tab is hidden' : 'Notify when hidden'}
+                className="hidden size-10 place-items-center rounded-full border border-plum-900/15 hover:bg-plum-900/5 disabled:opacity-40 dark:border-white/15 dark:hover:bg-white/5 sm:grid">
+                {notify.enabled ? <Bell size={18} /> : <BellOff size={18} />}
+              </button>
+            )}
             <button type="button" onClick={() => setNight(!night)} aria-pressed={night} aria-label={night ? 'Day mode' : 'Night shift mode'}
               className="hidden size-10 place-items-center rounded-full border border-plum-900/15 hover:bg-plum-900/5 dark:border-white/15 dark:hover:bg-white/5 sm:grid">
               {night ? <Sun size={18} /> : <Moon size={18} />}

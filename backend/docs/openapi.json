@@ -51,6 +51,9 @@
       },
       "ASHA": {
         "properties": {
+          "language": {
+            "type": "string"
+          },
           "name": {
             "type": "string"
           },
@@ -69,6 +72,9 @@
       "ASHARequest": {
         "additionalProperties": false,
         "properties": {
+          "language": {
+            "type": "string"
+          },
           "name": {
             "type": "string"
           },
@@ -742,6 +748,9 @@
             "type": "string"
           },
           "motherName": {
+            "type": "string"
+          },
+          "notification": {
             "type": "string"
           },
           "phone": {
@@ -1440,10 +1449,19 @@
           "nextAttemptMs": {
             "type": "integer"
           },
+          "params": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "providerId": {
             "type": "string"
           },
           "question": {
+            "type": "string"
+          },
+          "recipient": {
             "type": "string"
           },
           "sentAt": {
@@ -1451,6 +1469,9 @@
             "type": "string"
           },
           "status": {
+            "type": "string"
+          },
+          "taskId": {
             "type": "string"
           },
           "template": {
@@ -3417,7 +3438,7 @@
       "name": "Proprietary (hackathon prototype)"
     },
     "title": "Pehli Saans labour-room API",
-    "version": "2.2.0"
+    "version": "2.3.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -8259,6 +8280,9 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "asha": {
+                      "type": "integer"
+                    },
                     "receipts": {
                       "type": "integer"
                     },
@@ -8270,6 +8294,7 @@
                     }
                   },
                   "required": [
+                    "asha",
                     "receipts",
                     "replies",
                     "unmatched"
@@ -8292,7 +8317,7 @@
           }
         },
         "security": [],
-        "summary": "WhatsApp Cloud API webhook: the mother's replies and delivery receipts.",
+        "summary": "WhatsApp Cloud API webhook: the mother's replies, the ASHA's acknowledgements and delivery receipts.",
         "tags": [
           "followup"
         ]
