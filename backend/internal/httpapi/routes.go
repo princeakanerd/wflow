@@ -12,7 +12,7 @@ import (
 
 // ContractVersion is the version of the documented API contract. It moves
 // with the release whenever a route, parameter or schema changes.
-const ContractVersion = "2.4.0"
+const ContractVersion = "2.5.0"
 
 // route binds one documented operation to its handler. Exactly one of
 // handle (authenticated, under /api/v1) and raw (served as-is) is set.
@@ -124,7 +124,7 @@ func (a *api) routes() []route {
 		// Care continuity (v2.1): Labour Sentinel, FHIR/ABDM, postpartum follow-up.
 		v1("GET", "/insights", "getInsights", "Labour Sentinel: countdowns to WHO review thresholds and prepared referral packets.", "sentinel",
 			query(app.Insights), obj{"asOf": ward.Instant{}, "insights": []ward.Insight{}}),
-		replyAs(v1("GET", "/encounters/{id}/fhir", "exportFHIR", "The encounter as an HL7 FHIR R4 document Bundle: mother, newborn, observations and review flags.", "interop",
+		replyAs(v1("GET", "/encounters/{id}/fhir", "exportFHIR", "The encounter as an HL7 FHIR R4 document Bundle: mother, newborn, observations and review flags. `?profile=abdm` returns it profiled as an ABDM DischargeSummaryRecord (NRCeS ndhm.in 6.5.0) for referral or transfer.", "interop",
 			a.fhirExport, fhir.Bundle{}), fhir.MediaType),
 		v1("GET", "/followups", "listFollowUps", "Postpartum follow-ups with their conversations, and ASHA tasks.", "followup",
 			query(app.FollowUps), obj{"asOf": ward.Instant{}, "channel": "", "followUps": []ward.FollowUp{}, "tasks": []ward.CommunityTask{}, "questions": []string{}}),

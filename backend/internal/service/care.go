@@ -79,6 +79,18 @@ func (app *Service) FHIR(ctx context.Context, encounterID string) (fhir.Bundle, 
 	return fhir.Build(rec), nil
 }
 
+// ProfileForABDM profiles a bundle for ABDM exchange, with the facility's
+// Health Facility Registry ID when configured.
+func (app *Service) ProfileForABDM(b fhir.Bundle) fhir.Bundle {
+	return fhir.ProfileABDM(b, fhir.Facility{HFRID: app.hfrID})
+}
+
+// WithFacilityRegistryID sets the facility's ABDM Health Facility Registry ID.
+func (app *Service) WithFacilityRegistryID(id string) *Service {
+	app.hfrID = id
+	return app
+}
+
 // FollowUps lists follow-ups and ASHA tasks.
 func (app *Service) FollowUps(ctx context.Context) (map[string]any, error) {
 	s, now, err := app.snapshot(ctx)

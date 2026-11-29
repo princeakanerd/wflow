@@ -90,6 +90,7 @@ type PatientLink struct {
 type Patient struct {
 	ResourceType string        `json:"resourceType"`
 	ID           string        `json:"id"`
+	Meta         *Meta         `json:"meta,omitempty"`
 	Identifier   []Identifier  `json:"identifier,omitempty"`
 	Name         []HumanName   `json:"name"`
 	Gender       string        `json:"gender"`
@@ -112,9 +113,12 @@ type RelatedPerson struct {
 }
 
 type Organization struct {
-	ResourceType string `json:"resourceType"`
-	ID           string `json:"id"`
-	Name         string `json:"name"`
+	ResourceType string            `json:"resourceType"`
+	ID           string            `json:"id"`
+	Meta         *Meta             `json:"meta,omitempty"`
+	Identifier   []Identifier      `json:"identifier,omitempty"`
+	Type         []CodeableConcept `json:"type,omitempty"`
+	Name         string            `json:"name"`
 }
 
 type EncounterLocation struct {
@@ -141,6 +145,7 @@ type Component struct {
 type Observation struct {
 	ResourceType         string            `json:"resourceType"`
 	ID                   string            `json:"id"`
+	Meta                 *Meta             `json:"meta,omitempty"`
 	Status               string            `json:"status"`
 	Category             []CodeableConcept `json:"category"`
 	Code                 CodeableConcept   `json:"code"`
@@ -188,9 +193,10 @@ type Flag struct {
 }
 
 type Section struct {
-	Title string      `json:"title"`
-	Text  *Narrative  `json:"text,omitempty"`
-	Entry []Reference `json:"entry,omitempty"`
+	Title string           `json:"title"`
+	Code  *CodeableConcept `json:"code,omitempty"`
+	Text  *Narrative       `json:"text,omitempty"`
+	Entry []Reference      `json:"entry,omitempty"`
 }
 
 type Narrative struct {
@@ -201,6 +207,8 @@ type Narrative struct {
 type Composition struct {
 	ResourceType string          `json:"resourceType"`
 	ID           string          `json:"id"`
+	Meta         *Meta           `json:"meta,omitempty"`
+	Identifier   *Identifier     `json:"identifier,omitempty"`
 	Status       string          `json:"status"`
 	Type         CodeableConcept `json:"type"`
 	Subject      Reference       `json:"subject"`
@@ -208,6 +216,7 @@ type Composition struct {
 	Date         string          `json:"date"`
 	Author       []Reference     `json:"author"`
 	Title        string          `json:"title"`
+	Custodian    *Reference      `json:"custodian,omitempty"`
 	Section      []Section       `json:"section"`
 }
 
@@ -217,7 +226,9 @@ type Entry struct {
 }
 
 type Meta struct {
-	LastUpdated string `json:"lastUpdated"`
+	VersionID   string   `json:"versionId,omitempty"`
+	LastUpdated string   `json:"lastUpdated,omitempty"`
+	Profile     []string `json:"profile,omitempty"`
 }
 
 type Bundle struct {

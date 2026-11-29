@@ -69,6 +69,7 @@ type Config struct {
 	// any host name, any network interface, every visitor acting as the demo
 	// nurse. For a public demo link only; never with real data.
 	OpenDemo bool
+	HFRID    string
 }
 
 // FollowUp configures postpartum follow-up messaging [BFR-FUP].
@@ -154,6 +155,8 @@ func Load(getenv func(string) string) (Config, error) {
 		return Config{}, err
 	}
 	c.WebDir = strings.TrimSpace(getenv("PEHLI_WEB_DIR"))
+	// The facility's ABDM Health Facility Registry ID, for ABDM exports.
+	c.HFRID = strings.TrimSpace(getenv("PEHLI_HFR_ID"))
 	if c.FollowUp, err = followUp(getenv, or); err != nil {
 		return Config{}, err
 	}

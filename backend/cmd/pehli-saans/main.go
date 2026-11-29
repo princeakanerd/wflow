@@ -26,7 +26,7 @@ import (
 )
 
 // version is overridden at build time with -ldflags "-X main.version=...".
-var version = "2.4.0"
+var version = "2.5.0"
 
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "--version" {
@@ -106,7 +106,7 @@ func run() error {
 	if cfg.Voice.TranslateURL != "" {
 		app = app.WithTranslator(translate.NewHTTP(cfg.Voice.TranslateURL, cfg.Voice.Timeout))
 	}
-	app = app.WithFollowUps(followUpConfig(cfg.FollowUp))
+	app = app.WithFollowUps(followUpConfig(cfg.FollowUp)).WithFacilityRegistryID(cfg.HFRID)
 	access := make([]httpapi.Credential, len(cfg.Credentials))
 	for i, c := range cfg.Credentials {
 		access[i] = httpapi.Credential{Token: c.Token, Actor: c.Actor}

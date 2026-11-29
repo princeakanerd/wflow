@@ -171,12 +171,13 @@ export function useTaskEvent() {
 }
 
 /** Download the encounter's FHIR R4 bundle as a file. */
-export async function downloadFHIR(encounterId: string, name: string): Promise<void> {
-  const blob = await request<Blob>(`/encounters/${encounterId}/fhir`, { accept: 'blob' });
+/** Downloads the FHIR record; `abdm` profiles it as an ABDM discharge summary (NRCeS). */
+export async function downloadFHIR(encounterId: string, name: string, profile?: 'abdm'): Promise<void> {
+  const blob = await request<Blob>(`/encounters/${encounterId}/fhir${profile ? `?profile=${profile}` : ''}`, { accept: 'blob' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `labour-record-${name.toLowerCase().replace(/\W+/g, '-')}.fhir.json`;
+  a.download = `${profile ? 'discharge-summary' : 'labour-record'}-${name.toLowerCase().replace(/\W+/g, '-')}.fhir.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

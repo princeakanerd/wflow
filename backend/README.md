@@ -49,6 +49,7 @@ Every response carries `X-Request-ID` (a valid incoming value is reused) and err
 | `PEHLI_WEB_DIR` | Serve the built web app (`frontend/dist`) at `/`. Empty serves the API only. |
 | `PEHLI_FOLLOWUP_CHANNEL` | `simulator` (default) or `whatsapp`. See [docs/FOLLOW_UP.md](docs/FOLLOW_UP.md). |
 | `PEHLI_FACILITY_NAME`, `PEHLI_EMERGENCY_NUMBER` | Name in follow-up greetings (default: the ward name) and the number in danger advice (default 108). |
+| `PEHLI_HFR_ID` | The facility's ABDM Health Facility Registry ID, carried in ABDM-profiled FHIR exports. |
 | `PEHLI_CALL_CHANNEL` | Follow-up calls for mothers enrolled for them: `simulator` (default with the simulator channel), `twilio` or `off`. |
 | `PEHLI_TWILIO_ACCOUNT_SID`, `_AUTH_TOKEN`, `_FROM`, `_API`, `PEHLI_PUBLIC_URL` | Twilio Programmable Voice; all but the API are required for `twilio`. The public URL is the https base Twilio reaches, used to verify webhook signatures. |
 | `PEHLI_WHATSAPP_PHONE_ID`, `_TOKEN`, `_TEMPLATE`, `_APP_SECRET`, `_VERIFY_TOKEN`, `_API`, `_ASHA_URGENT_TEMPLATE`, `_ASHA_ROUTINE_TEMPLATE` | WhatsApp Business Cloud API (Graph v27.0 by default). All but the templates and API are required for the `whatsapp` channel. |
@@ -235,6 +236,7 @@ When transcription opt-in returns an `audioClipId`, pass it together with the un
 | 0.5.0 | HTTP integration, reports, handover, roles, and batch sync |
 | 0.6.0 | Offline observation receipts, source clip retention, concurrent retry coverage, and a database migration smoke test |
 | 0.6.1 | Package separation, API compatibility checks, and regression coverage for atomic audio and ward changes |
+| 2.5.0 | FHIR export profiled as an ABDM DischargeSummaryRecord (NRCeS ndhm.in 6.5.0) on request, built to the published constraints and unit-tested; `make validate-fhir` runs the official HL7 validator (run pending) |
 | 2.4.0 | Voice-call follow-up for mothers without WhatsApp: one call per check-in, questions spoken in her language (Twilio voices, or the server's own engine for the five languages Twilio cannot speak), 1/2 keypad answers, signed Twilio webhooks checked against Twilio's own test vectors, call simulator in the web app; language front-ends built lazily (start-up 474 ms faster) |
 | 2.3.0 | The Labour Sentinel re-checks every chart in the background (time-based alerts raised unattended, at the right time), opt-in system notifications for a hidden dashboard, the ASHA messaged on WhatsApp in her language with an "I am going" acknowledgement |
 | 2.2.0 | WhatsApp voice notes transcribed in the mother's language (a spoken "no" is re-asked), sentence replies classified, reduced-motion fix found by the WCAG test, receipt pruning (schema v4), finished proposals archived out of the snapshot |

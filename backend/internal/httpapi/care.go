@@ -17,12 +17,20 @@ import (
 )
 
 func (a *api) fhirExport(w http.ResponseWriter, r *http.Request, _ ward.Actor) error {
+	profile := r.URL.Query().Get("profile")
+	if profile != "" && profile != "abdm" {
+		return fault.Invalid("INVALID_OPTION", "profile must be abdm, or omitted for plain FHIR R4.")
+	}
 	bundle, err := a.app.FHIR(r.Context(), r.PathValue("id"))
 	if err != nil {
 		return err
 	}
+	name := "labour-record-"
+	if profile == "abdm" {
+		bundle, name = a.app.ProfileForABDM(bundle), "discharge-summary-"
+	}
 	w.Header().Set("Content-Type", fhir.MediaType+"; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="labour-record-`+r.PathValue("id")+`.fhir.json"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+r.PathValue("id")+`.fhir.json"`)
 	w.WriteHeader(http.StatusOK)
 	return json.NewEncoder(w).Encode(bundle)
 }

@@ -460,9 +460,16 @@ The agent prepares; it does not recommend. A stalled labour gets the referral pa
 
 Found while testing v2.4: every process spent 474 ms at start-up (6.0 s under the race detector) expanding 0–999 through the CLDR rules for eleven languages, which made an eSpeak test that re-executes the test binary time out. Front-ends are now built on first use, warmed in the background when the server starts, and all built and checked by `TestEveryFrontEndBuilds` (BFR-OPS-01, Done v2.4).
 
+### 16.4 FHIR profiled for ABDM (BFR-FHR-04)
+
+| ID | Requirement | Status |
+|---|---|---|
+| BFR-FHR-04 | `GET /encounters/{id}/fhir?profile=abdm` returns the record profiled as an ABDM DischargeSummaryRecord (NRCeS ndhm.in 6.5.0), claiming DocumentBundle, DischargeSummaryRecord, Patient, Organization and Observation profiles only where their published constraints are met ([FHIR_VALIDATION.md](FHIR_VALIDATION.md)). The plain export is unchanged. `PEHLI_HFR_ID` carries the facility's registry ID. `make validate-fhir` runs the official HL7 validator on examples from the demo ward. The web app downloads either form. | Built v2.5; validator run pending (needs approval to run the downloaded validator) |
+
 ### 16.4 Version plan
 
 | Version | Theme | Requirements |
 |---|---|---|
 | 2.3.0 | Sentinel unattended; the ASHA messaged | BFR-SEN-05–06, BFR-FUP-08 |
 | 2.4.0 | Voice-call follow-up | BFR-FUP-09 |
+| 2.5.0 | FHIR profiled for ABDM | BFR-FHR-04 |

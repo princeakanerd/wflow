@@ -1,7 +1,7 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION:v%=%)
 
-.PHONY: all build test race vet fmt lint cover run clean train eval-speech eval-languages eval-human openapi soak train-langid web run-web
+.PHONY: all build test race vet fmt lint cover run clean validate-fhir train eval-speech eval-languages eval-human openapi soak train-langid web run-web
 
 all: lint test build
 
@@ -78,3 +78,8 @@ openapi:
 clean:
 	go clean ./...
 	rm -f bin/pehli-saans bin/cover.out
+
+# validate-fhir checks the example bundles with the official HL7 validator,
+# plain R4 and ABDM-profiled (docs/FHIR_VALIDATION.md). Needs Java 17+.
+validate-fhir:
+	./scripts/validate-fhir.sh

@@ -3441,7 +3441,7 @@
       "name": "Proprietary (hackathon prototype)"
     },
     "title": "Pehli Saans labour-room API",
-    "version": "2.4.0"
+    "version": "2.5.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -4955,7 +4955,7 @@
             "description": "A structured error."
           }
         },
-        "summary": "The encounter as an HL7 FHIR R4 document Bundle: mother, newborn, observations and review flags.",
+        "summary": "The encounter as an HL7 FHIR R4 document Bundle: mother, newborn, observations and review flags. `?profile=abdm` returns it profiled as an ABDM DischargeSummaryRecord (NRCeS ndhm.in 6.5.0) for referral or transfer.",
         "tags": [
           "interop"
         ]

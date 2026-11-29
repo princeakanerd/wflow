@@ -206,6 +206,16 @@ func TestABHALinkAndFHIRExport(t *testing.T) {
 		}
 	}
 	a.get(t, "/encounters/nope/fhir").require(t, 404)
+	a.get(t, "/encounters/"+e.ID+"/fhir?profile=us-core").require(t, 422)
+	res, body = a.raw(t, "GET", "/api/v1/encounters/"+e.ID+"/fhir?profile=abdm", "", map[string]string{"Authorization": "Bearer nurse-test"})
+	if res.StatusCode != 200 || !strings.Contains(res.Header.Get("Content-Disposition"), "discharge-summary-") {
+		t.Fatalf("abdm export: %d %s", res.StatusCode, res.Header.Get("Content-Disposition"))
+	}
+	for _, want := range []string{fhir.ProfileDocumentBundle, fhir.ProfileDischargeSummary, `"373942005"`, `"versionId":"1"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("ABDM bundle lacks %s", want)
+		}
+	}
 }
 
 func TestSentinelInsightsEndpoint(t *testing.T) {

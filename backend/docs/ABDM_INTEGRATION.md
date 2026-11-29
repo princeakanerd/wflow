@@ -10,7 +10,7 @@ The Ayushman Bharat Digital Mission (ABDM) lets a mother's records follow her ac
 | FHIR R4 document Bundle of the encounter, the shape ABDM health-information types are built on: Composition, Patient with the ABHA under the ABDM identifier system `https://healthid.ndhm.gov.in`, Encounter, LOINC-coded observations, newborn linked to the mother, review alerts as Flags | `GET /api/v1/encounters/{id}/fhir`, `internal/fhir` |
 | Referral packet: the referral summary and the FHIR record are marked ready by the Labour Sentinel when a review alert warrants it | `GET /api/v1/insights`, the web app's referral view |
 
-The bundle is FHIR R4 but is **not yet profiled** against the NRCeS FHIR Implementation Guide for ABDM: it does not claim those profiles in `meta.profile`, and the Composition uses LOINC 15508-5 ("Labor and delivery records") rather than one of ABDM's health-information types. Mapping it to a profile (most likely DischargeSummaryRecord for a referral or discharge) is part of milestone M2 below, and must be checked with the NRCeS validator.
+Since v2.5, `GET /encounters/{id}/fhir?profile=abdm` profiles the bundle as an ABDM DischargeSummaryRecord (NRCeS ndhm.in 6.5.0): DocumentBundle, typed Patient identifiers including ABHA, the Health Facility Registry ID (`PEHLI_HFR_ID`), the readings in the PhysicalExamination section. The mapping and its status are in [FHIR_VALIDATION.md](FHIR_VALIDATION.md); it is built to the published constraints and awaits a clean run of the HL7 validator (`make validate-fhir`). The plain export keeps LOINC 15508-5 ("Labor and delivery records").
 
 ## Not built, and what it needs
 

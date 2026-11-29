@@ -76,13 +76,20 @@ test('ABHA linking, FHIR export and the referral packet', async ({ page }) => {
   await expect(page.getByText('ABHA linked')).toBeVisible();
 
   const download = page.waitForEvent('download');
-  await care.getByRole('button', { name: 'Download' }).click();
+  await care.getByRole('button', { name: 'Download', exact: true }).click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/\.fhir\.json$/);
   const bundle = JSON.parse(await readFile(await file.path(), 'utf8'));
   expect(bundle.resourceType).toBe('Bundle');
   expect(bundle.type).toBe('document');
   expect(JSON.stringify(bundle)).toContain('https://healthid.ndhm.gov.in');
+
+  // The same record profiled for ABDM exchange.
+  const abdm = page.waitForEvent('download');
+  await care.getByRole('button', { name: 'Download as an ABDM discharge summary' }).click();
+  const summary = JSON.parse(await readFile(await (await abdm).path(), 'utf8'));
+  expect(summary.meta.profile).toContain('https://nrces.in/ndhm/fhir/r4/StructureDefinition/DocumentBundle');
+  expect(summary.entry[0].resource.type.coding[0].code).toBe('373942005');
 
   await care.getByRole('button', { name: 'Open' }).click();
   const referral = page.getByRole('dialog', { name: 'Referral packet' });

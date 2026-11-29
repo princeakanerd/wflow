@@ -24,7 +24,11 @@ export function CarePanel({ bed }: { bed: BedView }) {
           <Button size="sm" variant="outline" onClick={() => setDialog('abha')}>{e.abha ? 'Change' : 'Link ABHA'}</Button>
         </Row>
         <Row icon={<Download size={18} />} title="FHIR R4 record" detail="Document bundle: mother, newborn, observations, alerts">
-          <Button size="sm" variant="outline" onClick={() => downloadFHIR(e.id, e.name).catch((err) => setError(describeError(err)))}>Download</Button>
+          <span className="flex gap-1.5">
+            <Button size="sm" variant="outline" onClick={() => downloadFHIR(e.id, e.name).catch((err) => setError(describeError(err)))}>Download</Button>
+            <Button size="sm" variant="ghost" aria-label="Download as an ABDM discharge summary" title="Profiled for ABDM (NRCeS DischargeSummaryRecord)"
+              onClick={() => downloadFHIR(e.id, e.name, 'abdm').catch((err) => setError(describeError(err)))}>ABDM</Button>
+          </span>
         </Row>
         <Row icon={<Check size={18} />} title="Referral packet" detail="Summary for the receiving team, explanation for the family">
           <Button size="sm" variant="outline" onClick={() => setDialog('referral')}>Open</Button>
@@ -100,6 +104,7 @@ function ReferralDialog({ encounterId, onClose }: { encounterId: string; onClose
           <div className="flex gap-2">
             <Button variant="plum" onClick={() => window.print()}>Print</Button>
             <Button variant="outline" onClick={() => void downloadFHIR(encounterId, 'referral')}><Download size={16} /> FHIR record</Button>
+            <Button variant="outline" onClick={() => void downloadFHIR(encounterId, 'referral', 'abdm')}><Download size={16} /> ABDM discharge summary</Button>
           </div>
         </div>
       )}

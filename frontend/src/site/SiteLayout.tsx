@@ -98,7 +98,7 @@ export function SiteLayout() {
         </div>
         <div className="mx-auto flex max-w-[1320px] flex-col gap-3 border-t border-white/10 px-5 py-6 text-xs text-paper-400 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <p>Prototype with synthetic data. Not a medical device and not for clinical use. The doctor makes every clinical decision.</p>
-          <p className="flex items-center gap-2"><BreathMark size={18} /> Pehli Saans · v2.4</p>
+          <p className="flex items-center gap-2"><BreathMark size={18} /> Pehli Saans · v2.5</p>
         </div>
         <div aria-hidden="true" data-text="पहली साँस" className="watermark pointer-events-none -mb-[0.18em] select-none text-center font-deva text-[22vw] leading-none text-white/[0.035]" />
       </footer>
