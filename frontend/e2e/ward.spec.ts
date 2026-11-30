@@ -22,7 +22,11 @@ test('the ward board shows every bed and its state', async ({ page }) => {
   for (const name of ['Sunita', 'Rukhsana', 'Meena', 'Pooja']) {
     await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
   }
-  await expect(page.getByRole('button', { name: /Bed 4.*1 alert.*Pooja/ })).toBeVisible();
+  // Each card carries the name, the alert and the latest readings at a glance.
+  const pooja = page.getByRole('button', { name: /Bed 4.*Pooja.*1 alert/ });
+  await expect(pooja).toBeVisible();
+  await expect(pooja).toContainText(/FHR.*bpm/);
+  await expect(pooja).toContainText(/Cervix.*cm/);
   await expect(page.getByText('Empty', { exact: true })).toHaveCount(2);
   await expect(page.getByText('Synthetic data', { exact: true })).toBeVisible();
   expect(errors).toEqual([]);

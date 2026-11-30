@@ -1,12 +1,12 @@
 import clsx from 'clsx';
 import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { AlertTriangle, ArrowLeft, ArrowRight, Bed, Mic } from '../components/icons';
+import { AlertTriangle, ArrowLeft, ArrowRight, Bed, Clock, Mic } from '../components/icons';
 import { Badge, ErrorNote } from '../components/ui';
 import { useI18n } from '../i18n';
-import { clock, localizeName, pick } from '../lib/format';
+import { clock, isBP, localizeName, pick } from '../lib/format';
 import { useNotifications, useWard } from '../lib/queries';
-import type { BedView } from '../lib/types';
+import type { BedView, Reminder } from '../lib/types';
 import { BedDetail } from './BedDetail';
 import { usePrefs } from './prefs';
 import { VoiceDock } from './VoiceDock';
@@ -38,27 +38,19 @@ export function WardPage() {
 
         {selectedBedNumber === null ? (
           <section aria-label={t('ward.bedsAria')} className="space-y-4">
-            <div className="relative overflow-hidden rounded-[28px] border border-plum-900/10 bg-paper-50 p-5 shadow-xs dark:border-white/10 dark:bg-plum-900/60 sm:p-6">
-              {/* Subtle architectural hospital ward grid backdrop */}
-              <div className="grid-paper pointer-events-none absolute inset-0 opacity-55 dark:hidden" aria-hidden="true" />
-              <div className="grid-paper-dark pointer-events-none absolute inset-0 hidden opacity-45 dark:block" aria-hidden="true" />
-              <div
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_85%_10%,rgb(229_154_38/0.11),transparent_55%),radial-gradient(ellipse_at_10%_95%,rgb(127_61_102/0.09),transparent_55%)]"
-                aria-hidden="true"
-              />
+            <div>
 
               <div className="relative">
                 <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
                   <div>
                     <p className="eyebrow text-plum-600 dark:text-marigold-300">{t('app.labourWard')}</p>
-                    <h1 className="font-display text-4xl leading-none text-plum-900 dark:text-paper-50 sm:text-5xl">
+                    <h1 className="font-display text-4xl leading-none text-plum-950 dark:text-paper-50">
                       {t('ward.bedsAria')}
                     </h1>
-                    <p className="mt-1.5 text-sm text-ink-soft dark:text-paper-300">{t('ward.selectBedPrompt')}</p>
-                  </div>
+                                      </div>
                   {ward.data && (
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone="neutral" icon={false} className="bg-white/90 dark:bg-plum-950/70">
+                      <Badge tone="neutral" icon={false} className="bg-white dark:bg-plum-900">
                         {t('ward.occupiedCount', { occupied: occupiedCount, empty: emptyCount })}
                       </Badge>
                       {totalAlerts > 0 && (
@@ -73,7 +65,7 @@ export function WardPage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {ward.isLoading &&
                     Array.from({ length: 6 }, (_, i) => (
-                      <div key={i} className="h-52 animate-pulse rounded-[22px] bg-plum-900/5 dark:bg-white/5" />
+                      <div key={i} className="h-[188px] animate-pulse rounded-2xl bg-plum-900/5 dark:bg-white/5" />
                     ))}
                   {beds.map((b) => (
                     <BedBayCard
@@ -127,183 +119,111 @@ export function WardPage() {
   );
 }
 
+const REMINDER_RANK: Record<Reminder['status'], number> = { overdue: 0, due: 1, initial_required: 2, upcoming: 3, deferred: 4 };
+const CARD_FIELDS = ['fhr', 'dilation', 'bp'] as const;
+
 function BedBayCard({ bed, onSelect }: { bed: BedView; onSelect: () => void }) {
   const { language } = usePrefs();
-  const { t } = useI18n();
+  const { t, fieldShort, stage, value: formatValue, duration } = useI18n();
   const e = bed.encounter;
   const openAlerts = (bed.alerts ?? []).filter((a) => a.current && a.status !== 'resolved' && a.status !== 'invalidated');
   const alert = openAlerts.length > 0;
+  const alertFields = new Set(openAlerts.map((a) => a.source.field));
 
   if (!e) {
     return (
       <button
         type="button"
         onClick={onSelect}
-        className="group flex min-h-[206px] flex-col items-center justify-between rounded-[22px] border border-dashed border-plum-900/18 bg-white/65 p-5 text-center text-ink-soft transition hover:border-plum-900/35 hover:bg-white/90 dark:border-white/15 dark:bg-plum-950/35 dark:text-paper-300 dark:hover:bg-plum-950/60"
+        className="flex min-h-[188px] flex-col justify-between rounded-2xl border-2 border-dashed border-plum-900/15 bg-transparent p-4 text-start text-ink-soft transition hover:border-plum-900/30 hover:bg-white/60 dark:border-white/15 dark:text-paper-300 dark:hover:bg-white/5"
       >
-        <span className="self-start rounded-full border border-plum-900/12 bg-paper-50 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-soft dark:border-white/15 dark:bg-plum-900 dark:text-paper-300">
-          {t('common.bed', { n: bed.bed })}
+        <span className="font-mono text-xs font-bold uppercase tracking-wider">{t('common.bed', { n: bed.bed })}</span>
+        <span className="flex items-center gap-2 text-base font-medium">
+          <Bed size={18} className="opacity-70" /> {t('ward.empty')}
         </span>
-        <HospitalBedArt occupied={false} alert={false} />
-        <span className="text-sm font-medium">{t('ward.empty')}</span>
       </button>
     );
   }
+
+  const reminders = [...(bed.reminders ?? [])]
+    .filter((r) => r.status !== 'deferred' && r.status !== 'upcoming')
+    .sort((a, b) => REMINDER_RANK[a.status] - REMINDER_RANK[b.status] || b.overdueMinutes - a.overdueMinutes);
+  const shown = reminders.slice(0, 2);
+  const more = reminders.length - shown.length;
+  const insight = bed.insights?.[0];
 
   return (
     <button
       type="button"
       onClick={onSelect}
       className={clsx(
-        'group relative flex min-h-[206px] flex-col justify-between overflow-hidden rounded-[22px] border bg-white/95 p-5 text-start shadow-xs transition duration-200 hover:-translate-y-0.5 hover:shadow-md dark:bg-plum-950/85 dark:text-paper-50',
+        'group relative flex min-h-[188px] flex-col gap-3 overflow-hidden rounded-2xl border bg-white p-4 text-start shadow-xs transition duration-200 hover:-translate-y-0.5 hover:shadow-md dark:bg-plum-900 dark:text-paper-50',
         alert
-          ? 'border-alert/70 ring-1 ring-alert/25 hover:border-alert'
-          : 'border-plum-900/10 hover:border-plum-700/40 dark:border-white/12 dark:hover:border-marigold-400/50',
+          ? 'border-alert ring-2 ring-alert/20'
+          : 'border-plum-900/12 hover:border-plum-700/50 dark:border-white/15 dark:hover:border-marigold-400/60',
       )}
     >
-      {alert && <span className="absolute inset-x-0 top-0 h-1.5 bg-alert" aria-hidden="true" />}
+      {alert && <span className="absolute inset-y-0 start-0 w-1.5 bg-alert" aria-hidden="true" />}
 
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-plum-800 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-marigold-300 dark:bg-marigold-400 dark:text-plum-950">
-          {t('common.bed', { n: bed.bed })}
-        </span>
-        {alert && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-alert px-2.5 py-1 text-[11px] font-semibold leading-none text-white shadow-xs">
-            <AlertTriangle size={12} />
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <span className="font-mono text-xs font-bold uppercase tracking-wider text-plum-600 dark:text-marigold-300">
+            {t('common.bed', { n: bed.bed })}
+          </span>
+          <p className="mt-0.5 truncate text-xl font-semibold leading-tight text-plum-950 dark:text-paper-50">
+            {localizeName(e.name, language)}
+          </p>
+          <p className="truncate text-sm text-ink-soft dark:text-paper-300">
+            {[e.age && t('bed.years', { n: e.age }), stage(e.stage)].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+        {alert ? (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-alert px-2.5 py-1 text-xs font-bold text-white">
+            <AlertTriangle size={13} />
             {openAlerts.length > 1 ? t('ward.alertMany', { n: openAlerts.length }) : t('ward.alertOne', { n: openAlerts.length })}
           </span>
+        ) : (
+          <ArrowRight size={18} className="mt-1 shrink-0 text-plum-400 transition group-hover:translate-x-0.5 group-hover:text-plum-700 rtl:rotate-180 dark:text-paper-400" />
         )}
       </div>
 
-      <div className="my-2 flex justify-center">
-        <HospitalBedArt occupied alert={alert} />
-      </div>
+      <dl className="grid grid-cols-3 gap-1.5">
+        {CARD_FIELDS.map((f) => {
+          const o = bed.latest?.[f];
+          const bad = alertFields.has(f);
+          return (
+            <div key={f} className={clsx('rounded-lg px-2 py-1.5', bad ? 'bg-alert-soft text-alert' : 'bg-paper-100 dark:bg-white/8')}>
+              <dt className={clsx('text-[11px] font-semibold uppercase tracking-wide', bad ? 'text-alert' : 'text-ink-soft dark:text-paper-300')}>{fieldShort(f)}</dt>
+              <dd className={clsx('truncate text-sm font-bold tabular-nums', bad ? 'text-alert' : 'text-plum-950 dark:text-paper-50')}>
+                {o ? (isBP(o.value) ? `${o.value.systolic}/${o.value.diastolic}` : formatValue(o.field, o.value)) : '—'}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
 
-      <div className="flex items-end justify-between gap-2 border-t border-plum-900/8 pt-3 dark:border-white/10">
-        <p className="min-w-0 truncate font-display text-3xl leading-none text-plum-900 dark:text-paper-50">
-          {localizeName(e.name, language)}
-        </p>
-        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-plum-700 transition group-hover:translate-x-0.5 dark:text-marigold-300">
-          {t('ward.openChart')}
-          <ArrowRight size={14} className="rtl:rotate-180" />
-        </span>
+      <div className="mt-auto flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+        {insight && (
+          <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-info-soft px-2 py-1 text-info dark:bg-info/25 dark:text-paper-50">
+            {pick(insight.messages, language)}
+          </span>
+        )}
+        {shown.map((r) => (
+          <span
+            key={r.field}
+            className={clsx(
+              'inline-flex items-center gap-1 rounded-full px-2 py-1',
+              r.status === 'overdue' ? 'bg-alert-soft text-alert dark:bg-alert/25 dark:text-paper-50' : 'bg-pending-soft text-pending dark:bg-marigold-400/20 dark:text-marigold-200',
+            )}
+          >
+            <Clock size={12} />
+            {fieldShort(r.field)} ·{' '}
+            {r.status === 'overdue' ? t('bed.overdueBy', { duration: duration(r.overdueMinutes) }) : r.status === 'due' ? t('bed.dueNow') : t('bed.neverRecorded')}
+          </span>
+        ))}
+        {more > 0 && <span className="rounded-full bg-plum-900/6 px-2 py-1 text-ink-soft dark:bg-white/10 dark:text-paper-300">+{more}</span>}
       </div>
     </button>
-  );
-}
-
-/** Calm editorial hospital bed illustration for each labour-ward bay. */
-function HospitalBedArt({ occupied, alert }: { occupied: boolean; alert: boolean }) {
-  return (
-    <svg viewBox="0 0 144 74" className="h-[66px] w-[132px]" aria-hidden="true">
-      {/* Subtle floor shadow */}
-      <ellipse cx="76" cy="67" rx="52" ry="4" className="fill-plum-900/[0.08] dark:fill-black/35" />
-
-      {/* Bedside IV / monitor stand on left */}
-      <line x1="18" y1="12" x2="18" y2="63" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" strokeLinecap="round" />
-      <line x1="12" y1="63" x2="24" y2="63" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" strokeLinecap="round" />
-      <rect
-        x="11"
-        y="17"
-        width="14"
-        height="10"
-        rx="2.5"
-        className={
-          alert
-            ? 'fill-alert/20 stroke-alert'
-            : occupied
-              ? 'fill-plum-100 stroke-plum-400 dark:fill-plum-800 dark:stroke-marigold-400/60'
-              : 'fill-paper-100 stroke-plum-900/20 dark:fill-plum-900 dark:stroke-white/20'
-        }
-        strokeWidth="1.4"
-      />
-      {occupied && (
-        <path
-          d="M13.5 22h2.2l1.2-2.6 1.6 5.2 1.2-2.6h2.8"
-          fill="none"
-          className={alert ? 'stroke-alert' : 'stroke-plum-700 dark:stroke-marigold-300'}
-          strokeWidth="1.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      )}
-
-      {/* Hospital bed headboard & footboard */}
-      <path
-        d="M34 22v42M126 32v32"
-        stroke="currentColor"
-        strokeOpacity={occupied ? 0.55 : 0.25}
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      {/* Bed wheels */}
-      <circle cx="34" cy="65" r="2.5" className="fill-plum-900/40 dark:fill-paper-300/40" />
-      <circle cx="126" cy="65" r="2.5" className="fill-plum-900/40 dark:fill-paper-300/40" />
-
-      {/* Bed base frame */}
-      <rect
-        x="34"
-        y="49"
-        width="92"
-        height="6"
-        rx="2.5"
-        className={occupied ? 'fill-plum-800/85 dark:fill-plum-700' : 'fill-plum-900/15 dark:fill-white/15'}
-      />
-
-      {/* Mattress */}
-      <rect
-        x="36"
-        y="37"
-        width="88"
-        height="12"
-        rx="4"
-        className={
-          occupied
-            ? 'fill-paper-200 stroke-plum-900/20 dark:fill-plum-800 dark:stroke-white/20'
-            : 'fill-white stroke-plum-900/18 dark:fill-plum-900/60 dark:stroke-white/15'
-        }
-        strokeWidth="1.4"
-      />
-
-      {/* Pillow */}
-      <rect
-        x="39"
-        y="31"
-        width="20"
-        height="8"
-        rx="4"
-        className={
-          occupied
-            ? 'fill-white stroke-plum-900/18 dark:fill-paper-100/90 dark:stroke-plum-700'
-            : 'fill-paper-100 stroke-plum-900/15 dark:fill-plum-800/80 dark:stroke-white/15'
-        }
-        strokeWidth="1.2"
-      />
-
-      {/* Draped blanket when occupied */}
-      {occupied && (
-        <>
-          <path
-            d="M58 37c12-4 28-4 44-1 10 2 18 3 22 4v10H58V37z"
-            className={alert ? 'fill-alert/80 dark:fill-alert/75' : 'fill-plum-700 dark:fill-plum-600'}
-          />
-          {/* Folded sheet trim */}
-          <path
-            d="M58 37c5-1.6 10-2.4 16-2.6v15.6H58V37z"
-            className={alert ? 'fill-alert-soft dark:fill-marigold-300/85' : 'fill-marigold-300/85 dark:fill-marigold-400/80'}
-          />
-        </>
-      )}
-
-      {/* Side safety rail */}
-      <path
-        d="M50 45h42M54 45v5M88 45v5"
-        stroke="currentColor"
-        strokeOpacity={occupied ? 0.3 : 0.18}
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
   );
 }
 
@@ -312,14 +232,8 @@ function NotificationsPanel() {
   const { language } = usePrefs();
   const { t } = useI18n();
   const alerts = notes.data?.alerts ?? [];
-  if (alerts.length === 0) {
-    return (
-      <section aria-label={t('ward.spokenAlertsAria')} className="flex items-center justify-between gap-2 rounded-2xl border border-plum-900/8 bg-white/60 px-4 py-2.5 text-xs text-ink-soft dark:border-white/10 dark:bg-plum-900/50 dark:text-paper-300">
-        <span className="font-medium text-plum-900 dark:text-paper-100">{t('ward.alertsToSpeak')}</span>
-        <span className="rounded-full bg-plum-900/6 px-2 py-0.5 font-mono text-[11px] font-semibold dark:bg-white/10">0</span>
-      </section>
-    );
-  }
+  // Nothing to speak: the empty panel is noise on the board.
+  if (alerts.length === 0) return null;
   return (
     <section aria-label={t('ward.spokenAlertsAria')} className="rounded-2xl border border-alert/25 bg-white p-4 dark:border-alert/30 dark:bg-plum-900">
       <div className="mb-2.5 flex items-center justify-between">

@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { AlertTriangle, Check, Clock, Mic, MicOff, Speaker, X } from '../components/icons';
+import { AlertTriangle, Check, Clock, Mic, MicOff, Sparkle, Speaker, X } from '../components/icons';
 import { Badge, Button, ErrorNote } from '../components/ui';
 import { useI18n, type I18n, type I18nKey } from '../i18n';
 import { isRTL, pick } from '../lib/format';
@@ -10,7 +10,7 @@ import type { InterpretResult, Messages, Proposal, ReadbackLine } from '../lib/t
 import { browserRecognitionAvailable, recordClip, speak, startBrowserRecognition, startServerStream, transcribeFlow, type Capture, type ClipRecorder } from '../lib/voice';
 import { usePrefs } from './prefs';
 import { QuickEntry } from './QuickEntry';
-import { FLOW_PROVIDER, trackInsertion, type Burst } from './WisprFlow';
+import { FLOW_PROVIDER, FlowHelp, trackInsertion, type Burst } from './WisprFlow';
 
 const CLARIFY_KEYS: Record<string, I18nKey> = {
   BED_REQUIRED: 'voice.clarify.BED_REQUIRED',
@@ -32,7 +32,7 @@ type SourceKind = 'typed' | 'speech' | 'dictation';
 type Pending = { proposal: Proposal; readback: ReadbackLine[] };
 
 export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
-  const { language, sessionId, flow } = usePrefs();
+  const { language, sessionId, flow, setFlow } = usePrefs();
   const i18n = useI18n();
   const { t, describeError } = i18n;
   const providers = useProviders();
@@ -366,8 +366,18 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="eyebrow text-marigold-300">{t('voice.title')}</p>
-          <p className={clsx('mt-1 text-xs leading-relaxed', listening ? 'font-semibold text-marigold-300' : 'text-paper-200')}>
+          <p className={clsx('mt-1 text-sm leading-snug', listening ? 'font-semibold text-marigold-300' : 'text-paper-100')}>
             {listening ? t('voice.micListeningHint') : t('voice.micInstruction')}
+          </p>
+          <p className="mt-1 flex items-center gap-1.5 text-xs text-paper-300" role="status">
+            <span aria-hidden="true" className={clsx('size-1.5 rounded-full', flow || serverVoice || browserVoice ? 'bg-ok' : 'bg-paper-400')} />
+            {flow
+              ? t('voice.flowStatus')
+              : serverVoice
+                ? t('voice.wardRecogniser', { provider: sttEngine?.name ?? providers.data?.status.provider ?? '' })
+                : browserVoice
+                  ? t('voice.browserSpeechAvail')
+                  : t('voice.typingMode')}
           </p>
         </div>
         <button
@@ -421,6 +431,29 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
         </button>
       </div>
 
+      {/* Wispr Flow: the hackathon's dictation engine, one tap away. */}
+      <button
+        type="button"
+        onClick={() => {
+          setFlow(!flow);
+          inputRef.current?.focus();
+        }}
+        aria-pressed={flow}
+        className={clsx(
+          'mt-3 flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-start text-sm font-semibold transition',
+          flow ? 'border-marigold-400 bg-marigold-400 text-plum-950' : 'border-white/20 bg-white/5 text-paper-50 hover:bg-white/10',
+        )}
+      >
+        <span className="flex items-center gap-2">
+          <Sparkle size={16} />
+          {t('voice.dictateWithFlow')}
+        </span>
+        <span aria-hidden="true" className={clsx('relative h-5 w-9 shrink-0 rounded-full transition', flow ? 'bg-plum-950' : 'bg-white/25')}>
+          <span className={clsx('absolute top-0.5 size-4 rounded-full bg-white transition-all', flow ? 'inset-s-4.5' : 'inset-s-0.5')} />
+        </span>
+      </button>
+      {flow && <FlowHelp name={support?.name ?? language} engine={settings.data?.wisprConfigured ? 'wispr' : 'local'} />}
+
       {listening && (
         <div className="mt-3 flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2 text-sm" role="status">
           <span className="flex h-5 items-end gap-1" aria-hidden="true">
@@ -445,6 +478,32 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
 
       {flowSending && (
         <p className="mt-2 text-xs font-medium text-marigold-300" role="status">{t('voice.flowSending')}</p>
+      )}
+
+      {/* Example commands in the chosen language: tap to send one. */}
+      {!pending && !listening && support?.examples && (
+        <div className="mt-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-paper-300">{t('how.1.title')}</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5" lang={language} dir={isRTL(language) ? 'rtl' : 'ltr'}>
+            {(['record', 'bp', 'due', 'query'] as const)
+              .map((k) => support.examples?.[k])
+              .filter((x): x is string => !!x)
+              .map((ex) => (
+                <button
+                  key={ex}
+                  type="button"
+                  disabled={interpret.isPending}
+                  onClick={() => {
+                    setText(ex);
+                    void submit(ex, 'typed');
+                  }}
+                  className="rounded-full border border-white/15 bg-white/8 px-2.5 py-1 text-xs text-paper-100 transition hover:border-marigold-400/60 hover:bg-white/15 disabled:opacity-50"
+                >
+                  “{ex}”
+                </button>
+              ))}
+          </div>
+        </div>
       )}
 
       <div ref={outcomeRef} aria-live="polite" className="mt-3 space-y-2.5 scroll-mb-4 empty:hidden">

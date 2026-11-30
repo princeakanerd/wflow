@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -84,7 +85,8 @@ func TestPushToTalkDictationUsesWisprFlow(t *testing.T) {
 	}
 	raw, _ := os.ReadFile(settings)
 	info, _ := os.Stat(settings)
-	if !strings.Contains(string(raw), "flow-key") || info.Mode().Perm() != 0o600 {
+	// Windows has no Unix permission bits: a 0600 file reads back as 0666.
+	if !strings.Contains(string(raw), "flow-key") || (runtime.GOOS != "windows" && info.Mode().Perm() != 0o600) {
 		t.Fatalf("stored on the server only, mode %v", info.Mode())
 	}
 	got := parsed[service.DictationResult](t, dictate())

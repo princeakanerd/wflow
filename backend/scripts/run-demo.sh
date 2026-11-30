@@ -18,19 +18,42 @@ wait_port() { # name port
   echo "$1 ready on :$2"
 }
 
-model=models/ggml-large-v3-turbo-q5_0.bin
+case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) windows=1 ;; *) windows=0 ;; esac
+
+# A laptop CPU without a GPU transcribes large-v3-turbo too slowly for a
+# live demo; there the small multilingual model is used unless one is named.
+if [ "$windows" = 1 ] && [ -z "${WHISPER_MODEL:-}" ] && [ -f models/ggml-small-q5_1.bin ]; then
+  WHISPER_MODEL=models/ggml-small-q5_1.bin
+fi
+model=${WHISPER_MODEL:-models/ggml-large-v3-turbo-q5_0.bin}
+export PEHLI_WHISPER_MODEL=$(basename "$model" .bin)
+# The Python environment that holds Piper (and, on Windows, pywhispercpp).
+if [ "$windows" = 1 ]; then
+  piper=${PIPER_PYTHON:-$HOME/tools/piper-venv/Scripts/python.exe}
+else
+  piper=${PIPER_PYTHON:-$HOME/.local/share/uv/tools/piper-tts/bin/python}
+fi
+# --convert needs ffmpeg; the web app already sends 16 kHz WAV.
+convert=""; command -v ffmpeg >/dev/null && convert=--convert
 if command -v whisper-server >/dev/null && [ -f "$model" ]; then
-  whisper-server -m "$model" --port 8178 --convert -l auto >/tmp/pehli-whisper.log 2>&1 &
+  whisper-server -m "$model" --port 8178 $convert -l auto >/tmp/pehli-whisper.log 2>&1 &
   pids="$pids $!"
   wait_port Whisper 8178 && export PEHLI_WHISPER_URL=http://127.0.0.1:8178
+elif [ "${DEMO_WHISPER:-0}" = 1 ] && [ -x "$piper" ] && [ -f "$model" ] && "$piper" -c "import pywhispercpp" 2>/dev/null; then
+  # Same /inference API from Python (pip install pywhispercpp), for machines
+  # where the whisper.cpp binaries cannot be installed. Opt-in: on a laptop
+  # CPU it is slower than the browser's recogniser (seconds per command).
+  "$piper" tools/whisper-py/server.py -m "$model" --port 8178 >/tmp/pehli-whisper.log 2>&1 &
+  pids="$pids $!"
+  wait_port Whisper 8178 && export PEHLI_WHISPER_URL=http://127.0.0.1:8178
+  export PEHLI_VOICE_TIMEOUT_SECONDS=${PEHLI_VOICE_TIMEOUT_SECONDS:-60}
 else
-  echo "Whisper not found (brew install whisper-cpp; model in $model): the browser recogniser is used."
+  echo "Whisper not started (brew install whisper-cpp, or DEMO_WHISPER=1 with pywhispercpp; model in $model): the browser recogniser is used."
 fi
 
-piper=${PIPER_PYTHON:-$HOME/.local/share/uv/tools/piper-tts/bin/python}
 first=$(ls models/piper/*-medium.onnx 2>/dev/null | head -1 || true)
 if [ -x "$piper" ] && [ -n "$first" ]; then
-  "$piper" -m piper.http_server -m "$first" --data-dir models/piper --port 5055 >/tmp/pehli-piper.log 2>&1 &
+  "$piper" -m piper.http_server --host 127.0.0.1 -m "$first" --data-dir models/piper --port 5055 >/tmp/pehli-piper.log 2>&1 &
   pids="$pids $!"
   wait_port Piper 5055 && export PEHLI_PIPER_URL=http://127.0.0.1:5055
 else
@@ -46,7 +69,7 @@ if command -v llama-server >/dev/null && [ -s "$gguf" ]; then
   llama-server -m "$gguf" --port 8081 --jinja -ngl 99 >/tmp/pehli-llm.log 2>&1 &
   pids="$pids $!"
   i=0; until curl -s http://127.0.0.1:8081/health | grep -q ok; do i=$((i+1)); [ $i -gt 240 ] && break; sleep 0.5; done
-  export PEHLI_LLM_URL=http://127.0.0.1:8081/v1/chat/completions PEHLI_LLM_MODEL=gemma-3-12b
+  export PEHLI_LLM_URL=http://127.0.0.1:8081/v1/chat/completions PEHLI_LLM_MODEL=${PEHLI_LLM_MODEL:-gemma-3-12b}
   echo "Follow-up assistant ready on :8081"
 fi
 
