@@ -781,5 +781,10 @@
   "people.card3Title": "বাড়িতে",
   "people.card3Example": "ছুটির পর মায়ের ভাষায় হোয়াটসঅ্যাপ খোঁজখবর",
   "people.card3Unlocks": "বিপদের লক্ষণ সময়মতো ধরা পড়ে",
-  "people.photoCredit": "ছবি: Unsplash"
+  "people.photoCredit": "ছবি: Unsplash",
+  "opening.left": "প্রসব",
+  "opening.right": "ওয়ার্ড",
+  "opening.tagline": "প্রথম শ্বাস, কণ্ঠে নথিভুক্ত।",
+  "opening.card": "ভারতীয় লেবার ওয়ার্ডের জন্য, পনেরোটি ভাষায়।",
+  "opening.cardSub": "প্রতিটি মান সংরক্ষণের আগে পড়ে শোনানো হয়।"
 }

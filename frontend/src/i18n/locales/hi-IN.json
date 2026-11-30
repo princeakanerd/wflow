@@ -781,5 +781,10 @@
   "people.card3Title": "घर पर",
   "people.card3Example": "छुट्टी के बाद माँ की भाषा में व्हाट्सऐप जाँच",
   "people.card3Unlocks": "ख़तरे के लक्षण समय रहते पकड़े जाते हैं",
-  "people.photoCredit": "तस्वीरें: Unsplash"
+  "people.photoCredit": "तस्वीरें: Unsplash",
+  "opening.left": "प्रसव",
+  "opening.right": "वार्ड",
+  "opening.tagline": "पहली साँस, आवाज़ से दर्ज।",
+  "opening.card": "भारतीय लेबर वार्डों के लिए, पंद्रह भाषाओं में।",
+  "opening.cardSub": "हर मान सहेजने से पहले पढ़कर सुनाया जाता है।"
 }

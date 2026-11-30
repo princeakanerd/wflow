@@ -781,5 +781,10 @@
   "people.card3Title": "घरमा",
   "people.card3Example": "डिस्चार्जपछि आमाको भाषामा ह्वाट्सएप जाँच",
   "people.card3Unlocks": "खतराका लक्षण समयमै पत्ता लाग्छन्",
-  "people.photoCredit": "तस्बिरहरू: Unsplash"
+  "people.photoCredit": "तस्बिरहरू: Unsplash",
+  "opening.left": "सुत्केरी",
+  "opening.right": "वार्ड",
+  "opening.tagline": "पहिलो सास, आवाजले दर्ता।",
+  "opening.card": "भारतीय सुत्केरी वार्डका लागि, पन्ध्र भाषामा।",
+  "opening.cardSub": "हरेक मान सुरक्षित गर्नुअघि पढेर सुनाइन्छ।"
 }

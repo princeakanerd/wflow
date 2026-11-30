@@ -6,6 +6,7 @@ import { useI18n } from '../i18n';
 import { LOCALES } from '../lib/format';
 import { Features } from './Features';
 import { Hero } from './Hero';
+import { Opening } from './Opening';
 import { HowItWorks } from './HowItWorks';
 import { People } from './People';
 import { Reveal } from './Reveal';
@@ -14,6 +15,7 @@ import { FollowUpSpotlight, InteropSpotlight, SentinelSpotlight } from './Spotli
 export function Home() {
   return (
     <>
+      <Opening />
       <Hero />
       <People />
       <Stats />

@@ -7,7 +7,6 @@ import { BreathMark, Logo } from '../components/Logo';
 import { useI18n } from '../i18n';
 import { LOCALES } from '../lib/format';
 import type { Locale } from '../lib/types';
-import { Preloader } from './Preloader';
 
 export function SiteLayout() {
   const { language, setLanguage } = usePrefs();
@@ -37,7 +36,6 @@ export function SiteLayout() {
 
   return (
     <>
-      <Preloader />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-marigold-500 focus:px-4 focus:py-2 focus:text-plum-950">
         {t('site.skipContent')}
       </a>

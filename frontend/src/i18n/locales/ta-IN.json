@@ -781,5 +781,10 @@
   "people.card3Title": "வீட்டில்",
   "people.card3Example": "வீடு திரும்பிய பின் தாயின் மொழியில் வாட்ஸ்அப் சோதனை",
   "people.card3Unlocks": "ஆபத்து அறிகுறிகள் நேரத்தில் கண்டறியப்படுகின்றன",
-  "people.photoCredit": "படங்கள்: Unsplash"
+  "people.photoCredit": "படங்கள்: Unsplash",
+  "opening.left": "பிரசவ",
+  "opening.right": "வார்டு",
+  "opening.tagline": "முதல் மூச்சு, குரலால் பதிவு.",
+  "opening.card": "இந்தியப் பிரசவ வார்டுகளுக்காக, பதினைந்து மொழிகளில்.",
+  "opening.cardSub": "ஒவ்வொரு மதிப்பும் சேமிக்கும் முன் வாசித்துக் காட்டப்படும்."
 }

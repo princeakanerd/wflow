@@ -781,5 +781,10 @@
   "people.card3Title": "ఇంట్లో",
   "people.card3Example": "డిశ్చార్జ్ తర్వాత తల్లి భాషలో వాట్సాప్ పరామర్శ",
   "people.card3Unlocks": "ప్రమాద లక్షణాలు సమయానికి గుర్తించబడతాయి",
-  "people.photoCredit": "చిత్రాలు: Unsplash"
+  "people.photoCredit": "చిత్రాలు: Unsplash",
+  "opening.left": "ప్రసూతి",
+  "opening.right": "వార్డు",
+  "opening.tagline": "మొదటి శ్వాస, గొంతుతో నమోదు.",
+  "opening.card": "భారతీయ ప్రసూతి వార్డుల కోసం, పదిహేను భాషల్లో.",
+  "opening.cardSub": "ప్రతి విలువ సేవ్ చేసే ముందు చదివి వినిపించబడుతుంది."
 }
