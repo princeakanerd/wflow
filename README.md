@@ -1,5 +1,10 @@
 # Pehli Saans · पहली साँस
 
+> [!IMPORTANT]
+> ### ▶️ [Watch the demo video](https://www.youtube.com/watch?v=zRuGxdKqJGc)
+> ### 🌐 [Try it live: pehli-saans.onrender.com](https://pehli-saans.onrender.com)
+> The live demo runs on a free server: the first visit after a quiet spell can take about a minute to wake up. Use Chrome or Edge and allow the microphone. To run it yourself: `docker compose up --build`, then open http://localhost:3000.
+
 **The labour chart that listens.** A voice-first layer for the WHO Labour Care Guide, built for nurses and ANMs in India's public labour rooms. Their hands are gloved and on the mother, so they chart by speaking, in their own language. Every value is read back before it is saved, and the chart speaks up when a WHO limit is crossed. Then it looks ahead, and follows the mother home.
 
 > Prototype with **synthetic data only**. Not a medical device and not for clinical use. The doctor makes every clinical decision.
