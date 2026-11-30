@@ -102,6 +102,12 @@ func (app *Service) UpdateSettings(actor ward.Actor, in SettingsInput) (map[stri
 			}
 		}
 		set(&s.WisprKey, in.WisprKey)
+		// A key belongs to its endpoint: pointing the assistant elsewhere
+		// without a new key drops the old one, so a public demo's key is never
+		// sent to a URL a visitor typed.
+		if in.LLMURL != nil && strings.TrimSpace(*in.LLMURL) != s.LLMURL && in.LLMKey == nil {
+			s.LLMKey = ""
+		}
 		set(&s.LLMURL, in.LLMURL)
 		set(&s.LLMKey, in.LLMKey)
 		set(&s.LLMModel, in.LLMModel)

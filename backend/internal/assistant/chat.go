@@ -85,7 +85,7 @@ func (c *Client) Chat(ctx context.Context, t ChatTurn) (ChatReply, error) {
 	user := fmt.Sprintf("Reply language: %s (%s)\nHer name: %s\nEmergency number: %s\nLanguages she may switch to: %s\nEarlier messages:\n%s\nShe writes now: %s",
 		t.LanguageName, t.Language, t.Name, t.Emergency, t.Languages, recent, t.Message)
 	str := map[string]any{"type": "string"}
-	body, _ := json.Marshal(map[string]any{
+	body, _ := json.Marshal(c.tune(map[string]any{
 		"model": c.Model, "temperature": 0.2, "max_tokens": 500,
 		"messages": []map[string]string{{"role": "system", "content": chatSystem + PostnatalGuide}, {"role": "user", "content": user}},
 		"response_format": map[string]any{"type": "json_schema", "json_schema": map[string]any{"name": "chat", "strict": true,
@@ -95,7 +95,7 @@ func (c *Client) Chat(ctx context.Context, t ChatTurn) (ChatReply, error) {
 					"reply": str, "urgent": map[string]any{"type": "boolean"},
 					"signs":    map[string]any{"type": "array", "items": map[string]any{"type": "string", "enum": DangerGroups}},
 					"language": str, "english": str, "reply_english": str}}}},
-	})
+	}))
 	content, err := c.complete(ctx, body)
 	if err != nil {
 		return ChatReply{}, err

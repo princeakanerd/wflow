@@ -1,7 +1,13 @@
 # One-click public demo on Render (https://render.com): New > Blueprint >
-# pick this repository. Free plan, HTTPS (needed for the microphone), no keys.
+# pick this repository. Free plan, HTTPS (needed for the microphone).
 # The free plan has no persistent disk, so the synthetic ward resets when the
 # service restarts, which suits a demo.
+#
+# The voice assistant and server-side speech recognition use Groq's free API
+# (https://console.groq.com/keys): Render asks for the key twice when the
+# Blueprint is created (once for the assistant, once for Whisper). Leave both
+# empty and the app still runs: charting uses the built-in grammar and the
+# browser's speech recogniser.
 services:
   - type: web
     name: pehli-saans
@@ -16,3 +22,21 @@ services:
         value: "true"
       - key: PEHLI_LOG_LEVEL
         value: info
+      - key: PEHLI_PORT
+        value: "10000"
+      # The assistant: answers questions, reads free speech, the WhatsApp chat.
+      - key: PEHLI_LLM_URL
+        value: https://api.groq.com/openai/v1/chat/completions
+      - key: PEHLI_LLM_MODEL
+        value: openai/gpt-oss-120b
+      - key: PEHLI_LLM_REASONING_EFFORT
+        value: low
+      - key: PEHLI_LLM_KEY
+        sync: false
+      # Speech recognition: Whisper large-v3-turbo on Groq.
+      - key: PEHLI_OPENAI_STT_URL
+        value: https://api.groq.com/openai/v1
+      - key: PEHLI_OPENAI_STT_MODEL
+        value: whisper-large-v3-turbo
+      - key: PEHLI_OPENAI_STT_KEY
+        sync: false

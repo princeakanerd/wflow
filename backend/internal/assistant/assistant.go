@@ -28,6 +28,22 @@ type Client struct {
 	Key   string
 	Model string
 	HTTP  *http.Client
+	// Reasoning, when set (low, medium or high), is sent as reasoning_effort
+	// for hosted reasoning models such as gpt-oss on Groq, whose thinking
+	// counts against max_tokens; the limit is raised to leave room for it.
+	Reasoning string
+}
+
+// tune adds the options a hosted reasoning model needs to a request body.
+func (c *Client) tune(body map[string]any) map[string]any {
+	if c.Reasoning == "" {
+		return body
+	}
+	body["reasoning_effort"] = c.Reasoning
+	if n, ok := body["max_tokens"].(int); ok {
+		body["max_tokens"] = n + 2048
+	}
+	return body
 }
 
 // Turn is one reply to understand.
@@ -69,7 +85,7 @@ func (c *Client) Understand(ctx context.Context, t Turn) (Understanding, error) 
 	}
 	user := fmt.Sprintf("Her language: %s (%s)\nQuestion asked: %s\nHer reply: %s\nEmergency number: %s\nAdvice text you may use: %s",
 		t.LanguageName, t.Language, t.Question, t.Reply, t.Emergency, t.Counselling)
-	body, _ := json.Marshal(map[string]any{
+	body, _ := json.Marshal(c.tune(map[string]any{
 		"model":       c.Model,
 		"temperature": 0,
 		"max_tokens":  300,
@@ -81,7 +97,7 @@ func (c *Client) Understand(ctx context.Context, t Turn) (Understanding, error) 
 					"urgent": map[string]any{"type": "boolean"},
 					"asked":  map[string]any{"type": "boolean"},
 					"reply":  map[string]any{"type": "string"}}}}},
-	})
+	}))
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.URL, bytes.NewReader(body))
 	if err != nil {
 		return Understanding{}, err

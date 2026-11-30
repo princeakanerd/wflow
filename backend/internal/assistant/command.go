@@ -77,7 +77,7 @@ func (c *Client) ReadCommand(ctx context.Context, in CommandContext) (CommandRea
 	user := fmt.Sprintf("Occupied beds: %s\nReply language: %s\nWaiting for completion: %s\nA read-back is waiting for yes or no: %v\nShe said: %s",
 		in.Beds, in.LanguageName+" ("+in.Language+")", orNone(in.Pending), in.ReadbackShown, in.Said)
 	num := map[string]any{"type": []string{"number", "null"}}
-	body, _ := json.Marshal(map[string]any{
+	body, _ := json.Marshal(c.tune(map[string]any{
 		"model": c.Model, "temperature": 0, "max_tokens": 320,
 		"messages": []map[string]string{{"role": "system", "content": commandSystem}, {"role": "user", "content": user}},
 		"response_format": map[string]any{"type": "json_schema", "json_schema": map[string]any{"name": "command", "strict": true,
@@ -91,7 +91,7 @@ func (c *Client) ReadCommand(ctx context.Context, in CommandContext) (CommandRea
 						"required": []string{"field", "value", "value2", "text"},
 						"properties": map[string]any{"field": map[string]any{"type": "string", "enum": Fields},
 							"value": num, "value2": num, "text": map[string]any{"type": "string"}}}}}}}},
-	})
+	}))
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.URL, bytes.NewReader(body))
 	if err != nil {
 		return CommandReading{}, err

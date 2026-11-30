@@ -557,7 +557,7 @@ func (app *Service) assistantClient() *assistant.Client {
 	if st.LLMURL == "" {
 		return nil
 	}
-	return &assistant.Client{URL: st.LLMURL, Key: st.LLMKey, Model: st.LLMModel}
+	return &assistant.Client{URL: st.LLMURL, Key: st.LLMKey, Model: st.LLMModel, Reasoning: app.llmReasoning}
 }
 
 // readReply decides a typed or spoken reply [BFR-FUP-07, BFR-FUP-10]. The

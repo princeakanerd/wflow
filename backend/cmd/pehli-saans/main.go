@@ -113,7 +113,7 @@ func run() error {
 	if cfg.Voice.TranslateURL != "" {
 		app = app.WithTranslator(translate.NewHTTP(cfg.Voice.TranslateURL, cfg.Voice.Timeout))
 	}
-	app = app.WithFollowUps(followUpConfig(cfg.FollowUp)).WithFacilityRegistryID(cfg.HFRID).WithWisprURL(cfg.WisprURL)
+	app = app.WithFollowUps(followUpConfig(cfg.FollowUp)).WithFacilityRegistryID(cfg.HFRID).WithWisprURL(cfg.WisprURL).WithLLMReasoning(cfg.LLMReasoning)
 	if app, err = app.WithSettings(cfg.SettingsFile, service.Settings{WisprKey: cfg.WisprKey,
 		LLMURL: cfg.LLMURL, LLMKey: cfg.LLMKey, LLMModel: cfg.LLMModel}); err != nil {
 		return err

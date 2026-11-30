@@ -109,6 +109,12 @@ func (app *Service) currentSettings() Settings {
 	return app.settings.get()
 }
 
+// WithLLMReasoning sets the reasoning effort sent to a hosted reasoning model.
+func (app *Service) WithLLMReasoning(effort string) *Service {
+	app.llmReasoning = effort
+	return app
+}
+
 // WithWisprURL overrides the Wispr Flow API endpoint (tests, proxies).
 func (app *Service) WithWisprURL(url string) *Service {
 	app.wisprURL = url

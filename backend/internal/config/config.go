@@ -86,6 +86,7 @@ type Config struct {
 	SettingsFile             string
 	WisprKey, WisprURL       string
 	LLMURL, LLMKey, LLMModel string
+	LLMReasoning             string // reasoning_effort for hosted reasoning models (PEHLI_LLM_REASONING_EFFORT)
 	ABDM                     ABDM
 }
 
@@ -186,6 +187,11 @@ func Load(getenv func(string) string) (Config, error) {
 	c.SettingsFile = or("PEHLI_SETTINGS_FILE", filepath.Join(filepath.Dir(c.DB), "settings.json"))
 	c.WisprKey, c.WisprURL = strings.TrimSpace(getenv("PEHLI_WISPR_API_KEY")), strings.TrimSpace(getenv("PEHLI_WISPR_URL"))
 	c.LLMURL, c.LLMKey, c.LLMModel = strings.TrimSpace(getenv("PEHLI_LLM_URL")), getenv("PEHLI_LLM_KEY"), strings.TrimSpace(getenv("PEHLI_LLM_MODEL"))
+	switch c.LLMReasoning = strings.ToLower(strings.TrimSpace(getenv("PEHLI_LLM_REASONING_EFFORT"))); c.LLMReasoning {
+	case "", "low", "medium", "high":
+	default:
+		return Config{}, errors.New("PEHLI_LLM_REASONING_EFFORT must be low, medium or high")
+	}
 	c.ABDM = ABDM{Gateway: strings.TrimRight(or("PEHLI_ABDM_GATEWAY", "https://dev.abdm.gov.in/api/hiecm"), "/"),
 		ClientID: strings.TrimSpace(getenv("PEHLI_ABDM_CLIENT_ID")), ClientSecret: getenv("PEHLI_ABDM_CLIENT_SECRET"),
 		CMID: or("PEHLI_ABDM_CM_ID", "sbx"), JWKSURL: strings.TrimSpace(getenv("PEHLI_ABDM_JWKS_URL"))}

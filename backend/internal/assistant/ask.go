@@ -50,13 +50,13 @@ func (c *Client) Ask(ctx context.Context, q Question) (SpokenAnswer, error) {
 	}
 	user := fmt.Sprintf("Reply language: %s (%s)\nThe nurse asks: %s", q.LanguageName, q.Language, q.Said)
 	str := map[string]any{"type": "string"}
-	body, _ := json.Marshal(map[string]any{
+	body, _ := json.Marshal(c.tune(map[string]any{
 		"model": c.Model, "temperature": 0, "max_tokens": 350,
 		"messages": []map[string]string{{"role": "system", "content": askSystem + q.Chart}, {"role": "user", "content": user}},
 		"response_format": map[string]any{"type": "json_schema", "json_schema": map[string]any{"name": "answer", "strict": true,
 			"schema": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"answer", "english", "bed"},
 				"properties": map[string]any{"answer": str, "english": str, "bed": map[string]any{"type": "integer"}}}}},
-	})
+	}))
 	content, err := c.complete(ctx, body)
 	if err != nil {
 		return SpokenAnswer{}, err

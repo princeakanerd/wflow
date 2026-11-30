@@ -38,12 +38,13 @@ type Store interface {
 }
 
 type Service struct {
-	store      Store
-	voice      speech.Provider
-	clock      func() time.Time
-	voiceSlots chan struct{}
-	metrics    *telemetry.Registry
-	translator translate.Translator
+	store        Store
+	voice        speech.Provider
+	llmReasoning string
+	clock        func() time.Time
+	voiceSlots   chan struct{}
+	metrics      *telemetry.Registry
+	translator   translate.Translator
 	// receiptRetention bounds the receipts table; lastPrune throttles it.
 	receiptRetention time.Duration
 	pruneMu          sync.Mutex

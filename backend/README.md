@@ -72,6 +72,7 @@ Every response carries `X-Request-ID` (a valid incoming value is reused) and err
 | `PEHLI_HFR_ID` | The facility's ABDM Health Facility Registry ID, carried in ABDM-profiled FHIR exports. |
 | `PEHLI_WISPR_API_KEY`, `_URL` | Wispr Flow API for in-app push-to-talk dictation (or set the key in System → Connections). Without it, the ward's recogniser transcribes. |
 | `PEHLI_LLM_URL`, `_MODEL`, `_KEY` | The follow-up assistant: any OpenAI-compatible chat endpoint, e.g. a local llama.cpp server (or set it in System → Connections). |
+| `PEHLI_LLM_REASONING_EFFORT` | `low`, `medium` or `high` for a hosted reasoning model (e.g. `openai/gpt-oss-120b` on Groq, as in `render.yaml`): sent as `reasoning_effort`, with room added to `max_tokens` for its thinking. |
 | `PEHLI_MACOS_SAY` | macOS Indian voices (auto-detected on a Mac; `off` disables). |
 | `PEHLI_MMS_TTS_URL` | Opt-in Meta MMS voices for Punjabi, Assamese and Odia (tools/mms-tts; CC-BY-NC, demonstrations only). |
 | `PEHLI_SETTINGS_FILE` | Where keys set from the app are kept (default beside the database, mode 0600). |
