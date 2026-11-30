@@ -23,7 +23,7 @@ test('the ward board shows every bed and its state', async ({ page }) => {
     await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
   }
   // Each card carries the name, the alert and the latest readings at a glance.
-  const pooja = page.getByRole('button', { name: /Bed 4.*Pooja.*1 alert/ });
+  const pooja = page.getByRole('button', { name: /Bed 4.*1 alert.*Pooja/ });
   await expect(pooja).toBeVisible();
   await expect(pooja).toContainText(/FHR.*bpm/);
   await expect(pooja).toContainText(/Cervix.*cm/);
@@ -53,6 +53,15 @@ test('a spoken reading is read back, confirmed and charted', async ({ page }) =>
   await expect(page.getByRole('button', { name: /Bed 3.*Meena/ })).toBeVisible();
 });
 
+test('"Yes, confirm." said after the read-back saves it', async ({ page }) => {
+  await page.goto('/app');
+  await command(page, 'Bed teen, dhadkan ek sau chalis');
+  const card = page.getByRole('alertdialog', { name: 'Confirm the read-back' });
+  await expect(card.getByRole('button', { name: /Haan/ })).toBeEnabled();
+  await command(page, 'Yes, confirm.');
+  await expect(page.getByText('Saved and time-stamped.')).toBeVisible();
+});
+
 test('"nahi" cancels without saving', async ({ page }) => {
   await page.goto('/app');
   await command(page, 'Bed do, dhadkan ek sau tees');
@@ -70,8 +79,12 @@ test('questions are answered from the chart, and a reading without a bed asks wh
 
   await command(page, 'dhadkan ek sau chalis');
   await expect(page.getByText('Which bed? Say or tap the bed number first.')).toBeVisible();
-  await page.getByRole('button', { name: '3', exact: true }).click();
-  await expect(page.getByLabel('Type a command')).toHaveValue(/^Bed 3, /);
+  // Tapping the bed sends the reading with it: straight to the read-back.
+  await page.getByRole('button', { name: 'Bed 3', exact: true }).click();
+  const card = page.getByRole('alertdialog', { name: 'Confirm the read-back' });
+  await expect(card).toContainText('Bed 3, Meena');
+  await expect(card).toContainText('140');
+  await card.getByRole('button', { name: /Nahi/ }).click();
 });
 
 test('the Sentinel, alerts and their actions work on a stalled labour', async ({ page, request }) => {
@@ -183,4 +196,27 @@ test('the ward app meets WCAG 2.1 AA in another language too, Sentinel cards inc
   await page.goto('/app/bed/4');
   await expect(page.getByRole('region', { name: hi['bed.sentinelAria']! })).toBeVisible();
   await expectAccessible(page);
+});
+
+test('a remark about a mother is answered, flagged when urgent, and saved as a note on tap', async ({ page }) => {
+  await page.goto('/app/bed/3');
+  await expect(page.getByRole('heading', { name: 'Meena' })).toBeVisible();
+  const encounterId = await page.evaluate(async () => {
+    const r = await fetch('/api/v1/ward');
+    const w = (await r.json()) as { beds: { bed: number; encounter?: { id: string } }[] };
+    return w.beds.find((b) => b.bed === 3)!.encounter!.id;
+  });
+  // The local model is not part of this run: stand in for its reply.
+  await page.route('**/api/v1/voice/interpret', (route) =>
+    route.fulfill({ json: { intent: 'assistant', kind: 'note', urgent: true, bed: 3, name: 'Meena', encounterId,
+      said: 'Meena is on emergency', language: 'en-IN', reply: 'Meena in bed 3 is on emergency. Call the doctor now.' } }));
+  await command(page, 'Meena is on emergency');
+  await expect(page.getByText('Urgent: call the doctor')).toBeVisible();
+  await expect(page.getByText('Meena in bed 3 is on emergency. Call the doctor now.')).toBeVisible();
+  await expect(page.getByText('That is not on the chart')).toBeHidden();
+  expect((await spoken(page)).some((s) => s.text.includes('Call the doctor'))).toBe(true);
+  await page.getByRole('button', { name: 'Save note for Meena (bed 3)' }).click();
+  await expect(page.getByText("Note saved to Meena's chart.")).toBeVisible();
+  const notes = page.getByRole('region', { name: 'Notes' });
+  await expect(notes).toContainText('Meena is on emergency');
 });

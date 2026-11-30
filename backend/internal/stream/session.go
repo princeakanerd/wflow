@@ -2,7 +2,9 @@ package stream
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -88,7 +90,11 @@ type session struct {
 	start   Start
 	vad     *VAD
 
-	utterance     int
+	utterance int
+	// streamID makes each mic connection's keys unique: the utterance
+	// counter restarts at 1 on every connection while the session stays
+	// the same, so "session-u1" alone collided with the previous press.
+	streamID      string
 	lastPartialMs int
 	finals        chan job
 	partials      chan job
@@ -335,7 +341,12 @@ func (s *session) final(ctx context.Context, j job) {
 		result any
 		t      speech.Transcription
 	}
-	key := fmt.Sprintf("%s-u%d", s.start.SessionID, j.utterance)
+	if s.streamID == "" {
+		b := make([]byte, 6)
+		_, _ = rand.Read(b)
+		s.streamID = hex.EncodeToString(b)
+	}
+	key := fmt.Sprintf("%s-%s-u%d", s.start.SessionID, s.streamID, j.utterance)
 	o, err := retryBusy(ctx, s.limits.BusyRetryUntil, func() (out, error) {
 		r, t, err := s.engine.Command(ctx, key, wav, s.start)
 		return out{r, t}, err

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"pehli-saans/backend/internal/assistant"
 	"pehli-saans/backend/internal/fault"
 	"pehli-saans/backend/internal/i18n"
 	"pehli-saans/backend/internal/input"
@@ -87,14 +88,36 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 		// [BFR-LNG-17].
 		in.Confidence = nil
 	}
-	cmd := speech.InterpretLocale(in.Transcript, in.Language, captured, speech.Options{
-		Speech: in.Kind == "speech" || in.Kind == "dictation", Confidence: in.Confidence,
-		Unvalidated: in.Kind == "speech" && !speech.SupportedLocale(in.Language)})
-	if in.ProposalID != "" && cmd.Intent != "confirm" && cmd.Intent != "cancel" {
+	opts := speech.Options{Speech: in.Kind == "speech" || in.Kind == "dictation", Confidence: in.Confidence,
+		Unvalidated: in.Kind == "speech" && !speech.SupportedLocale(in.Language)}
+	var cmd speech.Command
+	var reading *assistant.CommandReading
+	understood := false
+	if in.ProposalID != "" {
 		// A read-back is waiting: a bare yes or no in any language answers
-		// it, whatever language the nurse selected ("ha" with English set).
+		// it at once, whatever language the nurse selected.
 		if intent := universalReply(in.Transcript); intent != "" {
-			cmd = speech.Command{Intent: intent}
+			cmd, understood = speech.Command{Intent: intent}, true
+		}
+	}
+	if !understood && in.Kind != "fixture" {
+		// The language model reads the command and asks only for what is
+		// missing [BFR-LNG-21]; without it, the grammar below decides.
+		var reply map[string]any
+		cmd, reply, understood, reading = app.understandCommand(ctx, state, &in, captured, now, opts)
+		if reply != nil {
+			return tag(reply), nil
+		}
+	}
+	if !understood {
+		cmd = speech.InterpretLocale(in.Transcript, in.Language, captured, opts)
+		if in.ProposalID != "" && cmd.Intent != "confirm" && cmd.Intent != "cancel" {
+			if intent := universalReply(in.Transcript); intent != "" {
+				cmd = speech.Command{Intent: intent}
+			}
+		}
+		if cmd.Intent == "record" {
+			app.pendingCommands.clear(in.SessionID)
 		}
 	}
 	app.metrics.Inc("pehli_interpretations_total", "Transcripts interpreted by resulting intent.", "intent", cmd.Intent)
@@ -155,6 +178,13 @@ func (app *Service) interpret(ctx context.Context, actor ward.Actor, key, operat
 					texts[l] = i18n.Get(l).Phrases[id]
 				}
 				return tag(map[string]any{"intent": "phrase", "phrase": id, "texts": texts}), nil
+			}
+		}
+		if reading != nil && (cmd.Intent == "other" || cmd.Intent == "clarify" && (reading.Intent == "note" || cmd.Code == "REPEAT_COMMAND")) {
+			// Not a chart command: answer what she said instead of
+			// "that is not on the chart" [BFR-LNG-22].
+			if reply := assistantReply(state, in, *reading, now); reply != nil {
+				return tag(reply), nil
 			}
 		}
 		if detection.Method == "" {
@@ -260,12 +290,18 @@ var romanReplies = map[string]string{
 	"ha": "confirm", "haa": "confirm", "haan": "confirm", "han": "confirm", "hanji": "confirm", "haanji": "confirm",
 	"ha ji": "confirm", "haan ji": "confirm", "ji": "confirm", "ji haan": "confirm", "yes": "confirm", "yeah": "confirm",
 	"yep": "confirm", "ok": "confirm", "okay": "confirm", "theek hai": "confirm", "thik hai": "confirm", "sahi": "confirm",
-	"sahi hai": "confirm", "correct": "confirm", "right": "confirm", "save": "confirm", "save it": "confirm", "ho": "confirm",
+	"sahi hai": "confirm", "correct": "confirm", "right": "confirm", "save": "confirm", "save it": "confirm", "ho": "confirm", "confirm": "confirm", "confirmed": "confirm",
 	"aam": "confirm", "avunu": "confirm", "houdu": "confirm", "athe": "confirm", "hoy": "confirm",
 	"na": "cancel", "naa": "cancel", "nahi": "cancel", "nahin": "cancel", "nahi ji": "cancel", "no": "cancel", "nope": "cancel",
 	"galat": "cancel", "galat hai": "cancel", "wrong": "cancel", "cancel": "cancel", "mat karo": "cancel", "illai": "cancel",
 	"kadu": "cancel", "illa": "cancel", "nako": "cancel",
 }
+
+// replyFillers are words said around a yes or no that do not change it.
+var replyFillers = map[string]bool{"confirm": true, "confirmed": true, "please": true, "it": true, "that": true, "is": true,
+	"karo": true, "kar": true, "do": true, "dijiye": true, "kijiye": true, "hai": true, "ji": true, "bilkul": true,
+	"sister": true, "ma'am": true, "madam": true, "go": true, "ahead": true, "this": true, "save": true, "yes": true,
+	"sahi": true, "theek": true, "thik": true}
 
 // universalReply recognises a bare yes or no in any of the fifteen
 // languages: the catalogues' own Yes and No, and romanReplies. It is only
@@ -276,6 +312,24 @@ func universalReply(text string) string {
 	t = strings.Join(strings.Fields(strings.NewReplacer(",", " ", "!", " ", ".", " ").Replace(t)), " ")
 	if intent, ok := romanReplies[t]; ok {
 		return intent
+	}
+	// A yes or no with the usual words around it ("yes, confirm", "haan
+	// save karo", "no, cancel it"): every word is a reply word or a filler,
+	// and all the reply words agree.
+	got := ""
+	for _, w := range strings.Fields(t) {
+		intent, reply := romanReplies[w]
+		switch {
+		case reply && (got == "" || got == intent):
+			got = intent
+		case reply:
+			return "" // "yes no": ask again
+		case !replyFillers[w]:
+			return ""
+		}
+	}
+	if got != "" {
+		return got
 	}
 	for _, l := range i18n.Locales() {
 		c := i18n.Get(l)

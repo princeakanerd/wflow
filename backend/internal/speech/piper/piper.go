@@ -39,6 +39,25 @@ var DefaultVoices = map[string]string{
 	"ml-IN": "ml_IN-meera-medium", "ne-IN": "ne_NP-google-medium", "ur-IN": "ur_PK-aegis_female-medium",
 	"te-IN": "te_IN-padmavathi-medium", "ta-IN": "ta_IN-google-medium", "kn-IN": "kn_IN-google-medium",
 	"bn-IN": "bn_BD-google-medium",
+	// No open Sindhi voice exists. Sindhi shares the Urdu alphabet but for
+	// a few letters, which sindhiForUrdu maps to their nearest Urdu sound:
+	// natural speech with an Urdu accent, instead of eSpeak.
+	"sd-IN": "ur_PK-aegis_female-medium",
+}
+
+// sindhiLetters maps letters Sindhi adds to the Urdu alphabet onto the
+// nearest Urdu letter or pair.
+var sindhiLetters = strings.NewReplacer(
+	"ڪ", "ک", "ڳ", "گ", "ڱ", "نگ", "ٻ", "ب", "ڀ", "بھ", "ڄ", "ج", "ڃ", "نج", "ٽ", "ٹ", "ٿ", "ٹھ",
+	"ڊ", "ڈ", "ڌ", "دھ", "ڏ", "د", "ڍ", "ڈھ", "ڙ", "ڑ", "ڻ", "ن", "ڦ", "پھ", "ڇ", "چھ", "ڙھ", "ڑھ",
+)
+
+// textFor adapts text to the voice that reads it.
+func textFor(locale, text string) string {
+	if locale == "sd-IN" {
+		return sindhiLetters.Replace(text)
+	}
+	return text
 }
 
 func New(base string, voices map[string]string, timeout time.Duration) *Client {
@@ -89,7 +108,7 @@ func (c *Client) Synthesize(ctx context.Context, text, locale string) ([]byte, e
 	if err := c.requireVoice(ctx, voice); err != nil {
 		return nil, err
 	}
-	req0 := map[string]any{"text": text, "voice": voice}
+	req0 := map[string]any{"text": textFor(locale, text), "voice": voice}
 	if r := speech.RateFrom(ctx); r != 1 {
 		req0["length_scale"] = 1 / r // Piper: larger is slower
 	}

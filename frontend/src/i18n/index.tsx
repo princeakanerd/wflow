@@ -1,3 +1,4 @@
+import { setDateLocale } from '../lib/format';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError } from '../lib/api';
 import { isBP, isRTL, minutesBetween } from '../lib/format';
@@ -67,6 +68,12 @@ function makeI18n(locale: Locale, catalog: Catalog): I18n {
     const h = Math.floor(m / 60);
     const rest = m % 60;
     if (h === 0) return `${rest} ${t('time.min')}`;
+    // A day or more: days (and hours while under three days), not "264 h".
+    if (h >= 24) {
+      const d = Math.floor(h / 24);
+      const hh = h % 24;
+      return d < 3 && hh ? `${d} ${t('time.d')} ${hh} ${t('time.h')}` : `${d} ${t('time.d')}`;
+    }
     if (rest === 0) return `${h} ${t('time.h')}`;
     return `${h} ${t('time.h')} ${rest} ${t('time.min')}`;
   };
@@ -143,7 +150,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     };
   }, [language]);
 
-  const value = useMemo(() => makeI18n(language, loaded.locale === language ? loaded.catalog : (cache.get(language) ?? loaded.catalog)), [language, loaded]);
+  const value = useMemo(() => (setDateLocale(language), makeI18n(language, loaded.locale === language ? loaded.catalog : (cache.get(language) ?? loaded.catalog))), [language, loaded]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

@@ -9,7 +9,7 @@ import { useCapabilities, useConfig, useLanguages, useProviders, useSettings } f
 import { usePrefs } from './prefs';
 
 export function SystemPage() {
-  const { t, role, indianCount, describeError } = useI18n();
+  const { t, role, indianCount, field, liquor, describeError } = useI18n();
   const caps = useCapabilities();
   const providers = useProviders();
   const languages = useLanguages();
@@ -81,17 +81,35 @@ export function SystemPage() {
 
       <section className="rounded-[26px] bg-white p-6 shadow-sm dark:bg-plum-900">
         <h2 className="font-display text-3xl text-plum-900 dark:text-paper-50">{t('system.clinicalProfile')}</h2>
-        <p className="mt-1 text-sm text-ink-soft dark:text-paper-300">{String(config.data?.source ?? '')} · {String(config.data?.clinicalValidation ?? '')}</p>
-        <ul className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-2" dir="ltr">
+        <p className="mt-1 text-sm text-ink-soft dark:text-paper-300">{t('system.profileNote')}</p>
+        <ul className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-2">
           {rules.map((r) => (
-            <li key={String(r.id)} className="rounded-2xl bg-plum-900/[0.04] px-4 py-3 font-mono text-xs dark:bg-white/5">
-              <span className="font-semibold text-plum-700 dark:text-marigold-300">{String(r.id)}</span> {JSON.stringify({ ...r, id: undefined }).replace(/[{}"]/g, '').replace(/,/g, ' · ')}
+            <li key={String(r.id)} className="flex items-baseline justify-between gap-3 rounded-2xl bg-plum-900/[0.04] px-4 py-3 text-sm dark:bg-white/5">
+              <span className="font-semibold text-plum-800 dark:text-marigold-300">{field(String(r.field ?? r.id))}</span>
+              <span className="font-mono text-xs tabular-nums text-ink-soft dark:text-paper-300" dir="ltr">{ruleSummary(r, liquor)}</span>
             </li>
           ))}
         </ul>
       </section>
     </div>
   );
+}
+
+/** A rule's thresholds without its JSON: "▲ ≥160 · ▼ <110 bpm". */
+function ruleSummary(r: Record<string, unknown>, liquor: (k: string) => string): string {
+  const sym = (v: unknown) => String(v).replace('>=', '≥').replace('<=', '≤');
+  const unit = r.unit ? ` ${String(r.unit)}` : '';
+  const parts: string[] = [];
+  if (r.high !== undefined) parts.push(`▲ ${sym(r.high)}`);
+  if (r.low !== undefined) parts.push(`▼ ${sym(r.low)}`);
+  if (r.systolicHigh !== undefined) parts.push(`▲ ${sym(r.systolicHigh)}/${sym(r.diastolicHigh)}`);
+  if (r.systolicLow !== undefined) parts.push(`▼ ${sym(r.systolicLow)}`);
+  if (r.flags) parts.push((r.flags as string[]).map(liquor).join(', '));
+  if (r.nulliparousMinutes !== undefined) parts.push(`${String(r.nulliparousMinutes)} / ${String(r.multiparousMinutes)} min`);
+  if (r.lagMinutes && typeof r.lagMinutes === 'object') {
+    parts.push(Object.entries(r.lagMinutes as Record<string, number>).map(([cm, m]) => `${cm}cm ${m}′`).join(' · '));
+  }
+  return parts.join(' · ') + unit;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {

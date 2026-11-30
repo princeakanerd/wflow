@@ -96,6 +96,16 @@ export function useInterpret() {
   });
 }
 
+/** Saves what the nurse said about a mother as a note on her chart. */
+export function useAddNote() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ encounterId, ...body }: { encounterId: string; text: string; language: string; kind: 'progress'; source: 'typed' | 'dictated' }) =>
+      post<{ note: unknown }>(`/encounters/${encounterId}/notes`, body),
+    onSuccess: refresh,
+  });
+}
+
 export function useProposalAction() {
   const refresh = useRefresh();
   return useMutation({
@@ -158,6 +168,15 @@ export function useFollowUpReply() {
 }
 
 /** The mother's language on a follow-up, as pressing 9 on a call sets it. */
+/** A follow-up conversation in the nurse's language (message id -> text). */
+export const useFollowUpTranslation = (followUpId: string, language: string, enabled: boolean, revision: number) =>
+  useQuery({
+    queryKey: ['followup-translation', followUpId, language, revision],
+    queryFn: ({ signal }) =>
+      get<{ messages: Record<string, string> }>(`/followups/${followUpId}/translation?language=${encodeURIComponent(language)}`, signal),
+    enabled,
+  });
+
 export function useFollowUpLanguage() {
   const refresh = useRefresh();
   return useMutation({

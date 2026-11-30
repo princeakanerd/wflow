@@ -16,7 +16,7 @@ type DetailTab = 'chart' | 'vitals' | 'care';
 
 export function BedDetail({ bed, asOf }: { bed: BedView; asOf: string }) {
   const { language } = usePrefs();
-  const { t, ago, duration, field, stage, value: formatValue, describeError } = useI18n();
+  const { t, ago, duration, field, fieldShort, stage, value: formatValue, describeError } = useI18n();
   const e = bed.encounter!;
   const report = useReport(e.id);
   const [tab, setTab] = useState<DetailTab>('chart');
@@ -66,22 +66,38 @@ export function BedDetail({ bed, asOf }: { bed: BedView; asOf: string }) {
         </div>
       </header>
 
-      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        {snapshotFields.map((f) => {
-          const o = bed.latest?.[f];
-          return (
-            <div key={f} className="rounded-2xl border border-plum-900/8 bg-white px-4 py-3 dark:border-white/10 dark:bg-plum-900">
-              <dt className="truncate text-[11px] font-medium uppercase tracking-wide text-ink-soft dark:text-paper-300">{field(f)}</dt>
-              <dd className="mt-1 text-xl font-bold tabular-nums leading-none text-plum-900 dark:text-paper-50">
-                {o ? formatValue(o.field, o.value) : <span className="font-normal text-ink-soft dark:text-paper-400">—</span>}
-              </dd>
-              <dd className="mt-1 truncate text-[11px] text-ink-soft dark:text-paper-300">
-                {o ? `${clock(o.observedAt)} · ${ago(o.observedAt, asOf)}` : t('bed.neverRecorded')}
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
+      {/* The values alone; when each was taken sits beside them, not in the cards. */}
+      <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_15rem]">
+        <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {snapshotFields.map((f) => {
+            const o = bed.latest?.[f];
+            return (
+              <div key={f} className="rounded-2xl border border-plum-900/8 bg-white px-4 py-3 dark:border-white/10 dark:bg-plum-900">
+                <dt className="truncate text-[11px] font-medium uppercase tracking-wide text-ink-soft dark:text-paper-300">{field(f)}</dt>
+                <dd className="mt-1.5 text-xl font-bold tabular-nums leading-none text-plum-900 dark:text-paper-50">
+                  {o ? formatValue(o.field, o.value) : <span className="font-normal text-ink-soft dark:text-paper-400">—</span>}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+        <section aria-label={t('bed.lastRecorded')} className="rounded-2xl border border-plum-900/8 bg-white px-4 py-3 dark:border-white/10 dark:bg-plum-900">
+          <h2 className="text-[11px] font-medium uppercase tracking-wide text-ink-soft dark:text-paper-300">{t('bed.lastRecorded')}</h2>
+          <dl className="mt-1.5 space-y-1 text-xs">
+            {snapshotFields.map((f) => {
+              const o = bed.latest?.[f];
+              return (
+                <div key={f} className="flex justify-between gap-2">
+                  <dt className="truncate text-ink-soft dark:text-paper-300">{fieldShort(f)}</dt>
+                  <dd className="shrink-0 tabular-nums text-plum-900 dark:text-paper-100" title={o ? clock(o.observedAt) : undefined}>
+                    {o ? ago(o.observedAt, asOf) : t('bed.neverRecorded')}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </section>
+      </div>
 
       {(bed.insights?.length ?? 0) > 0 && <Insights insights={bed.insights!} />}
 
@@ -165,7 +181,7 @@ export function BedDetail({ bed, asOf }: { bed: BedView; asOf: string }) {
               <div key={o.id} className="rounded-xl bg-plum-900/[0.035] px-3.5 py-2.5 dark:bg-white/5">
                 <dt className="truncate text-xs text-ink-soft dark:text-paper-300">{field(o.field)}</dt>
                 <dd className="mt-0.5 text-lg font-semibold tabular-nums">{formatValue(o.field, o.value)}</dd>
-                <dd className="text-xs text-ink-soft dark:text-paper-300">{clock(o.observedAt)} · {ago(o.observedAt, asOf)}</dd>
+                <dd className="text-xs text-ink-soft dark:text-paper-300" title={clock(o.observedAt)}>{ago(o.observedAt, asOf)}</dd>
               </div>
             ))}
           </dl>
@@ -173,6 +189,20 @@ export function BedDetail({ bed, asOf }: { bed: BedView; asOf: string }) {
       )}
 
       {tab === 'care' && <CarePanel bed={bed} />}
+
+      {(report.data?.notes?.length ?? 0) > 0 && (
+        <section aria-label={t('bed.notes')} className="rounded-[22px] border border-plum-900/8 bg-white p-5 shadow-xs dark:border-white/10 dark:bg-plum-900">
+          <h2 className="font-display text-2xl text-plum-900 dark:text-paper-50">{t('bed.notes')}</h2>
+          <ul className="mt-3 space-y-2">
+            {[...(report.data?.notes ?? [])].reverse().map((n) => (
+              <li key={n.id} className="rounded-xl bg-plum-900/[0.035] px-4 py-2.5 dark:bg-white/5">
+                <p lang={n.language} className="text-base leading-snug">{n.text}</p>
+                <p className="mt-0.5 text-xs text-ink-soft dark:text-paper-300" title={clock(n.createdAt)}>{ago(n.createdAt, asOf)}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </article>
   );
 }
@@ -185,18 +215,16 @@ function Insights({ insights }: { insights: Insight[] }) {
       {insights.map((i) => (
         <div key={i.code + (i.alertIds?.join() ?? '')} className={clsx('rounded-2xl border p-4', i.level === 'watch' ? 'border-marigold-600/20 bg-marigold-300 text-plum-950' : 'border-plum-700 bg-plum-800 text-paper-50')}>
           <p className="eyebrow flex items-center gap-1.5"><Sparkle size={13} /> {i.level === 'watch' ? t('bed.sentinelWatch') : t('bed.sentinelReferral')}</p>
-          <p className="mt-1.5 text-base font-semibold leading-snug">{pick(i.messages, language)}</p>
-          {language !== 'en-IN' && <p className="mt-1 text-xs opacity-80">{i.messages['en-IN']}</p>}
+          <p className="mt-1.5 text-base font-semibold leading-snug" title={i.source ? t('bed.sourcePrefix', { source: i.source }) : undefined}>{pick(i.messages, language)}</p>
           {i.level === 'watch' && i.thresholdMinutes && (
             <div className="mt-2.5">
               <div className="h-1.5 overflow-hidden rounded-full bg-plum-950/15" role="progressbar" aria-valuemin={0} aria-valuemax={i.thresholdMinutes}
                 aria-valuenow={Math.round(i.elapsedMinutes ?? 0)} aria-label={t('bed.progressAria')}>
                 <div className="h-full rounded-full bg-plum-900" style={{ width: `${Math.min(100, ((i.elapsedMinutes ?? 0) / i.thresholdMinutes) * 100)}%` }} />
               </div>
-              <p className="mt-1.5 text-xs opacity-85">{t('bed.thresholdAt', { duration: duration(i.thresholdMinutes), time: clock(i.thresholdAt) })} · {i.basis}</p>
+              <p className="mt-1.5 text-xs opacity-85" title={i.basis}>{t('bed.thresholdAt', { duration: duration(i.thresholdMinutes), time: clock(i.thresholdAt) })}</p>
             </div>
           )}
-          {i.source && <p className="mt-1.5 text-[11px] opacity-75">{t('bed.sourcePrefix', { source: i.source })}</p>}
           {i.level === 'ready' && <p className="mt-1.5 text-xs opacity-85">{t('bed.sentinelReadyHint')}</p>}
         </div>
       ))}
@@ -231,11 +259,11 @@ function AlertList({ alerts }: { alerts: Alert[] }) {
                     {active ? <AlertTriangle size={16} /> : <Check size={16} />}{alertLabel(a.code)}
                   </p>
                   <p className="mt-0.5 text-xs text-ink-soft dark:text-paper-300">
-                    {a.source.field !== 'stage' && `${formatValue(a.source.field, a.source.value)} · `}{t('bed.detectedAt', { time: clock(a.detectedAt) })} · {alertStatus(a.status)}
-                    {!a.current && ` · ${t('bed.noLongerCurrent')}`}
-                    {a.mutedUntil && ` · ${t('bed.mutedUntil', { time: clock(a.mutedUntil) })}`}
+                    {a.source.field !== 'stage' && <span className="font-semibold text-plum-900 dark:text-paper-100">{formatValue(a.source.field, a.source.value)} </span>}
+                    {!a.current ? t('bed.noLongerCurrent') : a.mutedUntil ? t('bed.mutedUntil', { time: clock(a.mutedUntil) }) : alertStatus(a.status)}
                   </p>
                 </div>
+                <span className="ms-auto font-mono text-[11px] tabular-nums text-ink-soft dark:text-paper-400" title={t('bed.detectedAt', { time: clock(a.detectedAt) })}>{clock(a.detectedAt)}</span>
                 {active && (
                   <div className="flex flex-wrap gap-1.5">
                     {a.status === 'open' && <Button size="sm" variant="plum" onClick={() => act(a, 'acknowledge')}>{t('common.acknowledge')}</Button>}
@@ -252,7 +280,7 @@ function AlertList({ alerts }: { alerts: Alert[] }) {
               </div>
               {a.actions.length > 0 && (
                 <p className="mt-1.5 text-[11px] text-ink-soft dark:text-paper-400">
-                  {a.actions.map((x) => `${alertAction(x.type)} ${clock(x.recordedAt)}`).join(' · ')}
+                  {alertAction(a.actions[a.actions.length - 1]!.type)}
                 </p>
               )}
             </li>

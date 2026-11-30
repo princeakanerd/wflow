@@ -153,3 +153,16 @@ func TestNoPromptByDefault(t *testing.T) {
 		t.Fatal("prompt sent although the mode is none")
 	}
 }
+
+// TestMultiSentenceTranscriptsAreJoined: Whisper writes "Heart rate 140.\n
+// Bed 3." for one spoken command; it must not be rejected.
+func TestMultiSentenceTranscriptsAreJoined(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"text":" Heart rate 140.\n Bed 3.\n","language":"en","duration":2.4,"segments":[{"text":" Heart rate 140.","avg_logprob":-0.1,"no_speech_prob":0.01},{"text":" Bed 3.","avg_logprob":-0.1,"no_speech_prob":0.01}]}`))
+	}))
+	defer srv.Close()
+	got, err := NewCPP(srv.URL, "m", time.Second).Transcribe(context.Background(), []byte("audio"), "audio/wav", "en-IN")
+	if err != nil || got.Transcript != "Heart rate 140. Bed 3." {
+		t.Fatalf("%q %v", got.Transcript, err)
+	}
+}

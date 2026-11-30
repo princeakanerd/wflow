@@ -319,12 +319,19 @@ func (s *State) PendingProposal(actor Actor, id string, ref ProposalRef, wall ti
 	return nil, fault.New(404, "PROPOSAL_NOT_FOUND", "Proposal not found for this session.")
 }
 
+// ArmWindow is how long a spoken read-back waits for "haan" once it has
+// been heard. It was 15 s, but with press-to-talk the nurse must press the
+// mic, answer, press again and wait for the recogniser: a real "haan, save
+// karo" arrived after 21 s and was refused. Thirty seconds still keeps an
+// old read-back from being confirmed by a later, unrelated "yes".
+const ArmWindow = 30 * time.Second
+
 func (p *Proposal) Arm(wall time.Time) error {
 	if p.Armed {
 		return fault.Conflict("PROPOSAL_ALREADY_ARMED", "The response window is already active.")
 	}
 	p.Armed = true
-	p.ExpiresAtMS = min(p.ExpiresAtMS, wall.Add(15*time.Second).UnixMilli())
+	p.ExpiresAtMS = min(p.ExpiresAtMS, wall.Add(ArmWindow).UnixMilli())
 	return nil
 }
 

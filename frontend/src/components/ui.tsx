@@ -72,7 +72,7 @@ export function Badge({ tone = 'neutral', children, icon = true, className }: { 
 
 export function Card({ className, children, as: As = 'section', ...rest }: { className?: string; children: ReactNode; as?: 'section' | 'div' | 'article' | 'aside' } & Record<string, unknown>) {
   return (
-    <As className={clsx('rounded-[22px] border border-plum-900/10 bg-white/80 shadow-[0_1px_0_rgb(255_255_255/0.6)_inset,0_20px_50px_-30px_rgb(38_13_31/0.35)] backdrop-blur', className)} {...rest}>
+    <As className={clsx('rounded-[22px] border border-plum-900/10 bg-white/95 shadow-[0_1px_0_rgb(255_255_255/0.6)_inset,0_20px_50px_-30px_rgb(38_13_31/0.35)]', className)} {...rest}>
       {children}
     </As>
   );

@@ -95,8 +95,23 @@ export function buildPartograph(encounter: Encounter, rows: Observation[], alert
   const start = Math.min(Date.parse(firstStage), ...(times.length ? times : [now]));
   // Align the window to whole hours on the ward clock (IST), not UTC.
   data.start = Math.floor((start + IST_OFFSET) / HOUR) * HOUR - IST_OFFSET;
-  data.end = Math.max(Math.ceil((now + HOUR / 2 + IST_OFFSET) / HOUR) * HOUR - IST_OFFSET, data.start + 6 * HOUR);
+  // Labour over (born, transferred, closed): the chart ends two hours after
+  // the last reading or event, not at "now", which may be days later after
+  // the follow-up check-ins. Otherwise a few readings drown in a week of
+  // empty hours.
+  let until = now;
+  if (encounter.stage !== 'first' && encounter.stage !== 'second') {
+    const last = Math.max(...times, ...data.stages.map((s) => s.t), Date.parse(firstStage));
+    until = Math.min(now, last + 2 * HOUR);
+  }
+  data.end = Math.max(Math.ceil((until + HOUR / 2 + IST_OFFSET) / HOUR) * HOUR - IST_OFFSET, data.start + 6 * HOUR);
   return data;
+}
+
+/** Hours between time labels so that at most `max` labels fit. */
+export function tickStep(start: number, end: number, max: number): number {
+  const hours = (end - start) / HOUR;
+  return [1, 2, 3, 4, 6, 12, 24, 48].find((h) => hours / h <= Math.max(1, max)) ?? 48;
 }
 
 /** Map a domain onto a pixel range. */
@@ -108,10 +123,22 @@ export function scale(domain: [number, number], range: [number, number]): (v: nu
 }
 
 /** Whole-hour ticks on the ward clock across the chart window. */
-export function hourTicks(start: number, end: number, offset = IST_OFFSET): number[] {
+export function hourTicks(start: number, end: number, offset = IST_OFFSET, stepHours = 1): number[] {
   const out: number[] = [];
-  for (let t = Math.ceil((start + offset) / HOUR) * HOUR - offset; t <= end; t += HOUR) out.push(t);
+  const step = stepHours * HOUR;
+  for (let t = Math.ceil((start + offset) / step) * step - offset; t <= end; t += step) out.push(t);
   return out;
+}
+
+/** Rows for labels along the axis so that none overlaps the one before. */
+export function labelRows(xs: number[], minGap: number): number[] {
+  const lastInRow: number[] = [];
+  return xs.map((x) => {
+    let row = lastInRow.findIndex((r) => x - r >= minGap);
+    if (row < 0) row = lastInRow.length;
+    lastInRow[row] = x;
+    return row;
+  });
 }
 
 /** Nearest point to a time, for the hover crosshair. */

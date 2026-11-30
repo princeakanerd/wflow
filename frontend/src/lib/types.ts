@@ -239,6 +239,16 @@ export interface EncounterReport {
   observations: Observation[];
   revisions: Observation[];
   alerts: Alert[];
+  notes?: ChartNote[];
+}
+
+/** Free text about a mother, in the nurse's own words; never chart values. */
+export interface ChartNote {
+  id: string;
+  text: string;
+  language: string;
+  source: 'typed' | 'dictated';
+  createdAt: string;
 }
 
 export interface ReplyButton {

@@ -90,7 +90,9 @@ func TestVoiceStreamProposesFromContinuousAudio(t *testing.T) {
 		t.Fatalf("interpretation: %v (calls %d)", interpretation, calls.Load())
 	}
 	// The utterance's idempotency key replays over HTTP without new recognition.
-	if interpretation["idempotencyKey"] != "ws-1-u1" {
+	// It is unique to this connection: a new mic press restarts the
+	// utterance count but never reuses a key.
+	if key, _ := interpretation["idempotencyKey"].(string); !strings.HasPrefix(key, "ws-1-") || !strings.HasSuffix(key, "-u1") || key == "ws-1-u1" {
 		t.Fatalf("key %v", interpretation["idempotencyKey"])
 	}
 }

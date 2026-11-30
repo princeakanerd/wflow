@@ -53,3 +53,12 @@ func (a *api) dictate(w http.ResponseWriter, r *http.Request, actor ward.Actor) 
 	jsonReply(w, http.StatusOK, data)
 	return nil
 }
+
+func (a *api) followUpTranslation(w http.ResponseWriter, r *http.Request, _ ward.Actor) error {
+	data, err := a.app.FollowUpTranslation(r.Context(), r.PathValue("id"), r.URL.Query().Get("language"))
+	if err != nil {
+		return err
+	}
+	jsonReply(w, http.StatusOK, data)
+	return nil
+}

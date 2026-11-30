@@ -24,6 +24,9 @@ func buildVoice(cfg config.Voice, metrics *telemetry.Registry, lookPath func(str
 		case name == "indic" && cfg.IndicASRURL != "":
 			stt = append(stt, whisper.NewOpenAI(cfg.IndicASRURL, "indic-conformer-600m-multilingual", "", cfg.Timeout).
 				WithIdentity("indic", indicLocales))
+		case name == "mms" && cfg.MMSASRURL != "":
+			stt = append(stt, whisper.NewOpenAI(cfg.MMSASRURL, "mms-1b-all", "", cfg.Timeout).
+				WithIdentity("mms (non-commercial)", []string{"pa-IN", "or-IN", "as-IN"}))
 		case name == "whisper" && cfg.WhisperURL != "":
 			stt = append(stt, whisper.NewCPP(cfg.WhisperURL, cfg.WhisperModel, cfg.Timeout).WithPrompt(cfg.WhisperPrompt))
 		case name == "openai" && cfg.OpenAIURL != "":

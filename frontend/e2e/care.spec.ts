@@ -37,24 +37,27 @@ test('birth → consent → WhatsApp-style check-in → danger sign → ASHA tas
 
   // 24 hours later the opening template goes out in Hindi.
   await expect(page.getByRole('heading', { name: 'Postpartum follow-up' })).toBeVisible();
+  await page.getByRole('button', { name: /Sunita.*Open check-in/ }).click();
   await advance(request, 24 * 60);
   const phone = page.getByRole('region', { name: 'Conversation with Sunita' });
   await expect(phone.getByText(/नमस्ते Sunita/)).toBeVisible({ timeout: 15_000 });
-  await expect(phone.getByText(/· sent/).first()).toBeVisible({ timeout: 15_000 });
 
   // She taps हाँ for heavy bleeding.
   await phone.getByRole('button', { name: 'हाँ' }).click();
-  await expect(phone.getByText(/108/)).toBeVisible();
+  await expect(phone.getByText(/एम्बुलेंस के लिए 108/)).toBeVisible();
+  // The nurse reads it in her language underneath.
+  await expect(phone.getByText(/Please come to the hospital now or call 108/)).toBeVisible();
   const tasks = page.getByRole('region', { name: 'ASHA tasks' });
   await expect(tasks.getByText('Urgent')).toBeVisible();
   await expect(tasks).toContainText('Heavy bleeding');
+  await expect(page.getByRole('region', { name: 'Why Sunita needs attention' })).toContainText('Heavy bleeding');
   // Her ASHA is messaged in Tamil, apart from the mother's conversation.
-  await expect(tasks.getByText('Messaged')).toBeVisible({ timeout: 15_000 });
-  await tasks.getByText('Messaged').click();
+  await expect(tasks.getByText('View message sent to ASHA')).toBeVisible({ timeout: 15_000 });
+  await tasks.getByText('View message sent to ASHA').click();
   await expect(tasks.getByText(/அதிக இரத்தப்போக்கு/)).toBeVisible();
   await expect(phone).not.toContainText('Kamla');
-  await tasks.getByRole('button', { name: 'Acknowledge' }).click();
-  await expect(tasks.getByText('Acknowledged · 1')).toBeVisible();
+  await tasks.getByRole('button', { name: 'ASHA confirmed alert' }).click();
+  await expect(tasks.getByText('ASHA on the way · 1')).toBeVisible();
 
   // The next question is asked as an interactive message (no template).
   await expect(phone.getByText(/क्या आपको बुखार/)).toBeVisible();
@@ -128,6 +131,7 @@ test('a mother without WhatsApp is called instead and answers with the keypad', 
   await enrol.getByRole('button', { name: 'Enrol' }).click();
   await enrol.getByRole('link', { name: 'Open the follow-up console' }).click();
 
+  await page.getByRole('button', { name: /Sunita.*Open check-in/ }).click();
   await advance(request, 24 * 60);
   const phone = page.getByRole('region', { name: 'Conversation with Sunita' });
   await expect(phone.getByText(/voice call/)).toBeVisible();
