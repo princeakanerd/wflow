@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"encoding/xml"
 	"io"
 	"log/slog"
 	"mime"
@@ -139,29 +140,48 @@ func (a *api) twilioWhatsAppForm(w http.ResponseWriter, r *http.Request) (url.Va
 }
 
 // twilioWhatsApp receives a mother's WhatsApp message through Twilio
-// [BFR-FUP-14]. Twilio gives a webhook 15 s, and the assistant may take
-// longer, so the message is applied after the reply; a retry is a no-op
-// because each message is applied once by its ID. ?sync=1 (tests) waits.
+// [BFR-FUP-14]. The reply goes back in this response as TwiML, because
+// Twilio's trial and unregistered numbers refuse free text through the API
+// (error 21654). Twilio waits 15 s, so the assistant gets 12 s; if it is
+// slower the response is empty and its reply leaves through the outbox
+// (or with her next message). A retry is a no-op: each message is applied
+// once by its ID. ?sync=1 (tests) always waits.
 func (a *api) twilioWhatsApp(w http.ResponseWriter, r *http.Request) {
 	form, ok := a.twilioWhatsAppForm(w, r)
 	if !ok {
 		return
 	}
-	apply := func(ctx context.Context) {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 3*time.Minute)
+		defer cancel()
 		if _, err := a.app.TwilioWhatsAppWebhook(ctx, form); err != nil {
 			slog.Warn("twilio whatsapp webhook", "error", err.Error())
 		}
-	}
+	}()
+	wait := 12 * time.Second
 	if r.URL.Query().Get("sync") == "1" {
-		apply(r.Context())
-	} else {
-		go func() {
-			ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 3*time.Minute)
-			defer cancel()
-			apply(ctx)
-		}()
+		wait = time.Minute
 	}
-	twiml(w, []byte(`<?xml version="1.0" encoding="UTF-8"?><Response></Response>`))
+	var texts []string
+	select {
+	case <-done:
+		var err error
+		if texts, err = a.app.TwilioWhatsAppReplies(r.Context(), form); err != nil {
+			slog.Warn("twilio whatsapp reply", "error", err.Error())
+		}
+	case <-time.After(wait):
+	}
+	var b strings.Builder
+	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?><Response>`)
+	for _, t := range texts {
+		b.WriteString("<Message>")
+		_ = xml.EscapeText(&b, []byte(t))
+		b.WriteString("</Message>")
+	}
+	b.WriteString("</Response>")
+	twiml(w, []byte(b.String()))
 }
 
 // twilioWhatsAppStatus records a delivery receipt from Twilio.

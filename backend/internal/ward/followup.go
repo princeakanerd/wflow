@@ -1116,3 +1116,26 @@ func (s *State) chat(f *FollowUp, reply *FollowUpMessage, d *ChatDecision, now I
 	s.audit(systemActor, "community_task_raised", f.EncounterID, now, map[string]any{"taskId": t.ID, "kind": t.Kind,
 		"priority": t.Priority, "followUpId": f.ID, "ashaMessaged": notified, "by": "chat"})
 }
+
+// TakeReplies hands over every message still waiting to go to the mother
+// with this phone, marked sent with a "twiml." provider ID, so they can be
+// returned in the webhook's own reply [BFR-FUP-14]. Twilio's trial and
+// unregistered WhatsApp numbers refuse free text sent through the API
+// (error 21654) but deliver a reply given in answer to her message. A
+// message the outbox is sending right now is left to it.
+func (s *State) TakeReplies(phone string, now Instant) []FollowUpMessage {
+	f, err := s.ActiveFollowUpByPhone(phone)
+	if err != nil {
+		return nil
+	}
+	var out []FollowUpMessage
+	for _, m := range f.Messages {
+		if m.Direction != "out" || m.Recipient != "" || m.Status != "queued" {
+			continue
+		}
+		m.Status, m.ProviderID, m.SentAt, m.Error, m.NextAttemptMS = "sent", "twiml."+m.ID, &now, "", 0
+		m.Attempts++
+		out = append(out, *m)
+	}
+	return out
+}

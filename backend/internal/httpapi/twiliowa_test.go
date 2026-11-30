@@ -84,7 +84,7 @@ func TestWhatsAppThroughTwilio(t *testing.T) {
 	a.post(t, "/encounters/"+born.ID+"/followup", map[string]any{"phone": "98765 43210", "consent": true, "language": "hi-IN"}).require(t, 201)
 
 	n := 0
-	post := func(path string, form url.Values, signed bool) int {
+	post := func(path string, form url.Values, signed bool) (int, string) {
 		t.Helper()
 		sig := "bad"
 		if signed {
@@ -95,28 +95,34 @@ func TestWhatsAppThroughTwilio(t *testing.T) {
 		if signed && res.StatusCode != 200 {
 			t.Fatalf("%s: %d %s", path, res.StatusCode, out)
 		}
-		return res.StatusCode
+		return res.StatusCode, out
 	}
-	write := func(text string) {
+	write := func(text string) string {
 		t.Helper()
 		n++
-		post("/webhooks/twilio/whatsapp?sync=1", url.Values{"From": {"whatsapp:+919876543210"}, "Body": {text},
+		_, out := post("/webhooks/twilio/whatsapp?sync=1", url.Values{"From": {"whatsapp:+919876543210"}, "Body": {text},
 			"MessageSid": {fmt.Sprintf("SMin%d", n)}, "NumMedia": {"0"}}, true)
+		return out
 	}
 
-	if code := post("/webhooks/twilio/whatsapp?sync=1", url.Values{"From": {"whatsapp:+919876543210"}, "Body": {"x"}, "MessageSid": {"SMx"}}, false); code != 401 {
+	if code, _ := post("/webhooks/twilio/whatsapp?sync=1", url.Values{"From": {"whatsapp:+919876543210"}, "Body": {"x"}, "MessageSid": {"SMx"}}, false); code != 401 {
 		t.Fatalf("unsigned webhook: %d", code)
 	}
 
-	// Between check-ins: answered by the assistant, sent through Twilio.
-	write("namaste")
+	// Between check-ins: the assistant's reply comes back in the webhook's
+	// own TwiML (trial numbers refuse API free text), not through the API.
+	twiml := write("namaste")
+	if !strings.Contains(twiml, "<Message>") || !strings.Contains(twiml, "नमस्ते") {
+		t.Fatalf("reply in TwiML: %s", twiml)
+	}
 	if err := app.RunFollowUps(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	sent := twilio.last(t)
-	if sent.Get("To") != "whatsapp:+919876543210" || sent.Get("From") != "whatsapp:"+messaging.DefaultTwilioWhatsAppFrom ||
-		!strings.Contains(sent.Get("Body"), "नमस्ते") || sent.Get("StatusCallback") != public+"/webhooks/twilio/whatsapp/status" {
-		t.Fatalf("assistant reply: %v", sent)
+	twilio.mu.Lock()
+	apiSends := len(twilio.sent)
+	twilio.mu.Unlock()
+	if apiSends != 0 {
+		t.Fatalf("the reply was also sent through the API (%d)", apiSends)
 	}
 
 	// The 24 h check-in: buttons become numbered replies, and "2" is "no".
@@ -124,10 +130,16 @@ func TestWhatsAppThroughTwilio(t *testing.T) {
 	if err := app.RunFollowUps(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if body := twilio.last(t).Get("Body"); !strings.Contains(body, "1 = हाँ") || !strings.Contains(body, "2 = नहीं") {
-		t.Fatalf("numbered question: %q", body)
+	sent := twilio.last(t)
+	if body := sent.Get("Body"); !strings.Contains(body, "1 = हाँ") || !strings.Contains(body, "2 = नहीं") ||
+		sent.Get("To") != "whatsapp:+919876543210" || sent.Get("From") != "whatsapp:"+messaging.DefaultTwilioWhatsAppFrom ||
+		sent.Get("StatusCallback") != public+"/webhooks/twilio/whatsapp/status" {
+		t.Fatalf("numbered question: %v", sent)
 	}
-	write("2")
+	// "2" is "no"; the next question comes back in the reply.
+	if next := write("2"); !strings.Contains(next, "1 = हाँ") {
+		t.Fatalf("next question in TwiML: %s", next)
+	}
 	f := parsed[followUpList](t, a.get(t, "/followups")).FollowUps[0]
 	if ans := f.CheckIns[0].Answers; len(ans) != 1 || ans[0].Question != "bleeding" || ans[0].Answer != "no" {
 		t.Fatalf("numbered reply: %+v", ans)

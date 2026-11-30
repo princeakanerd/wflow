@@ -57,6 +57,23 @@ func (app *Service) TwilioWhatsAppWebhook(ctx context.Context, form url.Values) 
 	return app.applyInbound(ctx, []messaging.Inbound{in}, nil)
 }
 
+// TwilioWhatsAppReplies takes the messages waiting for the mother who
+// wrote this webhook, to send in the webhook's reply [BFR-FUP-14].
+func (app *Service) TwilioWhatsAppReplies(ctx context.Context, form url.Values) ([]string, error) {
+	in, ok := messaging.ParseTwilioWhatsApp(form)
+	if !ok {
+		return nil, nil
+	}
+	var texts []string
+	err := app.store.Mutate(ctx, func(s *ward.State) (bool, error) {
+		for _, m := range s.TakeReplies(in.From, s.Now(app.clock())) {
+			texts = append(texts, messaging.TwilioBody(m))
+		}
+		return len(texts) > 0, nil
+	})
+	return texts, err
+}
+
 // TwilioWhatsAppStatus applies a verified Twilio delivery receipt.
 func (app *Service) TwilioWhatsAppStatus(ctx context.Context, form url.Values) (map[string]int, error) {
 	status := messaging.TwilioStatus(form.Get("MessageStatus"))
