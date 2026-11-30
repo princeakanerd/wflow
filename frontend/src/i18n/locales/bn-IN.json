@@ -764,5 +764,6 @@
   "field.second_stage": "দ্বিতীয় পর্যায়ের সময়কাল",
   "system.profileNote": "WHO লেবার কেয়ার গাইড (2021) · প্রদর্শনী প্রোফাইল, রোগীর যত্নের জন্য যাচাইকৃত নয়",
   "followup.writeAnyTime": "মায়ের হয়ে লিখুন: সহকারী উত্তর দেবে",
-  "followup.typing": "হাসপাতাল লিখছে…"
+  "followup.typing": "হাসপাতাল লিখছে…",
+  "voice.thinking": "ভাবছে…"
 }

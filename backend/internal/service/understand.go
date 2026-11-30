@@ -90,6 +90,13 @@ func (app *Service) understandCommand(ctx context.Context, state *ward.State, in
 	if !ok {
 		return speech.Command{}, nil, false, nil
 	}
+	if r.Intent == "question" || r.Intent == "due" || r.Intent == "query" && len(r.Readings) == 0 && r.Bed > 0 {
+		// A question: answered aloud from the chart; if the answer cannot
+		// be checked, the fixed summaries below answer instead.
+		if reply := app.askChart(ctx, state, in, now); reply != nil {
+			return speech.Command{}, reply, true, &r
+		}
+	}
 	cmd, reply, understood = app.applyReading(state, in, r, captured, now, opts)
 	return cmd, reply, understood, &r
 }
@@ -205,6 +212,30 @@ func (app *Service) applyReading(state *ward.State, in *VoiceInput, r assistant.
 	in.Transcript = said
 	app.pendingCommands.clear(in.SessionID)
 	return cmd, nil, true
+}
+
+// askChart answers a spoken question from the chart brief [BFR-LNG-25].
+// nil when the assistant is not running or its answer fails a check.
+func (app *Service) askChart(ctx context.Context, state *ward.State, in *VoiceInput, now ward.Instant) map[string]any {
+	a := app.assistantClient()
+	if a == nil {
+		return nil
+	}
+	actx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	ans, err := a.Ask(actx, assistant.Question{Said: in.Transcript, Language: in.Language,
+		LanguageName: i18n.Get(in.Language).Name, Chart: state.ChartBrief(now, in.Language)})
+	if err != nil {
+		app.metrics.Inc("pehli_chart_answers_total", "Spoken questions answered from the chart, by outcome.", "outcome", "fallback")
+		return nil
+	}
+	app.metrics.Inc("pehli_chart_answers_total", "Spoken questions answered from the chart, by outcome.", "outcome", "answered")
+	reply := map[string]any{"intent": "assistant", "kind": "answer", "reply": ans.Answer, "english": ans.English,
+		"said": in.Transcript, "urgent": false}
+	if ans.Bed > 0 && slices.Contains(occupiedBeds(state, now), ans.Bed) {
+		reply["bed"] = ans.Bed
+	}
+	return reply
 }
 
 func occupiedBeds(state *ward.State, now ward.Instant) []int {

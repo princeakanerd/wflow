@@ -671,6 +671,12 @@ export function VoiceDock({ onBed, featured = false }: { onBed?: (bed: number) =
                 <span className="text-paper-300">{t('flow.heard', { engine: heard.engine })}:</span> “{heard.text}”
               </p>
             )}
+            {interpret.isPending && (
+              <p className="flex items-center gap-2 px-1 text-sm text-paper-200" role="status" aria-live="polite">
+                <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />
+                {t('voice.thinking')}
+              </p>
+            )}
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void submit(text, dictated.current ? 'dictation' : 'typed'); }}>
               <label htmlFor="command" className="sr-only">{flow ? t('voice.dictateOrType') : t('voice.typeCommand')}</label>
               <input id="command" ref={inputRef} value={text} onChange={onCommandChange} onKeyDown={onCommandKeyDown} autoComplete="off"

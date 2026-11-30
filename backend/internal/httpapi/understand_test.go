@@ -117,3 +117,36 @@ func TestRemarksGetAReplyAndCanBeSavedAsNotes(t *testing.T) {
 		t.Fatalf("other: %+v", r)
 	}
 }
+
+// TestQuestionsAreAnsweredAloudFromTheChart covers BFR-LNG-25: any
+// question is answered from the chart, and an answer with a number the
+// chart does not have is never spoken (the fixed summary answers instead).
+func TestQuestionsAreAnsweredAloudFromTheChart(t *testing.T) {
+	model := &fakeModel{readings: map[string]string{
+		"She said: who needs attention":       `{"intent":"question","bed":0,"readings":[],"urgent":false,"reply":""}`,
+		"The nurse asks: who needs attention": `{"answer":"Pooja in bed 4 has a cervical progress review open.","english":"Pooja in bed 4 has a cervical progress review open.","bed":4}`,
+		"She said: status of bed 3":           `{"intent":"query","bed":3,"readings":[],"urgent":false,"reply":""}`,
+		"The nurse asks: status of bed 3":     `{"answer":"Meena in bed 3: heart rate 999.","english":"x","bed":3}`,
+	}}
+	llm := httptest.NewServer(model)
+	defer llm.Close()
+	a, _, _ := newCareAPI(t, "")
+	a.send(t, "PUT", "/settings", []byte(fmt.Sprintf(`{"llmUrl":%q}`, llm.URL)), nil).require(t, 200)
+	type reply struct {
+		Intent, Kind, Reply string
+		Bed                 int
+		Answer              map[string]string
+	}
+	say := func(text string) reply {
+		t.Helper()
+		return parsed[reply](t, a.post(t, "/voice/interpret", map[string]any{"sessionId": "q", "transcript": text,
+			"language": "auto", "fallbackLanguage": "en-IN"}))
+	}
+	if r := say("who needs attention"); r.Intent != "assistant" || r.Kind != "answer" || r.Bed != 4 || !strings.Contains(r.Reply, "Pooja") {
+		t.Fatalf("question: %+v", r)
+	}
+	// 999 is not on the chart: the template summary answers instead.
+	if r := say("status of bed 3"); r.Intent != "query" || strings.Contains(r.Answer["en-IN"], "999") || !strings.Contains(r.Answer["en-IN"], "Meena") {
+		t.Fatalf("unchecked answer must not be spoken: %+v", r)
+	}
+}
