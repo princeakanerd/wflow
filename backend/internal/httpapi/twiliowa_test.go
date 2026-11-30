@@ -68,7 +68,7 @@ func TestWhatsAppThroughTwilio(t *testing.T) {
 		t.Fatal(err)
 	}
 	app := service.New(store, sarvam.New(""), nil).WithFollowUps(service.FollowUpConfig{
-		Channel: &messaging.TwilioWhatsApp{API: api.URL, AccountSID: "AC123", AuthToken: "twilio-token", PublicURL: public},
+		Channel:         &messaging.TwilioWhatsApp{API: api.URL, AccountSID: "AC123", AuthToken: "twilio-token", PublicURL: public},
 		EmergencyNumber: "108", TwilioToken: "twilio-token", TwilioPublicURL: public})
 	server := httptest.NewServer(httpapi.NewHandler(app, httpapi.Config{
 		Access: []httpapi.Credential{{Token: "nurse-test", Actor: ward.Actor{ID: "demo-nurse", Initials: "DN", Role: "nurse"}}},
