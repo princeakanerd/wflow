@@ -49,6 +49,15 @@ test('a spoken reading is read back, confirmed and charted', async ({ page }) =>
   await expect(page.getByRole('button', { name: /Bed 3.*Meena/ })).toBeVisible();
 });
 
+test('"Yes, confirm." said after the read-back saves it', async ({ page }) => {
+  await page.goto('/app');
+  await command(page, 'Bed teen, dhadkan ek sau chalis');
+  const card = page.getByRole('alertdialog', { name: 'Confirm the read-back' });
+  await expect(card.getByRole('button', { name: /Haan/ })).toBeEnabled();
+  await command(page, 'Yes, confirm.');
+  await expect(page.getByText('Saved and time-stamped.')).toBeVisible();
+});
+
 test('"nahi" cancels without saving', async ({ page }) => {
   await page.goto('/app');
   await command(page, 'Bed do, dhadkan ek sau tees');

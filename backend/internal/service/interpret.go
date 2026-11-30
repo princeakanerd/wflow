@@ -290,12 +290,18 @@ var romanReplies = map[string]string{
 	"ha": "confirm", "haa": "confirm", "haan": "confirm", "han": "confirm", "hanji": "confirm", "haanji": "confirm",
 	"ha ji": "confirm", "haan ji": "confirm", "ji": "confirm", "ji haan": "confirm", "yes": "confirm", "yeah": "confirm",
 	"yep": "confirm", "ok": "confirm", "okay": "confirm", "theek hai": "confirm", "thik hai": "confirm", "sahi": "confirm",
-	"sahi hai": "confirm", "correct": "confirm", "right": "confirm", "save": "confirm", "save it": "confirm", "ho": "confirm",
+	"sahi hai": "confirm", "correct": "confirm", "right": "confirm", "save": "confirm", "save it": "confirm", "ho": "confirm", "confirm": "confirm", "confirmed": "confirm",
 	"aam": "confirm", "avunu": "confirm", "houdu": "confirm", "athe": "confirm", "hoy": "confirm",
 	"na": "cancel", "naa": "cancel", "nahi": "cancel", "nahin": "cancel", "nahi ji": "cancel", "no": "cancel", "nope": "cancel",
 	"galat": "cancel", "galat hai": "cancel", "wrong": "cancel", "cancel": "cancel", "mat karo": "cancel", "illai": "cancel",
 	"kadu": "cancel", "illa": "cancel", "nako": "cancel",
 }
+
+// replyFillers are words said around a yes or no that do not change it.
+var replyFillers = map[string]bool{"confirm": true, "confirmed": true, "please": true, "it": true, "that": true, "is": true,
+	"karo": true, "kar": true, "do": true, "dijiye": true, "kijiye": true, "hai": true, "ji": true, "bilkul": true,
+	"sister": true, "ma'am": true, "madam": true, "go": true, "ahead": true, "this": true, "save": true, "yes": true,
+	"sahi": true, "theek": true, "thik": true}
 
 // universalReply recognises a bare yes or no in any of the fifteen
 // languages: the catalogues' own Yes and No, and romanReplies. It is only
@@ -306,6 +312,24 @@ func universalReply(text string) string {
 	t = strings.Join(strings.Fields(strings.NewReplacer(",", " ", "!", " ", ".", " ").Replace(t)), " ")
 	if intent, ok := romanReplies[t]; ok {
 		return intent
+	}
+	// A yes or no with the usual words around it ("yes, confirm", "haan
+	// save karo", "no, cancel it"): every word is a reply word or a filler,
+	// and all the reply words agree.
+	got := ""
+	for _, w := range strings.Fields(t) {
+		intent, reply := romanReplies[w]
+		switch {
+		case reply && (got == "" || got == intent):
+			got = intent
+		case reply:
+			return "" // "yes no": ask again
+		case !replyFillers[w]:
+			return ""
+		}
+	}
+	if got != "" {
+		return got
 	}
 	for _, l := range i18n.Locales() {
 		c := i18n.Get(l)

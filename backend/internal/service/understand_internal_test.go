@@ -77,3 +77,17 @@ func TestRemarksAreAnsweredNotRejected(t *testing.T) {
 		t.Fatalf("record: %+v", got)
 	}
 }
+
+// TestYesWithFillerIsAQuickReply: "Yes, confirm." answers a read-back at
+// once, without waiting for the language model.
+func TestYesWithFillerIsAQuickReply(t *testing.T) {
+	for text, want := range map[string]string{
+		"Yes, confirm.": "confirm", "haan save karo": "confirm", "ok please save it": "confirm", "haan ji, sahi hai": "confirm",
+		"confirm": "confirm", "No, cancel it.": "cancel", "nahi galat hai": "cancel",
+		"yes no": "", "yes, bed 3 FHR 140": "", "no, don't save": "",
+	} {
+		if got := universalReply(text); got != want {
+			t.Errorf("%q: %q, want %q", text, got, want)
+		}
+	}
+}

@@ -6,6 +6,7 @@ import { setVoiceGlow } from '../components/SiriEdgeGlow';
 import { Badge, Button, ErrorNote } from '../components/ui';
 import { useI18n, type I18n, type I18nKey } from '../i18n';
 import { isRTL, pick } from '../lib/format';
+import { ApiError } from '../lib/api';
 import { useAddNote, useInterpret, useLanguages, useProposalAction, useProviders, useSettings } from '../lib/queries';
 import type { InterpretResult, Locale, Messages, Proposal, ReadbackLine } from '../lib/types';
 import { browserRecognitionAvailable, recordClip, speak, startBrowserRecognition, startServerStream, transcribeFlow, type Capture, type ClipRecorder } from '../lib/voice';
@@ -215,7 +216,20 @@ export function VoiceDock({ onBed, featured = false }: { onBed?: (bed: number) =
       handleResult(result);
       setText('');
     } catch (e) {
-      setError(describeError(e));
+      const code = e instanceof ApiError ? e.code : '';
+      if (p && (code === 'PROPOSAL_EXPIRED' || code === 'RECHECK_REQUIRED')) {
+        // Said aloud, like every other prompt: an expired read-back is
+        // cleared (nothing was saved); an unusual value waits for the tick.
+        const key: I18nKey = code === 'PROPOSAL_EXPIRED' ? 'voice.readbackExpired' : 'voice.recheckFirst';
+        if (code === 'PROPOSAL_EXPIRED') setPending(null);
+        setText('');
+        setClarifyKey(key);
+        setClarifyParams({});
+        setAskBed(false);
+        void speak({ text: t(key), language, server: serverSpeech });
+      } else {
+        setError(describeError(e));
+      }
     }
     // Keep the box focused so Flow types the next command (or "haan") into it.
     if (flow) inputRef.current?.focus();

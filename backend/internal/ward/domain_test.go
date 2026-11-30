@@ -65,7 +65,7 @@ func TestObservationConfirmationAndAtomicRouting(t *testing.T) {
 	if err = p.Arm(wall); err != nil {
 		t.Fatal(err)
 	}
-	_, err = s.PendingProposal(nurse, p.ID, ProposalRef{"test", 1}, wall.Add(16*time.Second))
+	_, err = s.PendingProposal(nurse, p.ID, ProposalRef{"test", 1}, wall.Add(ArmWindow+time.Second))
 	requireFault(t, err, "PROPOSAL_EXPIRED")
 	if _, _, err = s.Move(nurse, s.Encounters[2].ID, 5, 1, now); err != nil {
 		t.Fatal(err)
