@@ -1,7 +1,7 @@
 # Pehli Saans · पहली साँस
 
 > [!IMPORTANT]
-> ### ▶️ [Watch the demo video](https://www.youtube.com/watch?v=zRuGxdKqJGc)
+> ### ▶️ [Watch the demo video](https://youtu.be/uUTgjmBCFa8)
 > ### 🌐 [Try it live: pehli-saans.onrender.com](https://pehli-saans.onrender.com)
 > The live demo runs on a free server, so the first visit after a quiet spell can take about a minute to wake up. Use **Chrome or Edge** and **allow the microphone**. To run it yourself: `docker compose up --build`, then open http://localhost:3000.
 
