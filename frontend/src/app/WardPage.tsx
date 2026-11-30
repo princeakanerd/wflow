@@ -1,12 +1,13 @@
 import clsx from 'clsx';
 import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { AlertTriangle, ArrowLeft, ArrowRight, Bed, Clock, Mic } from '../components/icons';
+import { AlertTriangle, ArrowLeft, ArrowRight, Bed, Mic } from '../components/icons';
+import { Portrait, patientStyle } from '../components/Portrait';
 import { Badge, ErrorNote } from '../components/ui';
 import { useI18n } from '../i18n';
-import { clock, isBP, localizeName, pick } from '../lib/format';
+import { clock, localizeName, pick } from '../lib/format';
 import { useNotifications, useWard } from '../lib/queries';
-import type { BedView, Reminder } from '../lib/types';
+import type { BedView } from '../lib/types';
 import { BedDetail } from './BedDetail';
 import { usePrefs } from './prefs';
 import { VoiceDock } from './VoiceDock';
@@ -60,7 +61,7 @@ export function WardPage() {
                 </div>
               )}
             </header>
-            <div className="grid flex-1 grid-cols-1 gap-4 xl:auto-rows-fr sm:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:auto-rows-fr">
               {ward.isLoading
                 ? [1, 2, 3, 4, 5, 6].map((n) => <div key={n} className="min-h-40 animate-pulse rounded-[22px] bg-plum-900/5 dark:bg-white/5" />)
                 : beds.map((b) => <BedCard key={b.bed} bed={b} onSelect={() => navigate(`/app/bed/${b.bed}`)} />)}
@@ -118,73 +119,72 @@ function openAlertCount(bed: BedView): number {
   return (bed.alerts ?? []).filter((a) => a.current && a.status !== 'resolved' && a.status !== 'invalidated').length;
 }
 
-/** One bed: who, how she is, and what needs doing, in one calm card. */
+/**
+ * One bed as a portrait tile: who she is and, only when it matters, an
+ * emergency. Her readings and checks are one tap away on the bed page.
+ */
 function BedCard({ bed, onSelect }: { bed: BedView; onSelect: () => void }) {
   const { language } = usePrefs();
-  const { t, stage, fieldShort, value: formatValue, duration } = useI18n();
+  const { t, stage } = useI18n();
   const e = bed.encounter;
   if (!e) {
     return (
       <button type="button" onClick={onSelect}
-        className="flex flex-col items-center justify-center gap-1 rounded-[22px] border border-dashed border-plum-900/15 px-5 py-4 text-center text-ink-soft transition hover:bg-plum-900/[0.03] dark:border-white/15 dark:text-paper-300 dark:hover:bg-white/5">
-        <span className="font-mono text-xs font-semibold uppercase tracking-wider">{t('common.bed', { n: bed.bed })}</span>
+        className="group relative flex flex-col items-center justify-center gap-2 overflow-hidden rounded-[26px] border border-dashed border-plum-900/20 text-center text-ink-soft transition hover:border-plum-900/35 hover:bg-white/60 dark:border-white/15 dark:text-paper-300 dark:hover:bg-white/5">
+        <EmptyBedArt className="h-14 w-24 text-plum-300 transition group-hover:text-plum-500 dark:text-plum-500" />
+        <span className="font-mono text-xs font-semibold uppercase tracking-[0.2em]">{t('common.bed', { n: bed.bed })}</span>
         <span className="text-sm">{t('ward.empty')}</span>
       </button>
     );
   }
   const alerts = openAlertCount(bed);
-  const alertFields = new Set(
-    (bed.alerts ?? []).filter((a) => a.current && a.status !== 'resolved' && a.status !== 'invalidated').map((a) => a.source.field),
-  );
-  const next = [...(bed.reminders ?? [])]
-    .filter((r) => r.status === 'overdue' || r.status === 'due')
-    .sort((a, b) => REMINDER_RANK[a.status] - REMINDER_RANK[b.status] || b.overdueMinutes - a.overdueMinutes)[0];
+  const urgent = alerts > 0;
+  const name = localizeName(e.name, language);
   return (
     <button type="button" onClick={onSelect}
       className={clsx(
-        'group flex flex-col gap-4 rounded-[22px] border bg-white p-5 text-start shadow-xs transition hover:-translate-y-0.5 hover:shadow-md dark:bg-plum-900',
-        alerts > 0 ? 'border-alert/40 ring-1 ring-alert/20' : 'border-plum-900/10 dark:border-white/10',
+        'group relative isolate flex min-h-[200px] overflow-hidden rounded-[26px] bg-plum-950 text-start text-paper-50 shadow-[0_24px_50px_-30px_rgb(23_7_18/0.8)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_30px_60px_-28px_rgb(23_7_18/0.9)]',
+        urgent && 'ring-2 ring-alert ring-offset-2 ring-offset-paper-50 dark:ring-offset-plum-950',
       )}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-plum-600 dark:text-marigold-300">{t('common.bed', { n: bed.bed })}</p>
-          <p className="mt-1 truncate font-display text-[2rem] leading-none text-plum-900 dark:text-paper-50">{localizeName(e.name, language)}</p>
-          <p className="mt-1.5 text-sm text-ink-soft dark:text-paper-300">{stage(e.stage)}</p>
-        </div>
-        {alerts > 0 ? (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-alert px-2.5 py-1 text-xs font-semibold text-white">
-            <AlertTriangle size={12} />
-            {alerts > 1 ? t('ward.alertMany', { n: alerts }) : t('ward.alertOne', { n: alerts })}
+      <span aria-hidden="true" className={clsx('absolute inset-0 -z-10 transition duration-500 group-hover:opacity-100',
+        urgent ? 'bg-[radial-gradient(ellipse_at_70%_100%,rgb(192_38_45/0.45),transparent_65%)] opacity-90'
+          : 'bg-[radial-gradient(ellipse_at_70%_100%,rgb(201_167_232/0.28),transparent_65%)] opacity-70')} />
+      <span aria-hidden="true" className="grid-paper-dark absolute inset-0 -z-10 opacity-30" />
+
+      <span className="relative z-10 flex flex-1 flex-col justify-between p-5">
+        <span className="flex items-center gap-2">
+          <span className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-marigold-300">{t('common.bed', { n: bed.bed })}</span>
+          {urgent && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-alert px-2.5 py-1 text-xs font-semibold text-white">
+              <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-white/80" /><span className="relative inline-flex size-2 rounded-full bg-white" /></span>
+              {alerts > 1 ? t('ward.alertMany', { n: alerts }) : t('ward.alertOne', { n: alerts })}
+            </span>
+          )}
+        </span>
+        <span>
+          <span className="block max-w-[60%] font-display text-[2.4rem] leading-none [text-shadow:0_2px_12px_rgb(0_0_0/0.6)]">{name}</span>
+          <span className="mt-1 block text-sm text-paper-300">{stage(e.stage)}</span>
+          <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-marigold-300 opacity-0 transition duration-300 group-hover:translate-x-1 group-hover:opacity-100 group-focus-visible:opacity-100">
+            {t('ward.openChart')} <ArrowRight size={15} className="rtl:rotate-180" />
           </span>
-        ) : (
-          <ArrowRight size={18} className="mt-1 shrink-0 text-plum-400 transition group-hover:translate-x-0.5 rtl:rotate-180" />
-        )}
-      </div>
-      <dl className="grid grid-cols-3 gap-2">
-        {(['fhr', 'dilation', 'bp'] as const).map((f) => {
-          const o = bed.latest?.[f];
-          return (
-            <div key={f} className="rounded-xl bg-plum-900/[0.035] px-3 py-2 dark:bg-white/5">
-              <dt className="text-[11px] font-medium uppercase tracking-wide text-ink-soft dark:text-paper-300">{fieldShort(f)}</dt>
-              <dd className={clsx('mt-0.5 truncate text-lg font-semibold tabular-nums', alertFields.has(f) ? 'text-alert' : 'text-plum-900 dark:text-paper-50')}>
-                {o ? (isBP(o.value) ? `${o.value.systolic}/${o.value.diastolic}` : formatValue(o.field, o.value)) : '—'}
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
-      {next && (
-        <p className={clsx('mt-auto inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',
-          next.status === 'overdue' ? 'bg-alert-soft text-alert dark:bg-alert/25 dark:text-paper-50' : 'bg-pending-soft text-pending dark:bg-marigold-400/20 dark:text-marigold-200')}>
-          <Clock size={12} />
-          {fieldShort(next.field)} · {next.status === 'overdue' ? t('bed.overdueBy', { duration: duration(next.overdueMinutes) }) : t('bed.dueNow')}
-        </p>
-      )}
+        </span>
+      </span>
+      <Portrait s={patientStyle(e.name)}
+        className="pointer-events-none absolute -bottom-1 -end-3 h-[80%] max-h-52 w-auto origin-bottom transition duration-500 group-hover:scale-[1.04]" />
     </button>
   );
 }
 
-const REMINDER_RANK: Record<Reminder['status'], number> = { overdue: 0, due: 1, initial_required: 2, upcoming: 3, deferred: 4 };
+function EmptyBedArt({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 96 56" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M6 44V12M90 44V30M6 30h84" />
+      <rect x="12" y="20" width="20" height="10" rx="4" />
+      <path d="M36 30V24c0-2 2-4 4-4h42c4 0 8 4 8 8v2" />
+    </svg>
+  );
+}
+
 
 function NotificationsPanel() {
   const notes = useNotifications();

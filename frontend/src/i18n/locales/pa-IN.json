@@ -767,5 +767,12 @@
   "followup.typing": "ਹਸਪਤਾਲ ਲਿਖ ਰਿਹਾ ਹੈ…",
   "voice.thinking": "ਸੋਚ ਰਿਹਾ ਹੈ…",
   "voice.tapToSpeak": "ਬੋਲਣ ਲਈ ਟੈਪ ਕਰੋ",
-  "voice.tapToStop": "ਸੁਣ ਰਿਹਾ ਹੈ… ਰੋਕਣ ਲਈ ਟੈਪ ਕਰੋ"
+  "voice.tapToStop": "ਸੁਣ ਰਿਹਾ ਹੈ… ਰੋਕਣ ਲਈ ਟੈਪ ਕਰੋ",
+  "people.eyebrow": "ਕਿਸ ਲਈ",
+  "people.title": "ਲੇਬਰ ਵਾਰਡ ਦੇ ਲੋਕਾਂ ਲਈ ਬਣਾਇਆ",
+  "people.subtitle": "ਨਰਸਾਂ ਅਤੇ ਦਾਈਆਂ, ਉਹਨਾਂ ਦੀ ਦੇਖਭਾਲ ਵਿੱਚ ਮਾਵਾਂ, ਘਰ ਆਉਣ ਵਾਲੀਆਂ ਆਸ਼ਾ, ਅਤੇ ਬਾਹਰ ਉਡੀਕਦੇ ਪਰਿਵਾਰ।",
+  "people.cardTitle": "ਲੇਬਰ ਵਾਰਡ",
+  "people.cardExample": "ਨਰਸ ਦੀ ਭਾਸ਼ਾ ਵਿੱਚ, ਬੋਲ ਕੇ ਮਾਂ ਦੇ ਜਣੇਪੇ ਦਾ ਰਿਕਾਰਡ",
+  "people.unlocks": "ਸੰਭਵ ਬਣਾਉਂਦਾ ਹੈ",
+  "people.cardUnlocks": "ਮਾਂ-ਬੋਲੀ ਵਿੱਚ ਸੋਚਣ ਵਾਲੀਆਂ ਮਾਵਾਂ ਅਤੇ ਨਰਸਾਂ ਦੀ ਦੇਖਭਾਲ"
 }

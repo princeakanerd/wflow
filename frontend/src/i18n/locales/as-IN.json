@@ -767,5 +767,12 @@
   "followup.typing": "চিকিৎসালয়ে লিখি আছে…",
   "voice.thinking": "ভাবি আছে…",
   "voice.tapToSpeak": "কʼবলৈ টেপ কৰক",
-  "voice.tapToStop": "শুনি আছে… ৰখাবলৈ টেপ কৰক"
+  "voice.tapToStop": "শুনি আছে… ৰখাবলৈ টেপ কৰক",
+  "people.eyebrow": "কাৰ বাবে",
+  "people.title": "প্ৰসূতি কক্ষৰ মানুহৰ বাবে নিৰ্মিত",
+  "people.subtitle": "নাৰ্চ আৰু ধাত্ৰী, তেওঁলোকৰ যত্নত থকা মাতৃসকল, ঘৰলৈ অহা আশা কৰ্মী, আৰু বাহিৰত অপেক্ষাৰত পৰিয়াল।",
+  "people.cardTitle": "প্ৰসূতি কক্ষ",
+  "people.cardExample": "নাৰ্চৰ ভাষাত, কথা কৈ মাকৰ প্ৰসৱৰ লিপি ৰখা",
+  "people.unlocks": "সম্ভৱ কৰে",
+  "people.cardUnlocks": "মাতৃভাষাত চিন্তা কৰা মাতৃ আৰু নাৰ্চৰ যত্ন"
 }

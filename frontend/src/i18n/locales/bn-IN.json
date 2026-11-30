@@ -767,5 +767,12 @@
   "followup.typing": "হাসপাতাল লিখছে…",
   "voice.thinking": "ভাবছে…",
   "voice.tapToSpeak": "বলতে ট্যাপ করুন",
-  "voice.tapToStop": "শুনছে… থামাতে ট্যাপ করুন"
+  "voice.tapToStop": "শুনছে… থামাতে ট্যাপ করুন",
+  "people.eyebrow": "কাদের জন্য",
+  "people.title": "লেবার ওয়ার্ডের মানুষের জন্য তৈরি",
+  "people.subtitle": "নার্স ও ধাত্রী, তাঁদের যত্নে থাকা মায়েরা, বাড়িতে আসা আশা কর্মী, আর বাইরে অপেক্ষারত পরিবার।",
+  "people.cardTitle": "লেবার ওয়ার্ড",
+  "people.cardExample": "নার্সের ভাষায়, কথা বলে মায়ের প্রসবের নথি রাখা",
+  "people.unlocks": "সম্ভব করে",
+  "people.cardUnlocks": "মাতৃভাষায় ভাবা মা ও নার্সদের যত্ন"
 }

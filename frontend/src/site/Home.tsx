@@ -7,6 +7,7 @@ import { LOCALES } from '../lib/format';
 import { Features } from './Features';
 import { Hero } from './Hero';
 import { HowItWorks } from './HowItWorks';
+import { People } from './People';
 import { Reveal } from './Reveal';
 import { FollowUpSpotlight, InteropSpotlight, SentinelSpotlight } from './Spotlights';
 
@@ -14,6 +15,7 @@ export function Home() {
   return (
     <>
       <Hero />
+      <People />
       <Stats />
       <Problem />
       <HowItWorks />
