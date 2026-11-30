@@ -190,7 +190,7 @@
   to { transform: translateY(200%); }
 }
 
-/* Apple Intelligence / macOS Siri swirling rainbow border glow */
+/* Apple Intelligence / Oryzo.ai swirling rainbow glow tokens */
 @property --siri-angle {
   syntax: '<angle>';
   initial-value: 0deg;
@@ -201,77 +201,42 @@
   to { --siri-angle: 360deg; }
 }
 
-/* Thick rounded-rectangle swirling Siri rainbow border around the screen */
-.siri-edge-ring {
-  border-radius: 28px;
-  padding: 8px;
+/* Software fallback if WebGL is unavailable */
+.siri-edge-fallback {
+  padding: 10px;
   background: conic-gradient(
     from var(--siri-angle),
-    #bc82f3,
-    #f5b9ea,
-    #ff6778,
-    #ffba71,
-    #00c7ff,
-    #8d99ff,
-    #bc82f3
+    #ff24bd,
+    #ff4d47,
+    #ff8f05,
+    #d6fa24,
+    #29d1ff,
+    #7561ff,
+    #d147ff,
+    #ff24bd
   );
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   mask-composite: exclude;
-  animation: siri-swirl 2.6s linear infinite;
+  filter: blur(8px);
+  animation: siri-swirl 3.6s linear infinite;
 }
 
-/* Matching soft rounded-rectangle halo (same smooth swirl as around the mic) */
-.siri-edge-aura {
-  border-radius: 30px;
-  padding: 12px;
-  background: conic-gradient(
-    from var(--siri-angle),
-    #bc82f3,
-    #f5b9ea,
-    #ff6778,
-    #ffba71,
-    #00c7ff,
-    #8d99ff,
-    #bc82f3
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  filter: blur(10px);
-  animation: siri-swirl 2.6s linear infinite;
-}
-
-/* Matching swirling rainbow ring for the active mic orb & dock border */
+/* Matching swirling rainbow halo around the active mic orb */
 .siri-orb-halo {
   background: conic-gradient(
     from var(--siri-angle),
-    #bc82f3,
-    #f5b9ea,
-    #ff6778,
-    #ffba71,
-    #00c7ff,
-    #8d99ff,
-    #bc82f3
+    #ff24bd,
+    #ff4d47,
+    #ff8f05,
+    #d6fa24,
+    #29d1ff,
+    #7561ff,
+    #d147ff,
+    #ff24bd
   );
   animation: siri-swirl 2.4s linear infinite;
-}
-
-.siri-dock-frame {
-  padding: 2px;
-  background: conic-gradient(
-    from var(--siri-angle),
-    #bc82f3,
-    #f5b9ea,
-    #ff6778,
-    #ffba71,
-    #00c7ff,
-    #8d99ff,
-    #bc82f3
-  );
-  animation: siri-swirl 3.6s linear infinite;
 }
 
 /* Night shift: labour rooms work through the night. */
