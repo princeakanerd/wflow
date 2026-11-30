@@ -182,7 +182,7 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
       setError(describeError(e));
     }
     // Keep the box focused so Flow types the next command (or "haan") into it.
-    if (flow) inputRef.current?.focus();
+    if (flow) inputRef.current?.focus({ preventScroll: true }); // the read-back stays in view
   }
 
   function onCommandChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -322,7 +322,9 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
   }
 
   useEffect(() => {
-    if (!flow && !settings.data?.wisprConfigured) return;
+    // Alt/Fn push-to-talk needs an engine to send the clip to; without one
+    // the Wispr Flow desktop app types into the box instead.
+    if (!useClipMode) return;
     const isTalkKey = (e: KeyboardEvent) => e.key === 'Alt' || e.key === 'Fn' || e.code === 'Fn';
     const down = (e: KeyboardEvent) => {
       if (!isTalkKey(e) || e.repeat) return;
@@ -351,11 +353,37 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
   // On a phone the read-back appears below the fold: bring it into view so
   // the nurse sees what she is confirming, moving the page as little as
   // possible.
-  const outcomeKey = `${pending?.proposal.id ?? ''}|${clarifyKey ?? ''}|${answer?.text ?? answer?.textKey ?? ''}|${savedKey ?? ''}|${error ?? ''}`;
+  const outcomeKey = `${pending?.proposal.id ?? ''}${pending?.proposal.armed ? ':armed' : ''}|${clarifyKey ?? ''}|${answer?.text ?? answer?.textKey ?? ''}|${savedKey ?? ''}|${error ?? ''}`;
   useEffect(() => {
     if (outcomeKey === '||||') return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    outcomeRef.current?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    // A long read-back can be taller than a phone screen: what must be
+    // reachable is "Haan, save", so the buttons are brought into view.
+    const target = outcomeRef.current?.querySelector('[data-outcome-actions]') ?? outcomeRef.current;
+    if (!target) return;
+    const show = (behavior: ScrollBehavior) => target.scrollIntoView({ block: 'nearest', behavior });
+    show(reduce ? 'auto' : 'smooth');
+    if (typeof ResizeObserver === 'undefined') return;
+    // Opening the bed's chart above can push the panel down after this; keep
+    // the buttons in view while the page settles, unless the nurse scrolls.
+    const offScreen = () => {
+      const r = target.getBoundingClientRect();
+      return r.bottom > window.innerHeight || r.top < 0;
+    };
+    const watch = new ResizeObserver(() => {
+      if (offScreen()) show('auto');
+    });
+    const stop = () => {
+      watch.disconnect();
+      window.clearTimeout(timer);
+      window.removeEventListener('wheel', stop);
+      window.removeEventListener('touchmove', stop);
+    };
+    const timer = window.setTimeout(stop, 2000);
+    watch.observe(document.body);
+    window.addEventListener('wheel', stop, { passive: true });
+    window.addEventListener('touchmove', stop, { passive: true });
+    return stop;
   }, [outcomeKey]);
 
   const canMic = useClipMode || serverVoice || browserVoice;
@@ -452,7 +480,7 @@ export function VoiceDock({ onBed }: { onBed?: (bed: number) => void }) {
           <span className={clsx('absolute top-0.5 size-4 rounded-full bg-white transition-all', flow ? 'inset-s-4.5' : 'inset-s-0.5')} />
         </span>
       </button>
-      {flow && <FlowHelp name={support?.name ?? language} engine={settings.data?.wisprConfigured ? 'wispr' : 'local'} />}
+      {flow && <FlowHelp name={support?.name ?? language} engine={settings.data?.wisprConfigured ? 'wispr' : serverVoice ? 'local' : 'desktop'} />}
 
       {listening && (
         <div className="mt-3 flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2 text-sm" role="status">
@@ -572,7 +600,7 @@ function ProposalCard({ pending, armed, busy, requiresRepeat, verified, setVerif
           <span><AlertTriangle size={14} className="mr-1 inline" />{t('voice.unusualRecheck')}</span>
         </label>
       )}
-      <div className="mt-4 grid grid-cols-2 gap-2">
+      <div className="mt-4 grid grid-cols-2 gap-2" data-outcome-actions>
         <Button variant="ok" size="lg" onClick={onConfirm} disabled={!armed || (requiresRepeat && !verified)} loading={busy}>
           <Check /> {t('bed.haanSave')}
         </Button>

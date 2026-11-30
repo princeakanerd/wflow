@@ -31,18 +31,29 @@ export function trackInsertion(prev: Burst | null, inputType: string, inserted: 
  * Flow API through the ward server, in the language chosen at the top; no
  * desktop app or Flow settings are involved.
  */
-export function FlowHelp({ name, engine }: { name: string; engine: 'wispr' | 'local' }) {
+export function FlowHelp({ name, engine }: { name: string; engine: 'wispr' | 'local' | 'desktop' }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  // Windows and Linux keyboards say Alt where a Mac says Option.
+  const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   return (
     <div className="mt-2.5 rounded-xl border border-marigold-400/35 bg-white/5 p-2.5 text-xs leading-relaxed text-paper-200">
-      <p className="text-paper-100">
-        <strong className="text-marigold-300">{t('flow.onBanner')}</strong> {t('flow.holdBefore')} <kbd className="kbd" dir="ltr">⌥ Option</kbd> {t('flow.holdWin')}{' '}
-        <kbd className="kbd" dir="ltr">Fn</kbd>{t('flow.holdMac')}
-      </p>
-      <p className={engine === 'wispr' ? 'mt-1 text-paper-200' : 'mt-1 text-marigold-200'}>
-        {engine === 'wispr' ? t('flow.tipEngineFlow') : t('flow.tipEngineLocal')}
-      </p>
+      {engine === 'desktop' ? (
+        <p className="text-paper-100">
+          <strong className="text-marigold-300">{t('flow.onBanner')}</strong> {t('flow.tipEngineDesktop')}
+        </p>
+      ) : (
+        <>
+          <p className="text-paper-100">
+            <strong className="text-marigold-300">{t('flow.onBanner')}</strong> {t('flow.holdBefore')}{' '}
+            <kbd className="kbd" dir="ltr">{mac ? '⌥ Option' : 'Alt'}</kbd> {t('flow.holdWin')} <kbd className="kbd" dir="ltr">Fn</kbd>
+            {t('flow.holdMac')}
+          </p>
+          <p className={engine === 'wispr' ? 'mt-1 text-paper-200' : 'mt-1 text-marigold-200'}>
+            {engine === 'wispr' ? t('flow.tipEngineFlow') : t('flow.tipEngineLocal')}
+          </p>
+        </>
+      )}
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
         className="mt-1 font-semibold text-marigold-300 underline underline-offset-4">
         {open ? t('flow.hideTips') : t('flow.showTips')}

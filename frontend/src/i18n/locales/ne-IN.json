@@ -697,6 +697,7 @@
   "flow.langAuto": "Flow ले {name} मा सुन्छ, जुन भाषा माथि छानिएको छ। त्यहीँ बदल्नुहोस्; अर्को कुनै एपमा केही सेट गर्नुपर्दैन।",
   "flow.tipEngineFlow": "इन्जिन: Wispr Flow API, यही एपभित्र। कुनै डेस्कटप एप चाहिँदैन।",
   "flow.tipEngineLocal": "अहिले Wispr Flow API key छैन, त्यसैले वार्डको आफ्नै रिकग्नाइजरले तपाईंको कुरा लेख्छ। key System → Connections मा थप्नुहोस्।",
+  "flow.tipEngineDesktop": "Wispr Flow डेस्कटप एपबाट: बाकसमा क्लिक गर्नुहोस्, Flow सर्टकट थिचिराख्नुहोस् (Windows मा Ctrl + Win, Mac मा Fn), बोल्नुहोस् र छोड्नुहोस्। Flow ले यहाँ लेख्छ, र सेभ गर्नुअघि पढेर सुनाइन्छ।",
   "flow.listening": "सुनिरहेको छ… पठाउन छोड्नुहोस्।",
   "flow.heard": "{engine} ले सुन्यो",
   "flow.holdMic": "बोल्न थिचिराख्नुहोस्",

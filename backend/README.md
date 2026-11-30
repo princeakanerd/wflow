@@ -24,6 +24,15 @@ DEMO_MMS=1 make demo  # also native-speaker voices for Punjabi, Assamese and Odi
 
 The assistant's model (once, about 7 GB): `curl -L -C - -o ~/models/gemma-3-12b-it-Q4_K_M.gguf https://huggingface.co/ggml-org/gemma-3-12b-it-GGUF/resolve/main/gemma-3-12b-it-Q4_K_M.gguf`. Keys for Wispr Flow and the assistant can also be set in the app under System → Connections.
 
+On Windows, run the same commands from Git Bash, and use Microsoft Edge, which has Indian English voices built in:
+
+```sh
+python -m venv ~/tools/piper-venv && ~/tools/piper-venv/Scripts/python -m pip install "piper-tts[http]"
+make voices demo     # Piper from ~/tools/piper-venv (or PIPER_PYTHON); the browser recogniser hears
+```
+
+Speech-to-text then uses the browser's recogniser, which is fast and accurate. Whisper on a laptop CPU takes seconds per command. If the whisper.cpp release binaries cannot be installed, `pip install pywhispercpp` into the same venv and run `DEMO_WHISPER=1 make demo` to serve the same `/inference` API from [tools/whisper-py](tools/whisper-py/server.py). On Windows it uses `models/ggml-small-q5_1.bin` when present (`WHISPER_MODEL` overrides it). For a smaller assistant, set `PEHLI_LLM_GGUF` to a Gemma 3 4B file and `PEHLI_LLM_MODEL=gemma-3-4b`. Without a Wispr Flow API key, nurses can still dictate with the Wispr Flow desktop app: switch on "Dictate with Wispr Flow" and use Flow's own shortcut in the command box. What Flow types is sent and read back by itself.
+
 Requires Go 1.25 or newer (`brew install go`). The functional requirements and version plan are in [docs/FUNCTIONAL_REQUIREMENTS.md](docs/FUNCTIONAL_REQUIREMENTS.md).
 
 The default URL is `http://127.0.0.1:8787`. When launched from `backend`, the database defaults to `backend/data/ward.sqlite`. The Go server opens databases written by the previous prototype, including earlier idempotency receipts. Stop the old server before opening the same database with Go. Set `PEHLI_DB` to a fresh path to start a new synthetic ward while retaining the previous database.

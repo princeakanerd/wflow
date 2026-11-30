@@ -654,6 +654,7 @@ export const enIN = {
   'flow.langAuto': 'Flow listens in {name}, the language chosen at the top. Change it there; nothing needs setting in any other app.',
   'flow.tipEngineFlow': 'Engine: the Wispr Flow API, inside this app. No desktop app is needed.',
   'flow.tipEngineLocal': 'No Wispr Flow API key yet, so the ward\'s own recogniser writes what you say. Add the key in System → Connections.',
+  'flow.tipEngineDesktop': 'Using the Wispr Flow desktop app: click the box, hold your Flow shortcut (Ctrl + Win on Windows, Fn on a Mac), speak and let go. Flow types it here, and it is read back before anything is saved.',
   'flow.listening': 'Listening… let go to send.',
   'flow.heard': 'Heard by {engine}',
   'flow.holdMic': 'Hold to talk',

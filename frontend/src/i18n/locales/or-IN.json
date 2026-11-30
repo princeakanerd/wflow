@@ -697,6 +697,7 @@
   "flow.langAuto": "Flow {name}ରେ ଶୁଣେ, ଯେଉଁ ଭାଷା ଉପରେ ବଛାଯାଇଛି। ତାହା ସେଠାରେ ହିଁ ବଦଳାନ୍ତୁ; ଅନ୍ୟ କୌଣସି ଆପରେ କିଛି ସେଟ କରିବାକୁ ପଡ଼ିବ ନାହିଁ।",
   "flow.tipEngineFlow": "ଇଞ୍ଜିନ: Wispr Flow API, ଏହି ଆପ ଭିତରେ। କୌଣସି ଡେସ୍କଟପ ଆପ ଦରକାର ନାହିଁ।",
   "flow.tipEngineLocal": "ଏପର୍ଯ୍ୟନ୍ତ Wispr Flow API key ନାହିଁ, ତେଣୁ ୱାର୍ଡର ନିଜ ରିକଗ୍ନାଇଜର ଆପଣଙ୍କ କଥା ଲେଖେ। key କୁ System → Connections ରେ ଯୋଡ଼ନ୍ତୁ।",
+  "flow.tipEngineDesktop": "Wispr Flow ଡେସ୍କଟପ୍ ଆପ୍ ଦ୍ୱାରା: ବାକ୍ସରେ କ୍ଲିକ୍ କରନ୍ତୁ, Flow ସର୍ଟକଟ୍ ଦବାଇ ରଖନ୍ତୁ (Windows ରେ Ctrl + Win, Mac ରେ Fn), କୁହନ୍ତୁ ଓ ଛାଡ଼ି ଦିଅନ୍ତୁ। Flow ଏଠାରେ ଲେଖେ, ଏବଂ ସେଭ୍ ପୂର୍ବରୁ ପଢ଼ି ଶୁଣାଯାଏ।",
   "flow.listening": "ଶୁଣୁଛି… ପଠାଇବାକୁ ଛାଡ଼ି ଦିଅନ୍ତୁ।",
   "flow.heard": "{engine} ଶୁଣିଲା",
   "flow.holdMic": "କହିବାକୁ ଦବାଇ ଧରନ୍ତୁ",

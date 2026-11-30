@@ -697,6 +697,7 @@
   "flow.langAuto": "Flow-এ {name}ত শুনে, যি ভাষা ওপৰত বাছি লোৱা হৈছে। তাতেই সলনি কৰক; আন কোনো এপত একো ছেট কৰিব নালাগে।",
   "flow.tipEngineFlow": "ইঞ্জিন: Wispr Flow API, এই এপৰ ভিতৰতে। কোনো ডেস্কটপ এপ নালাগে।",
   "flow.tipEngineLocal": "এতিয়াও Wispr Flow API key নাই, সেয়েহে ৱাৰ্ডৰ নিজৰ ৰিকগনাইজাৰে আপোনাৰ কথা লিখে। key System → Connections-ত যোগ কৰক।",
+  "flow.tipEngineDesktop": "Wispr Flow ডেস্কটপ এপেৰে: বাকচত ক্লিক কৰক, Flow শ্বৰ্টকাট টিপি ধৰি ৰাখক (Windows ত Ctrl + Win, Mac ত Fn), কওক আৰু এৰি দিয়ক। Flow এ ইয়াত লিখে, আৰু ছেভ কৰাৰ আগতে পঢ়ি শুনোৱা হয়।",
   "flow.listening": "শুনি আছে… পঠিয়াবলৈ এৰি দিয়ক।",
   "flow.heard": "{engine}-এ শুনিলে",
   "flow.holdMic": "কথা ক'বলৈ টিপি ধৰি ৰাখক",
