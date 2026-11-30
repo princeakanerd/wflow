@@ -774,5 +774,12 @@
   "people.cardTitle": "प्रसूती कक्ष",
   "people.cardExample": "परिचारिकेच्या भाषेत, बोलून आईच्या प्रसूतीची नोंद",
   "people.unlocks": "शक्य करते",
-  "people.cardUnlocks": "मातृभाषेत विचार करणाऱ्या माता आणि परिचारिकांची काळजी"
+  "people.cardUnlocks": "मातृभाषेत विचार करणाऱ्या माता आणि परिचारिकांची काळजी",
+  "people.card2Title": "परिचारिका",
+  "people.card2Example": "कोणाकडे लक्ष हवे ते बोलून विचारणे, आणि उत्तर ऐकणे",
+  "people.card2Unlocks": "हात आईवर, कीबोर्डवर नाही",
+  "people.card3Title": "घरी",
+  "people.card3Example": "सुट्टीनंतर आईच्या भाषेत व्हॉट्सॲप तपासणी",
+  "people.card3Unlocks": "धोक्याची लक्षणे वेळेत ओळखली जातात",
+  "people.photoCredit": "छायाचित्रे: Unsplash"
 }

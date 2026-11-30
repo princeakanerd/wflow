@@ -134,16 +134,3 @@ export function patientStyle(name: string): PortraitStyle {
   ];
   return { ...looks[h % looks.length]!, skin: SKINS[(h >>> 3) % SKINS.length] };
 }
-
-/** The people of the home page strip: nurses, mothers, ASHAs and elders. */
-export const COMMUNITY: { s: PortraitStyle; label: string }[] = [
-  { s: { hair: 'bun', outfit: 'coat', cap: true, stethoscope: true, smile: 'open' }, label: 'Staff nurse' },
-  { s: { hair: 'braid', outfit: 'saree', bindi: true, baby: true, skin: SKINS[1] }, label: 'Mother and newborn' },
-  { s: { hair: 'grey', outfit: 'shawl', glasses: true, skin: SKINS[2] }, label: 'Grandmother' },
-  { s: { hair: 'covered', outfit: 'kurta', accent: '#9fc4e8', smile: 'open', skin: SKINS[3] }, label: 'ASHA worker' },
-  { s: { hair: 'short', outfit: 'coat', stethoscope: true, glasses: true, skin: SKINS[1] }, label: 'Doctor' },
-  { s: { hair: 'bun', outfit: 'saree', bindi: true, earrings: true, accent: '#f2b84f', skin: SKINS[2] }, label: 'Mother' },
-  { s: { hair: 'bun', outfit: 'coat', cap: true, earrings: true, skin: SKINS[3], smile: 'open' }, label: 'Midwife' },
-  { s: { hair: 'covered', outfit: 'saree', baby: true, accent: '#e8a7c4' }, label: 'Mother and newborn' },
-  { s: { hair: 'braid', outfit: 'kurta', bindi: true, smile: 'open', skin: SKINS[1] }, label: 'Young mother' },
-];

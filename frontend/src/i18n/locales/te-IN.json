@@ -774,5 +774,12 @@
   "people.cardTitle": "ప్రసూతి వార్డు",
   "people.cardExample": "నర్సు భాషలో, మాట్లాడి తల్లి ప్రసవాన్ని నమోదు చేయడం",
   "people.unlocks": "సాధ్యం చేస్తుంది",
-  "people.cardUnlocks": "మాతృభాషలో ఆలోచించే తల్లులు, నర్సుల సంరక్షణ"
+  "people.cardUnlocks": "మాతృభాషలో ఆలోచించే తల్లులు, నర్సుల సంరక్షణ",
+  "people.card2Title": "నర్సు",
+  "people.card2Example": "ఎవరికి శ్రద్ధ కావాలో మాట్లాడి అడగడం, జవాబు వినడం",
+  "people.card2Unlocks": "చేతులు తల్లిపై, కీబోర్డుపై కాదు",
+  "people.card3Title": "ఇంట్లో",
+  "people.card3Example": "డిశ్చార్జ్ తర్వాత తల్లి భాషలో వాట్సాప్ పరామర్శ",
+  "people.card3Unlocks": "ప్రమాద లక్షణాలు సమయానికి గుర్తించబడతాయి",
+  "people.photoCredit": "చిత్రాలు: Unsplash"
 }

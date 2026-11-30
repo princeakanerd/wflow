@@ -774,5 +774,12 @@
   "people.cardTitle": "પ્રસૂતિ વોર્ડ",
   "people.cardExample": "નર્સની ભાષામાં, બોલીને માતાની પ્રસૂતિની નોંધ",
   "people.unlocks": "શક્ય બનાવે છે",
-  "people.cardUnlocks": "માતૃભાષામાં વિચારતી માતાઓ અને નર્સોની સંભાળ"
+  "people.cardUnlocks": "માતૃભાષામાં વિચારતી માતાઓ અને નર્સોની સંભાળ",
+  "people.card2Title": "નર્સ",
+  "people.card2Example": "કોને ધ્યાનની જરૂર છે તે બોલીને પૂછવું, અને જવાબ સાંભળવો",
+  "people.card2Unlocks": "હાથ માતા પર, કીબોર્ડ પર નહીં",
+  "people.card3Title": "ઘરે",
+  "people.card3Example": "રજા પછી માતાની ભાષામાં વોટ્સએપ તપાસ",
+  "people.card3Unlocks": "જોખમનાં લક્ષણો સમયસર પકડાય છે",
+  "people.photoCredit": "ફોટા: Unsplash"
 }

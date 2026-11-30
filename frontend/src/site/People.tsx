@@ -1,12 +1,20 @@
-import { COMMUNITY, Portrait } from '../components/Portrait';
 import { useI18n } from '../i18n';
 import { Reveal } from './Reveal';
 
-/** The people Pehli Saans is for, drawn as one row: hover to meet them. */
+// Photographs: Unsplash (free licence). Labour ward: a mother holds her
+// newborn skin to skin; nurse: a ward nurse; newborn: asleep in his
+// mother's arms. See public/photos/CREDITS.md.
+const CARDS = [
+  { photo: '/photos/labour-ward.jpg', title: 'people.cardTitle', example: 'people.cardExample', unlocks: 'people.cardUnlocks', tall: true },
+  { photo: '/photos/nurse.jpg', title: 'people.card2Title', example: 'people.card2Example', unlocks: 'people.card2Unlocks' },
+  { photo: '/photos/newborn.jpg', title: 'people.card3Title', example: 'people.card3Example', unlocks: 'people.card3Unlocks' },
+] as const;
+
+/** Who Pehli Saans is for, shown in photographs with what it unlocks for them. */
 export function People() {
   const { t } = useI18n();
   return (
-    <section aria-label={t('people.title')} className="relative overflow-hidden rounded-b-[48px] bg-[#121012] pt-24 text-paper-50 sm:rounded-b-[72px] sm:pt-28">
+    <section aria-label={t('people.title')} className="bg-[#121012] py-24 text-paper-50 sm:py-28">
       <div className="mx-auto max-w-[1320px] px-5 sm:px-8">
         <Reveal>
           <p className="eyebrow text-marigold-300">{t('people.eyebrow')}</p>
@@ -14,38 +22,25 @@ export function People() {
           <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-paper-300">{t('people.subtitle')}</p>
         </Reveal>
 
-        <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-[1.1fr_1fr]">
-          {/* A scene: the nurse and the mother, in her language. */}
-          <Reveal className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-plum-800 to-plum-950 p-6">
-            <div className="flex items-end justify-center gap-0">
-              <Portrait s={COMMUNITY[0]!.s} className="h-52 w-auto sm:h-64" />
-              <Portrait s={COMMUNITY[1]!.s} className="-ms-6 h-52 w-auto sm:h-64" />
-            </div>
-            <div className="absolute inset-x-4 bottom-4 rounded-2xl bg-paper-50 p-4 text-plum-950 shadow-xl">
-              <p className="font-display text-2xl leading-none">{t('people.cardTitle')}</p>
-              <p className="mt-1.5 text-sm"><em className="font-display">e.g.</em> {t('people.cardExample')}</p>
-              <p className="mt-3 rounded-xl bg-[#f6dcf2] px-3 py-2 text-sm">
-                <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-plum-600">{t('people.unlocks')}</span>
-                {t('people.cardUnlocks')}
-              </p>
-            </div>
-          </Reveal>
-          <Reveal className="grid grid-cols-2 gap-5">
-            {COMMUNITY.slice(2, 6).map((p) => (
-              <figure key={p.label} className="group relative flex items-end justify-center overflow-hidden rounded-[24px] bg-white/[0.04] pt-6 ring-1 ring-white/10 transition hover:bg-white/[0.08]">
-                <Portrait s={p.s} title={p.label} className="h-40 w-auto origin-bottom transition duration-500 group-hover:scale-105 sm:h-48" />
-              </figure>
-            ))}
-          </Reveal>
+        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-[1.25fr_1fr] md:grid-rows-2">
+          {CARDS.map((c, i) => (
+            <Reveal key={c.photo} delay={i * 0.08}
+              className={`group relative isolate overflow-hidden rounded-[28px] bg-plum-900 ${'tall' in c ? 'min-h-[520px] md:row-span-2' : 'min-h-[300px]'}`}>
+              <img src={c.photo} alt="" loading="lazy"
+                className="absolute inset-0 -z-10 size-full object-cover transition duration-700 group-hover:scale-[1.04]" />
+              <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+              <div className="absolute inset-x-3 bottom-3 rounded-2xl bg-[#fffdf2] p-4 text-plum-950 shadow-xl sm:inset-x-4 sm:bottom-4">
+                <p className="font-display text-2xl leading-none">{t(c.title)}</p>
+                <p className="mt-1.5 text-sm"><em className="font-display">e.g.</em> {t(c.example)}</p>
+                <p className="mt-3 rounded-xl bg-[#f6dcf2] px-3 py-2 text-sm">
+                  <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-plum-600">{t('people.unlocks')}</span>
+                  {t(c.unlocks)}
+                </p>
+              </div>
+            </Reveal>
+          ))}
         </div>
-      </div>
-
-      {/* The row of faces, like a crowd at the ward door. */}
-      <div className="mt-16 flex items-end justify-center gap-0 overflow-hidden px-4" aria-hidden="true">
-        {COMMUNITY.map((p, i) => (
-          <Portrait key={i} s={p.s}
-            className="-mx-2 h-28 w-auto shrink-0 origin-bottom transition duration-300 hover:-translate-y-2 hover:scale-110 sm:h-40" />
-        ))}
+        <p className="mt-4 text-xs text-paper-400">{t('people.photoCredit')}</p>
       </div>
     </section>
   );

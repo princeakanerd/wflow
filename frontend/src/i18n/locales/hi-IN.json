@@ -774,5 +774,12 @@
   "people.cardTitle": "लेबर वार्ड",
   "people.cardExample": "नर्स की भाषा में, बोलकर माँ का प्रसव दर्ज करना",
   "people.unlocks": "संभव बनाता है",
-  "people.cardUnlocks": "उन माताओं और नर्सों की देखभाल जो अपनी मातृभाषा में सोचती हैं"
+  "people.cardUnlocks": "उन माताओं और नर्सों की देखभाल जो अपनी मातृभाषा में सोचती हैं",
+  "people.card2Title": "नर्स",
+  "people.card2Example": "बोलकर पूछना कि किसे ध्यान चाहिए, और जवाब सुनना",
+  "people.card2Unlocks": "हाथ माँ पर, कीबोर्ड पर नहीं",
+  "people.card3Title": "घर पर",
+  "people.card3Example": "छुट्टी के बाद माँ की भाषा में व्हाट्सऐप जाँच",
+  "people.card3Unlocks": "ख़तरे के लक्षण समय रहते पकड़े जाते हैं",
+  "people.photoCredit": "तस्वीरें: Unsplash"
 }

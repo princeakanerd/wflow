@@ -774,5 +774,12 @@
   "people.cardTitle": "सुत्केरी वार्ड",
   "people.cardExample": "नर्सको भाषामा, बोलेर आमाको प्रसव रेकर्ड गर्ने",
   "people.unlocks": "सम्भव बनाउँछ",
-  "people.cardUnlocks": "मातृभाषामा सोच्ने आमा र नर्सहरूको हेरचाह"
+  "people.cardUnlocks": "मातृभाषामा सोच्ने आमा र नर्सहरूको हेरचाह",
+  "people.card2Title": "नर्स",
+  "people.card2Example": "कसलाई ध्यान चाहिन्छ भनेर बोलेर सोध्ने, र जवाफ सुन्ने",
+  "people.card2Unlocks": "हात आमामा, किबोर्डमा होइन",
+  "people.card3Title": "घरमा",
+  "people.card3Example": "डिस्चार्जपछि आमाको भाषामा ह्वाट्सएप जाँच",
+  "people.card3Unlocks": "खतराका लक्षण समयमै पत्ता लाग्छन्",
+  "people.photoCredit": "तस्बिरहरू: Unsplash"
 }

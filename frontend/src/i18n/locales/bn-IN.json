@@ -774,5 +774,12 @@
   "people.cardTitle": "লেবার ওয়ার্ড",
   "people.cardExample": "নার্সের ভাষায়, কথা বলে মায়ের প্রসবের নথি রাখা",
   "people.unlocks": "সম্ভব করে",
-  "people.cardUnlocks": "মাতৃভাষায় ভাবা মা ও নার্সদের যত্ন"
+  "people.cardUnlocks": "মাতৃভাষায় ভাবা মা ও নার্সদের যত্ন",
+  "people.card2Title": "নার্স",
+  "people.card2Example": "কার মনোযোগ দরকার তা বলে জিজ্ঞেস করা, আর উত্তর শোনা",
+  "people.card2Unlocks": "হাত মায়ের উপর, কিবোর্ডে নয়",
+  "people.card3Title": "বাড়িতে",
+  "people.card3Example": "ছুটির পর মায়ের ভাষায় হোয়াটসঅ্যাপ খোঁজখবর",
+  "people.card3Unlocks": "বিপদের লক্ষণ সময়মতো ধরা পড়ে",
+  "people.photoCredit": "ছবি: Unsplash"
 }
