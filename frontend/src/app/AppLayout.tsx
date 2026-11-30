@@ -39,7 +39,7 @@ function Shell() {
       <a href="#workspace" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-marigold-500 focus:px-4 focus:py-2 focus:text-plum-950">
         {t('app.skipWorkspace')}
       </a>
-      <header className="no-print sticky top-0 z-40 border-b border-plum-900/8 bg-paper-50/92 backdrop-blur-xl dark:border-white/10 dark:bg-plum-950/92">
+      <header className="no-print sticky top-0 z-40 border-b border-plum-900/8 bg-paper-50 dark:border-white/10 dark:bg-plum-950">
         <div className="flex h-14 items-center gap-2.5 px-3 sm:px-5">
           <Link to="/" className="shrink-0">
             <span className="text-plum-800 dark:text-paper-50 sm:hidden"><BreathMark size={28} /><span className="sr-only">{t('app.homeAria')}</span></span>
@@ -110,7 +110,7 @@ function Shell() {
         </div>
       </div>
 
-      <nav aria-label={t('app.navAria')} className="no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-plum-900/10 bg-paper-50/95 backdrop-blur dark:border-white/10 dark:bg-plum-950/95 lg:hidden">
+      <nav aria-label={t('app.navAria')} className="no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-plum-900/10 bg-paper-50 dark:border-white/10 dark:bg-plum-950/95 lg:hidden">
         {nav.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end}
             className={({ isActive }) => clsx('flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium', isActive ? 'text-plum-800 dark:text-marigold-300' : 'text-ink-soft dark:text-paper-400')}>

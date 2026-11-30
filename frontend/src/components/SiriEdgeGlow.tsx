@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 interface VoiceGlowState {
   active: boolean;
@@ -38,6 +38,17 @@ function getSnapshot() {
 export function SiriEdgeGlow() {
   const { active, level } = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const auraOpacity = active ? Math.min(0.85, 0.58 + level * 0.27) : 0;
+  // Mounted only while the mic listens (plus the fade-out): an invisible,
+  // always-running full-screen blurred swirl repainted the whole page every
+  // frame and made scrolling choppy.
+  const [mounted, setMounted] = useState(active);
+  if (active && !mounted) setMounted(true);
+  useEffect(() => {
+    if (active) return;
+    const id = window.setTimeout(() => setMounted(false), 350);
+    return () => window.clearTimeout(id);
+  }, [active]);
+  if (!mounted && !active) return null;
 
   return (
     <div
