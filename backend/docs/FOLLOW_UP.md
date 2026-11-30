@@ -100,6 +100,20 @@ Calls in India need an Indian caller ID and Twilio's regulatory approval for it.
 
    The texts per language are the catalogues' `ashaUrgent` and `ashaRoutine`. Set `PEHLI_WHATSAPP_ASHA_URGENT_TEMPLATE` and `PEHLI_WHATSAPP_ASHA_ROUTINE_TEMPLATE` to their names. Without them (sandbox testing) the alert is sent as an interactive message, which WhatsApp only delivers inside a 24-hour session.
 
+### WhatsApp through Twilio (sandbox or sender)
+
+When the Meta Cloud API is not available (a new business account can be locked, error 131031), Twilio carries the same conversation [BFR-FUP-14]:
+
+```sh
+PEHLI_FOLLOWUP_CHANNEL=twilio-whatsapp
+PEHLI_TWILIO_ACCOUNT_SID=AC...
+PEHLI_TWILIO_AUTH_TOKEN=...
+PEHLI_PUBLIC_URL=https://<tunnel or host>        # webhook signatures are computed over it
+PEHLI_TWILIO_WHATSAPP_FROM=+14155238886          # the sandbox number (default) or your Twilio WhatsApp sender
+```
+
+In the Twilio console (Messaging → Try it out → Send a WhatsApp message → Sandbox settings) set **When a message comes in** to `https://<host>/webhooks/twilio/whatsapp` (POST). Join the sandbox from the phone by sending its "join <code>" message. Twilio's plain messages have no reply buttons: a question ends with "1 = Yes   2 = No" in her language, and a reply of 1 or 2 counts as the button. The sandbox only reaches phones that joined it, and only within 24 hours of their last message.
+
 ### The ASHA's messages
 
 When a task is raised and the ASHA's mobile is on record, she is messaged in her language (set at enrolment, else the mother's). An urgent alert names the danger signs and the mother's number, so she can act from the message alone. Her "I am going" tap acknowledges the task in the app; only her number can acknowledge it. Her conversation is separate from the mother's: neither waits for the other, and a message that cannot reach her leaves the mother's check-in untouched, with the task showing that she must be called instead.

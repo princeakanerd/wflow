@@ -57,6 +57,12 @@ func followUpConfig(c config.FollowUp) service.FollowUpConfig {
 			ASHAUrgentTemplate: w.ASHAUrgentTemplate, ASHARoutineTemplate: w.ASHARoutineTemplate}
 		out.WebhookSecret, out.VerifyToken = w.AppSecret, w.VerifyToken
 	}
+	if c.Channel == "twilio-whatsapp" {
+		t := c.Twilio
+		out.Channel = &messaging.TwilioWhatsApp{API: t.API, AccountSID: t.AccountSID, AuthToken: t.AuthToken,
+			From: c.WhatsAppFrom, PublicURL: t.PublicURL}
+		out.TwilioToken, out.TwilioPublicURL = t.AuthToken, t.PublicURL
+	}
 	switch c.Calls {
 	case "simulator":
 		out.Voice = messaging.VoiceSimulator{}

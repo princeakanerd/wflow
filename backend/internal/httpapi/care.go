@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"log/slog"
 	"mime"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"pehli-saans/backend/internal/fault"
 	"pehli-saans/backend/internal/fhir"
@@ -109,6 +111,66 @@ func (a *api) whatsAppWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	counts, err := a.app.WhatsAppWebhook(r.Context(), body)
+	if err != nil {
+		a.respondError(w, err)
+		return
+	}
+	jsonReply(w, http.StatusOK, counts)
+}
+
+// twilioWhatsAppForm reads and verifies a Twilio WhatsApp webhook.
+func (a *api) twilioWhatsAppForm(w http.ResponseWriter, r *http.Request) (url.Values, bool) {
+	token, base := a.app.TwilioWhatsAppConfigured()
+	if token == "" {
+		a.respondError(w, fault.New(404, "WEBHOOK_DISABLED", "Twilio WhatsApp is not configured."))
+		return nil, false
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+	if err := r.ParseForm(); err != nil {
+		a.respondError(w, fault.New(400, "INVALID_WEBHOOK", "Unreadable form body."))
+		return nil, false
+	}
+	full := strings.TrimRight(base, "/") + r.URL.RequestURI()
+	if !messaging.VerifyTwilioSignature(token, full, r.PostForm, r.Header.Get("X-Twilio-Signature")) {
+		a.respondError(w, fault.New(401, "INVALID_SIGNATURE", "Webhook signature does not match."))
+		return nil, false
+	}
+	return r.PostForm, true
+}
+
+// twilioWhatsApp receives a mother's WhatsApp message through Twilio
+// [BFR-FUP-14]. Twilio gives a webhook 15 s, and the assistant may take
+// longer, so the message is applied after the reply; a retry is a no-op
+// because each message is applied once by its ID. ?sync=1 (tests) waits.
+func (a *api) twilioWhatsApp(w http.ResponseWriter, r *http.Request) {
+	form, ok := a.twilioWhatsAppForm(w, r)
+	if !ok {
+		return
+	}
+	apply := func(ctx context.Context) {
+		if _, err := a.app.TwilioWhatsAppWebhook(ctx, form); err != nil {
+			slog.Warn("twilio whatsapp webhook", "error", err.Error())
+		}
+	}
+	if r.URL.Query().Get("sync") == "1" {
+		apply(r.Context())
+	} else {
+		go func() {
+			ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 3*time.Minute)
+			defer cancel()
+			apply(ctx)
+		}()
+	}
+	twiml(w, []byte(`<?xml version="1.0" encoding="UTF-8"?><Response></Response>`))
+}
+
+// twilioWhatsAppStatus records a delivery receipt from Twilio.
+func (a *api) twilioWhatsAppStatus(w http.ResponseWriter, r *http.Request) {
+	form, ok := a.twilioWhatsAppForm(w, r)
+	if !ok {
+		return
+	}
+	counts, err := a.app.TwilioWhatsAppStatus(r.Context(), form)
 	if err != nil {
 		a.respondError(w, err)
 		return

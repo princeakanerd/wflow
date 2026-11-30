@@ -9106,6 +9106,71 @@
         ]
       }
     },
+    "/webhooks/twilio/whatsapp": {
+      "post": {
+        "operationId": "twilioWhatsAppWebhook",
+        "responses": {
+          "200": {
+            "content": {
+              "text/xml": {
+                "schema": {
+                  "contentMediaType": "text/xml",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "security": [],
+        "summary": "Twilio WhatsApp webhook (signed with X-Twilio-Signature): a mother's message, applied after the reply.",
+        "tags": [
+          "followup"
+        ]
+      }
+    },
+    "/webhooks/twilio/whatsapp/status": {
+      "post": {
+        "operationId": "twilioWhatsAppStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A structured error."
+          }
+        },
+        "security": [],
+        "summary": "Twilio WhatsApp delivery receipts (signed with X-Twilio-Signature).",
+        "tags": [
+          "followup"
+        ]
+      }
+    },
     "/webhooks/voice/answer": {
       "post": {
         "description": "Form body from Twilio; requires a valid `X-Twilio-Signature`. Returns TwiML.",

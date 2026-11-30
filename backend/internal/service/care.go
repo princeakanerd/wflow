@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"mime"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -34,6 +35,35 @@ type FollowUpConfig struct {
 	// WebhookSecret verifies inbound WhatsApp webhooks; VerifyToken answers
 	// Meta's subscription challenge.
 	WebhookSecret, VerifyToken string
+	// TwilioToken and TwilioPublicURL verify WhatsApp webhooks from Twilio
+	// [BFR-FUP-14].
+	TwilioToken, TwilioPublicURL string
+}
+
+// TwilioWhatsAppConfigured reports whether Twilio WhatsApp webhooks can be
+// verified: the auth token and the public base they are signed over.
+func (app *Service) TwilioWhatsAppConfigured() (token, publicURL string) {
+	cfg := app.followUpConfig()
+	return cfg.TwilioToken, cfg.TwilioPublicURL
+}
+
+// TwilioWhatsAppWebhook applies one verified inbound Twilio WhatsApp
+// message [BFR-FUP-14].
+func (app *Service) TwilioWhatsAppWebhook(ctx context.Context, form url.Values) (map[string]int, error) {
+	in, ok := messaging.ParseTwilioWhatsApp(form)
+	if !ok {
+		return map[string]int{"replies": 0, "unmatched": 1, "receipts": 0, "asha": 0}, nil
+	}
+	return app.applyInbound(ctx, []messaging.Inbound{in}, nil)
+}
+
+// TwilioWhatsAppStatus applies a verified Twilio delivery receipt.
+func (app *Service) TwilioWhatsAppStatus(ctx context.Context, form url.Values) (map[string]int, error) {
+	status := messaging.TwilioStatus(form.Get("MessageStatus"))
+	if status == "" || form.Get("MessageSid") == "" {
+		return map[string]int{"receipts": 0}, nil
+	}
+	return app.applyInbound(ctx, nil, []messaging.Status{{ProviderID: form.Get("MessageSid"), Status: status}})
 }
 
 // WithFollowUps attaches follow-up messaging. Without it the simulator is used.
@@ -297,12 +327,52 @@ func (app *Service) WhatsAppWebhook(ctx context.Context, body []byte) (map[strin
 	if err != nil {
 		return nil, fault.Invalid("INVALID_WEBHOOK", err.Error())
 	}
+	return app.applyInbound(ctx, inbound, statuses)
+}
+
+// numberedReplies maps a reply of 1 or 2 (in Western or Indian digits) to
+// the first or second button of the question she was asked, for channels
+// without reply buttons.
+var numberedReplies = map[string]int{"1": 0, "2": 1, "१": 0, "२": 1, "১": 0, "২": 1, "੧": 0, "੨": 1, "૧": 0, "૨": 1,
+	"୧": 0, "୨": 1, "௧": 0, "௨": 1, "౧": 0, "౨": 1, "೧": 0, "೨": 1, "൧": 0, "൨": 1, "۱": 0, "۲": 1, "١": 0, "٢": 1}
+
+func (app *Service) numberedButtons(ctx context.Context, inbound []messaging.Inbound) {
+	var s *ward.State
+	for i := range inbound {
+		m := &inbound[i]
+		n, ok := numberedReplies[strings.TrimSpace(m.Text)]
+		if !ok || m.ButtonID != "" {
+			continue
+		}
+		if s == nil {
+			var err error
+			if s, err = app.store.Load(ctx); err != nil {
+				return
+			}
+		}
+		f, err := s.ActiveFollowUpByPhone(m.From)
+		if err != nil || !waiting(f) {
+			continue
+		}
+		for j := len(f.Messages) - 1; j >= 0; j-- {
+			if o := f.Messages[j]; o.Direction == "out" && o.Recipient == "" && len(o.Buttons) > n {
+				m.ButtonID, m.Text = o.Buttons[n].ID, o.Buttons[n].Title
+				break
+			}
+		}
+	}
+}
+
+// applyInbound applies replies and delivery receipts from any WhatsApp
+// provider.
+func (app *Service) applyInbound(ctx context.Context, inbound []messaging.Inbound, statuses []messaging.Status) (map[string]int, error) {
+	app.numberedButtons(ctx, inbound)
 	counts := map[string]int{"replies": 0, "unmatched": 0, "receipts": 0, "asha": 0}
 	// Voice notes are downloaded and transcribed before the write
 	// transaction, never inside it.
 	heard := app.transcribeVoiceNotes(ctx, inbound)
 	decided := app.readInbound(ctx, inbound, heard)
-	err = app.store.Mutate(ctx, func(s *ward.State) (bool, error) {
+	err := app.store.Mutate(ctx, func(s *ward.State) (bool, error) {
 		changed := false
 		now := s.Now(app.clock())
 		for _, m := range inbound {

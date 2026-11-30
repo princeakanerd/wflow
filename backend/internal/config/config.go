@@ -97,7 +97,7 @@ type ABDM struct {
 
 // FollowUp configures postpartum follow-up messaging [BFR-FUP].
 type FollowUp struct {
-	Channel         string // simulator (default) or whatsapp
+	Channel         string // simulator (default), whatsapp (Meta Cloud API) or twilio-whatsapp
 	Facility        string // name in greetings; defaults to the ward name
 	EmergencyNumber string // in danger advice; 108 by default
 	WhatsApp        WhatsApp
@@ -105,6 +105,9 @@ type FollowUp struct {
 	// twilio [BFR-FUP-09].
 	Calls  string
 	Twilio Twilio
+	// WhatsAppFrom is the Twilio WhatsApp sender for the twilio-whatsapp
+	// channel; Twilio's sandbox number when empty [BFR-FUP-14].
+	WhatsAppFrom string
 }
 
 // Twilio holds Twilio Programmable Voice settings for follow-up calls.
@@ -219,6 +222,7 @@ func followUp(getenv func(string) string, or func(string, string) string) (Follo
 	f.Twilio = Twilio{API: or("PEHLI_TWILIO_API", "https://api.twilio.com"), AccountSID: getenv("PEHLI_TWILIO_ACCOUNT_SID"),
 		AuthToken: getenv("PEHLI_TWILIO_AUTH_TOKEN"), From: getenv("PEHLI_TWILIO_FROM"),
 		PublicURL: strings.TrimRight(strings.TrimSpace(getenv("PEHLI_PUBLIC_URL")), "/")}
+	f.WhatsAppFrom = strings.TrimPrefix(strings.TrimSpace(getenv("PEHLI_TWILIO_WHATSAPP_FROM")), "whatsapp:")
 	switch f.Calls {
 	case "off", "simulator":
 	case "twilio":
@@ -250,8 +254,19 @@ func followUp(getenv func(string) string, or func(string, string) string) (Follo
 		if !strings.HasPrefix(w.API, "https://") {
 			return FollowUp{}, errors.New("PEHLI_WHATSAPP_API must be an https URL")
 		}
+	case "twilio-whatsapp":
+		t := f.Twilio
+		if t.AccountSID == "" || t.AuthToken == "" || t.PublicURL == "" {
+			return FollowUp{}, errors.New("the twilio-whatsapp follow-up channel needs PEHLI_TWILIO_ACCOUNT_SID, _AUTH_TOKEN and PEHLI_PUBLIC_URL")
+		}
+		if !strings.HasPrefix(t.PublicURL, "https://") || !strings.HasPrefix(t.API, "https://") {
+			return FollowUp{}, errors.New("PEHLI_PUBLIC_URL and PEHLI_TWILIO_API must be https URLs")
+		}
+		if f.WhatsAppFrom != "" && (!strings.HasPrefix(f.WhatsAppFrom, "+") || len(f.WhatsAppFrom) < 8) {
+			return FollowUp{}, errors.New("PEHLI_TWILIO_WHATSAPP_FROM must be an E.164 number such as +14155238886")
+		}
 	default:
-		return FollowUp{}, errors.New("PEHLI_FOLLOWUP_CHANNEL must be simulator or whatsapp")
+		return FollowUp{}, errors.New("PEHLI_FOLLOWUP_CHANNEL must be simulator, whatsapp or twilio-whatsapp")
 	}
 	return f, nil
 }
