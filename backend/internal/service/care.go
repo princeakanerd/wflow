@@ -579,3 +579,20 @@ func (app *Service) SetFollowUpLanguage(ctx context.Context, actor ward.Actor, f
 	})
 	return map[string]any{"followUp": f}, err
 }
+
+// FollowUpTranslation shows a follow-up conversation in the staff
+// member's language [BFR-FUP-12].
+func (app *Service) FollowUpTranslation(ctx context.Context, followUpID, language string) (map[string]any, error) {
+	s, _, err := app.snapshot(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !i18n.Has(language) {
+		return nil, fault.Invalid("INVALID_OPTION", "Use a language from GET /languages.")
+	}
+	f, err := s.FollowUpByID(followUpID)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"followUpId": f.ID, "language": language, "messages": f.Translations(language)}, nil
+}

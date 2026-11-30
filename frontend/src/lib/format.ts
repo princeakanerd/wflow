@@ -3,7 +3,16 @@ import type { BloodPressure, Locale, Messages, ReadingValue, Stage } from './typ
 export const WARD_TZ = 'Asia/Kolkata';
 
 const clockFmt = new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: WARD_TZ });
-const dayFmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: WARD_TZ });
+let dayFmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: WARD_TZ });
+
+/** Dates follow the nurse's language ("27 नव॰"), with Western digits like the clock. */
+export function setDateLocale(locale: string): void {
+  try {
+    dayFmt = new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { day: 'numeric', month: 'short', timeZone: WARD_TZ });
+  } catch {
+    dayFmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: WARD_TZ });
+  }
+}
 
 /** 24-hour ward clock time, e.g. "10:40". */
 export function clock(iso: string | undefined | null): string {

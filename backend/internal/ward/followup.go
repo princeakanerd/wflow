@@ -980,3 +980,45 @@ func (f *FollowUp) reword(m *FollowUpMessage) {
 		m.Text = cat.FollowUpText("danger", f.EmergencyNumber)
 	}
 }
+
+// Translations gives each message to or from the mother in another
+// language, for staff who do not read hers [BFR-FUP-12]. Questions and
+// replies to her are the catalogue's own wording in that language (never a
+// machine translation); her answers are given by their meaning, yes or no,
+// as the check-in recorded it. Free text with no recorded meaning is left
+// out. Message IDs map to text.
+func (f *FollowUp) Translations(locale string) map[string]string {
+	out := map[string]string{}
+	if locale == f.Language || !i18n.Has(locale) {
+		return out
+	}
+	other := *f
+	other.Language = locale
+	meaning := map[string]string{}
+	for _, c := range f.CheckIns {
+		for _, a := range c.Answers {
+			if a.Answer == "yes" || a.Answer == "no" {
+				meaning[a.MessageID] = a.Answer
+			}
+		}
+	}
+	cat := i18n.Get(locale)
+	for _, m := range f.Messages {
+		if m.Recipient != "" {
+			continue
+		}
+		if m.Direction == "in" {
+			if a, ok := meaning[m.ID]; ok {
+				out[m.ID] = cat.FollowUpText(a)
+			}
+			continue
+		}
+		c := *m
+		c.Buttons = append([]ReplyButton(nil), m.Buttons...)
+		other.reword(&c)
+		if c.Text != m.Text {
+			out[m.ID] = c.Text
+		}
+	}
+	return out
+}

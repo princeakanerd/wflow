@@ -20,6 +20,7 @@ export const enIN = {
   'common.dismiss': 'Dismiss',
   'common.or': 'or',
   'common.ist': 'IST',
+  'time.d': 'd',
   'time.h': 'h',
   'time.min': 'min',
   'time.justNow': 'just now',
@@ -59,6 +60,7 @@ export const enIN = {
   'field.dilation': 'Cervix',
   'field.contractions': 'Contractions',
   'field.duration': 'Contraction length',
+  'field.second_stage': 'Second stage length',
   'field.liquor': 'Liquor',
   'field.blood_loss': 'Blood loss',
   'field.uterine_tone': 'Uterine tone',
@@ -465,6 +467,7 @@ export const enIN = {
   'bed.neverRecorded': 'never recorded',
   'bed.overdueBy': 'overdue {duration}',
   'bed.latest': 'Latest',
+  'bed.lastRecorded': 'Last recorded',
   'bed.sentinelAria': 'Labour Sentinel',
   'bed.sentinelWatch': 'Labour Sentinel · countdown',
   'bed.sentinelReferral': 'Labour Sentinel · referral packet',
@@ -683,6 +686,7 @@ export const enIN = {
   'quick.confirmSave': 'Confirm and save',
 
   // FollowUpPage
+  'followup.motherLanguage': "Mother's language",
   'followup.docTitle': 'Follow-up · Pehli Saans',
   'followup.eyebrow': 'After discharge',
   'followup.heading': 'Postpartum follow-up',
@@ -779,6 +783,7 @@ export const enIN = {
   'handover.incomingNurse': 'Incoming nurse',
 
   // SystemPage
+  'system.profileNote': 'WHO Labour Care Guide (2021) · demonstration profile, not validated for patient care',
   'system.docTitle': 'System · Pehli Saans',
   'system.eyebrow': 'System',
   'system.heading': 'Ward configuration',

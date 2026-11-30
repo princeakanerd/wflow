@@ -168,6 +168,15 @@ export function useFollowUpReply() {
 }
 
 /** The mother's language on a follow-up, as pressing 9 on a call sets it. */
+/** A follow-up conversation in the nurse's language (message id -> text). */
+export const useFollowUpTranslation = (followUpId: string, language: string, enabled: boolean, revision: number) =>
+  useQuery({
+    queryKey: ['followup-translation', followUpId, language, revision],
+    queryFn: ({ signal }) =>
+      get<{ messages: Record<string, string> }>(`/followups/${followUpId}/translation?language=${encodeURIComponent(language)}`, signal),
+    enabled,
+  });
+
 export function useFollowUpLanguage() {
   const refresh = useRefresh();
   return useMutation({

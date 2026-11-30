@@ -1,6 +1,7 @@
 package ward
 
 import (
+	"pehli-saans/backend/internal/i18n"
 	"slices"
 	"strings"
 	"testing"
@@ -493,4 +494,27 @@ func TestDeliveryReceiptsOnlyMoveForward(t *testing.T) {
 	}
 	_, err = s.ActiveFollowUpByPhone("+919999999999")
 	requireFault(t, err, "FOLLOWUP_NOT_FOUND")
+}
+
+// TestConversationIsShownInTheNursesLanguage covers BFR-FUP-12: a Hindi
+// conversation reads in English for an English-speaking nurse.
+func TestConversationIsShownInTheNursesLanguage(t *testing.T) {
+	s, e, wall := deliveredMother(t)
+	f := enroll(t, s, e, wall)
+	advance(t, s, 24*60, wall)
+	s.FollowUpWork(s.Now(wall))
+	sendAll(t, s, wall)
+	tap(t, s, f, "no", wall)
+	en := f.Translations("en-IN")
+	opening, reply := f.Messages[0], f.Messages[1]
+	if reply.Direction != "in" || !strings.Contains(en[opening.ID], "Meena") || strings.ContainsAny(en[opening.ID], "नमस्ते") ||
+		en[reply.ID] != i18n.Get("en-IN").FollowUpText("no") {
+		t.Fatalf("translations: %+v (messages %+v)", en, f.Messages)
+	}
+	if opening.Language != "hi-IN" || !strings.HasPrefix(opening.Text, "नमस्ते") {
+		t.Fatal("the mother's own messages are unchanged")
+	}
+	if len(f.Translations("hi-IN")) != 0 {
+		t.Fatal("her own language needs no translation")
+	}
 }

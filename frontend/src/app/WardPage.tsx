@@ -503,7 +503,6 @@ function NotificationsPanel() {
             <AlertTriangle className="mt-0.5 shrink-0" size={16} />
             <span className="min-w-0">
               <span className="block font-semibold leading-snug">{pick(a.messages, language)}</span>
-              {language !== 'en-IN' && <span className="mt-0.5 block text-xs">{a.message}</span>}
               <span className="mt-1 block text-[11px]">{t('ward.dueBedMeta', { time: clock(a.dueAt), bed: a.bed })}</span>
             </span>
           </li>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
-import { clock } from '../lib/format';
-import { hourTicks, nearest, scale, type BPPoint, type PartographData, type Point } from '../lib/partograph';
+import { clock, day } from '../lib/format';
+import { hourTicks, labelRows, nearest, scale, tickStep, type BPPoint, type PartographData, type Point } from '../lib/partograph';
 
 // The WHO Labour Care Guide as small multiples: one shared time axis, one
 // measure per panel (never two y-scales on one plot). Abnormal readings are
@@ -78,7 +78,15 @@ export function Partograph({ data }: { data: PartographData }) {
 
   // Inner padding keeps an edge reading clear of the axis labels.
   const x = useMemo(() => scale([data.start, data.end], [LEFT + 14, width - RIGHT - 10]), [data.start, data.end, width]);
-  const ticks = hourTicks(data.start, data.end);
+  // At most one time label per ~70 px; grid lines on the same hours.
+  const step = tickStep(data.start, data.end, Math.floor((width - LEFT - RIGHT) / 70));
+  const ticks = hourTicks(data.start, data.end, undefined, step);
+  // Day-long steps are labelled with the date, not a row of "00:00".
+  const tickLabel = (tm: number) => (step >= 24 ? day(new Date(tm).toISOString()) : clock(new Date(tm).toISOString()));
+  const showNow = data.now >= data.start && data.now <= data.end;
+  const stages = [...data.stages].filter((s) => s.t >= data.start && s.t <= data.end).sort((a, b) => a.t - b.t);
+  const stageRows = labelRows(stages.map((s) => x(s.t)), 90);
+  const axisHeight = 30 + Math.max(0, ...stageRows) * 13;
 
   const stageLabel = (raw: string) => {
     const map: Record<string, string> = {
@@ -254,8 +262,8 @@ export function Partograph({ data }: { data: PartographData }) {
                   </g>
                 ))}
                 {ticks.map((tm) => <line key={tm} x1={x(tm)} x2={x(tm)} y1={top} y2={p.height - bottom} stroke="var(--chart-grid)" />)}
-                {data.stages.map((s) => <line key={s.t + s.label} x1={x(s.t)} x2={x(s.t)} y1={top} y2={p.height - bottom} stroke="var(--chart-s2)" strokeWidth={1.5} />)}
-                <line x1={x(data.now)} x2={x(data.now)} y1={top} y2={p.height - bottom} stroke="var(--chart-ink)" strokeOpacity={0.5} />
+                {stages.map((s) => <line key={s.t + s.label} x1={x(s.t)} x2={x(s.t)} y1={top} y2={p.height - bottom} stroke="var(--chart-s2)" strokeWidth={1.5} />)}
+                {showNow && <line x1={x(data.now)} x2={x(data.now)} y1={top} y2={p.height - bottom} stroke="var(--chart-ink)" strokeOpacity={0.5} />}
                 {p.points.length === 0 && (
                   <text x={(LEFT + width) / 2} y={(top + p.height) / 2 + 4} textAnchor="middle" className="fill-[var(--chart-ink-2)] text-[11px]">{t('chart.noReadings')}</text>
                 )}
@@ -264,13 +272,13 @@ export function Partograph({ data }: { data: PartographData }) {
               </svg>
             );
           })}
-          <svg width={width} height={30} className="block" aria-hidden="true">
+          <svg width={width} height={axisHeight} className="block" aria-hidden="true">
             {ticks.map((tm) => (
-              <text key={tm} x={x(tm)} y={14} textAnchor="middle" className="fill-[var(--chart-ink-2)] font-mono text-[10px]">{clock(new Date(tm).toISOString())}</text>
+              <text key={tm} x={x(tm)} y={14} textAnchor="middle" className="fill-[var(--chart-ink-2)] font-mono text-[10px]">{tickLabel(tm)}</text>
             ))}
-            <text x={x(data.now)} y={27} textAnchor="middle" className="fill-[var(--chart-ink)] text-[10px] font-semibold">{t('chart.now')}</text>
-            {data.stages.map((s) => (
-              <text key={s.label} x={x(s.t) + 4} y={27} className="fill-[var(--chart-s2)] text-[10px] font-semibold">{stageLabel(s.label)}</text>
+            {showNow && <text x={x(data.now)} y={27} textAnchor="end" className="fill-[var(--chart-ink)] text-[10px] font-semibold">{t('chart.now')}</text>}
+            {stages.map((s, i) => (
+              <text key={s.t + s.label} x={x(s.t) + 4} y={27 + (stageRows[i] ?? 0) * 13} className="fill-[var(--chart-s2)] text-[10px] font-semibold">{stageLabel(s.label)}</text>
             ))}
           </svg>
           {data.liquor.length > 0 && (
