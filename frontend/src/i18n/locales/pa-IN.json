@@ -762,5 +762,7 @@
   "bed.lastRecorded": "ਆਖਰੀ ਦਰਜ",
   "followup.motherLanguage": "ਮਾਂ ਦੀ ਭਾਸ਼ਾ",
   "field.second_stage": "ਦੂਜੇ ਪੜਾਅ ਦੀ ਮਿਆਦ",
-  "system.profileNote": "WHO ਲੇਬਰ ਕੇਅਰ ਗਾਈਡ (2021) · ਪ੍ਰਦਰਸ਼ਨ ਪ੍ਰੋਫਾਈਲ, ਮਰੀਜ਼ ਦੀ ਦੇਖਭਾਲ ਲਈ ਪ੍ਰਮਾਣਿਤ ਨਹੀਂ"
+  "system.profileNote": "WHO ਲੇਬਰ ਕੇਅਰ ਗਾਈਡ (2021) · ਪ੍ਰਦਰਸ਼ਨ ਪ੍ਰੋਫਾਈਲ, ਮਰੀਜ਼ ਦੀ ਦੇਖਭਾਲ ਲਈ ਪ੍ਰਮਾਣਿਤ ਨਹੀਂ",
+  "followup.writeAnyTime": "ਮਾਂ ਵੱਲੋਂ ਲਿਖੋ: ਸਹਾਇਕ ਜਵਾਬ ਦੇਵੇਗਾ",
+  "followup.typing": "ਹਸਪਤਾਲ ਲਿਖ ਰਿਹਾ ਹੈ…"
 }

@@ -189,7 +189,11 @@ func (app *Service) FollowUpReply(ctx context.Context, actor ward.Actor, key, fo
 		if err != nil {
 			return nil, err
 		}
-		answer, in.AnswerSource, in.AssistantText = app.readReply(ctx, f, in.Text, false)
+		if waiting(f) {
+			answer, in.AnswerSource, in.AssistantText = app.readReply(ctx, f, in.Text, false)
+		} else {
+			in.Chat = app.chatReply(ctx, f, in.Text, false)
+		}
 	}
 	return app.store.Command(ctx, actor, key, "followup-reply:"+followUpID, body, func(s *ward.State, _ Tx) (map[string]any, error) {
 		f, err := s.ReceiveFollowUpReply(actor, followUpID, in, answer, s.Now(app.clock()))
@@ -331,7 +335,7 @@ func (app *Service) WhatsAppWebhook(ctx context.Context, body []byte) (map[strin
 				in.Text = "[attachment]"
 			}
 			if d, ok := decided[m.ProviderID]; ok {
-				answer, in.AnswerSource, in.AssistantText = d.answer, d.source, d.said
+				answer, in.AnswerSource, in.AssistantText, in.Chat = d.answer, d.source, d.said, d.chat
 			}
 			if _, err := s.ReceiveFollowUpReply(webhookActor, f.ID, in, answer, now); err != nil {
 				return false, err
@@ -519,7 +523,74 @@ func (app *Service) readReply(ctx context.Context, f *ward.FollowUp, text string
 	return answer, source, u.Reply
 }
 
-type decision struct{ answer, source, said string }
+type decision struct {
+	answer, source, said string
+	chat                 *ward.ChatDecision
+}
+
+// waiting reports whether a check-in is waiting for her answer.
+func waiting(f *ward.FollowUp) bool {
+	for _, c := range f.CheckIns {
+		if c.Status == "in_progress" {
+			return true
+		}
+	}
+	return false
+}
+
+// chatReply asks the WhatsApp assistant about a message sent outside a
+// check-in [BFR-FUP-13]. nil without the assistant (she is then thanked
+// and staff read it). A reply not in her script is not sent; an urgent
+// message without a usable reply still raises the danger sign.
+func (app *Service) chatReply(ctx context.Context, f *ward.FollowUp, text string, spoken bool) *ward.ChatDecision {
+	a := app.assistantClient()
+	if a == nil || strings.TrimSpace(text) == "" {
+		return nil
+	}
+	var recent []string
+	msgs := f.Messages
+	if len(msgs) > 6 {
+		msgs = msgs[len(msgs)-6:]
+	}
+	for _, m := range msgs {
+		if m.Recipient != "" {
+			continue
+		}
+		who := "Hospital"
+		if m.Direction == "in" {
+			who = "Mother"
+		}
+		recent = append(recent, who+": "+strings.ReplaceAll(m.Text, "\n", " "))
+	}
+	var langs []string
+	for _, l := range i18n.Locales() {
+		langs = append(langs, l+" "+i18n.Get(l).Name)
+	}
+	cat := i18n.Get(f.Language)
+	actx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	r, err := a.Chat(actx, assistant.ChatTurn{Language: f.Language, LanguageName: cat.Name, Name: f.MotherName, Message: text,
+		Recent: recent, Emergency: f.EmergencyNumber, Languages: strings.Join(langs, ", ")})
+	if err != nil {
+		app.metrics.Inc("pehli_chat_total", "WhatsApp assistant messages by outcome.", "outcome", "error")
+		return nil
+	}
+	outcome := "answered"
+	if r.Urgent {
+		outcome = "urgent"
+	}
+	app.metrics.Inc("pehli_chat_total", "WhatsApp assistant messages by outcome.", "outcome", outcome)
+	d := &ward.ChatDecision{Reply: r.Reply, ReplyEnglish: r.ReplyEnglish, English: r.English, Urgent: r.Urgent, Signs: r.Signs}
+	lang := f.Language
+	if r.Language != "" && r.Language != f.Language && i18n.Has(r.Language) {
+		d.Language, lang = r.Language, r.Language
+	}
+	if d.Reply != "" && !assistant.InScript(d.Reply, lang) {
+		d.Reply, d.ReplyEnglish = "", ""
+	}
+	_ = spoken // a voice note is answered like text; "urgent" only ever escalates
+	return d
+}
 
 // readInbound decides each WhatsApp text or transcribed voice note before
 // the write transaction, since the assistant is a network call.
@@ -548,8 +619,12 @@ func (app *Service) readInbound(ctx context.Context, inbound []messaging.Inbound
 		if err != nil {
 			continue
 		}
+		if !waiting(f) {
+			out[m.ProviderID] = decision{chat: app.chatReply(ctx, f, text, spoken)}
+			continue
+		}
 		a, src, said := app.readReply(ctx, f, text, spoken)
-		out[m.ProviderID] = decision{a, src, said}
+		out[m.ProviderID] = decision{answer: a, source: src, said: said}
 	}
 	return out
 }

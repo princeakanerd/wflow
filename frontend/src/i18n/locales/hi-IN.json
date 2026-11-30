@@ -762,5 +762,7 @@
   "bed.lastRecorded": "आख़िरी बार दर्ज",
   "followup.motherLanguage": "माँ की भाषा",
   "field.second_stage": "दूसरे चरण की अवधि",
-  "system.profileNote": "WHO लेबर केयर गाइड (2021) · प्रदर्शन प्रोफ़ाइल, रोगी देखभाल के लिए मान्य नहीं"
+  "system.profileNote": "WHO लेबर केयर गाइड (2021) · प्रदर्शन प्रोफ़ाइल, रोगी देखभाल के लिए मान्य नहीं",
+  "followup.writeAnyTime": "माँ की ओर से लिखें: सहायक जवाब देगा",
+  "followup.typing": "अस्पताल लिख रहा है…"
 }

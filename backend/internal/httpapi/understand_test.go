@@ -93,8 +93,8 @@ func TestRemarksGetAReplyAndCanBeSavedAsNotes(t *testing.T) {
 	a.send(t, "PUT", "/settings", []byte(fmt.Sprintf(`{"llmUrl":%q}`, llm.URL)), nil).require(t, 200)
 	type reply struct {
 		Intent, Kind, Reply, Name, EncounterID, Said string
-		Urgent                                     bool
-		Bed                                        int
+		Urgent                                       bool
+		Bed                                          int
 	}
 	say := func(text string) reply {
 		t.Helper()

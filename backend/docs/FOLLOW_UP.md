@@ -148,6 +148,29 @@ Tested on ten replies in seven languages (Hindi, Tamil, Telugu, Bengali, Gujarat
 
 Then set it in the app (System → Connections → Follow-up assistant: `http://127.0.0.1:8081/v1/chat/completions`), or with `PEHLI_LLM_URL`, `PEHLI_LLM_MODEL` and `PEHLI_LLM_KEY`. The audit log records for every answer whether the rules or the assistant decided it.
 
+## Answering at any time: the WhatsApp assistant
+
+A mother does not only answer check-ins: she writes when she is worried ("can I bathe the baby?", "my stitches hurt", "Tamil please"). A message that arrives when no check-in is waiting is answered by the local language model [BFR-FUP-13]:
+
+- **Grounded.** It answers only from the postnatal guide in `internal/assistant/knowledge.go` (WHO postnatal care recommendations, 2022, and MoHFW Home-Based Newborn Care, in plain words, no medicine doses). A question the guide does not cover is "passed to the hospital team; your ASHA will help". The guide is a demonstration text: a hospital's clinicians must review it before real use.
+- **Danger signs escalate.** If she describes a danger sign (heavy bleeding, fever, fits, a baby not feeding, yellow palms, low mood with thoughts of harm…) she is told to come in now or call the emergency number, and her ASHA gets an urgent task naming the sign, exactly as a "yes" in a check-in does. The model can only raise an alarm; nothing it says clears one.
+- **Her language.** The reply is in her language and script; a reply in any other script is never sent. She can switch language by asking ("Tamil please"), and the follow-up continues in it.
+- **Staff read it.** Each message and reply keeps an English rendering, shown under the conversation for an English-speaking nurse.
+- **Without the model** (or if it fails) she is thanked once in her language and given the emergency number; staff read her messages on the Follow-up page.
+
+No model is trained or fine-tuned: grounding a general multilingual model in a short, reviewable guide is safer for clinical advice than training one on unreviewed data, and the guide can be corrected without retraining. Replies take about 4 to 10 s on the demo laptop (Gemma 3 12B), well within WhatsApp expectations.
+
+### Trying it on a real phone
+
+WhatsApp needs to reach the webhook over HTTPS. For a demo, expose the local server with a tunnel and register its address in the Meta app:
+
+```sh
+cloudflared tunnel --url http://127.0.0.1:8787      # prints https://<random>.trycloudflare.com
+# Meta app → WhatsApp → Configuration → Callback URL: https://<random>.trycloudflare.com/webhooks/whatsapp
+```
+
+Then start the demo with the WhatsApp variables above. The free Meta test number can message up to five verified phone numbers.
+
 ## The language on a call
 
 Every call opens by naming its language: "This call is in हिन्दी. Press 1 to continue, or 9 to choose another language." Pressing 9 lists all fifteen languages, each named in its own voice ("हिंदी के लिए 1 दबाएँ", "தமிழுக்கு 6 ஐ அழுத்தவும்"…), in order of the number of speakers; she enters one or two keys. The question waiting to be asked is re-worded in the chosen language, and every later message and call uses it. In the web app's call simulator the same choice is the language selector on the simulated phone.

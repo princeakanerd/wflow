@@ -738,6 +738,8 @@ export const enIN = {
   'followup.template': 'template',
   'followup.pressOption': 'Press {n}: {title}',
   'followup.motherReplyLabel': "Mother's reply",
+  'followup.writeAnyTime': 'Write as her: the assistant replies',
+  'followup.typing': 'Hospital is typing…',
   'followup.typeReply': 'Type her reply in her language',
   'followup.noCheckInWaiting': 'No check-in is waiting',
   'followup.stopPrompt': 'Why is follow-up stopping? (e.g. readmitted, consent withdrawn)',

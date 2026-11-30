@@ -198,6 +198,7 @@
     "press": "Press 1 for Yes, 2 for No.",
     "callAgain": "We will call you again later. Goodbye.",
     "callLanguage": "This call is in %[1]s. Press 1 to continue, or 9 to choose another language.",
-    "callPick": "For English, press %[1]d."
+    "callPick": "For English, press %[1]d.",
+    "chatReceived": "Thank you. The hospital team will read your message. If you or your baby has a danger sign, come to the hospital now or call %s."
   }
 }

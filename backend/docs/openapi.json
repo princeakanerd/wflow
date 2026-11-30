@@ -1611,6 +1611,9 @@
           "direction": {
             "type": "string"
           },
+          "english": {
+            "type": "string"
+          },
           "error": {
             "type": "string"
           },

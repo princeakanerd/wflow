@@ -82,7 +82,10 @@ type FollowUpMessage struct {
 	// Status: queued, sending, sent, delivered, read, failed, cancelled (out); received (in).
 	Status string `json:"status"`
 	// Source says what read an incoming reply: rules or assistant.
-	Source        string   `json:"source,omitempty"`
+	Source string `json:"source,omitempty"`
+	// English is the assistant's English rendering of a free message from
+	// or to the mother, for staff who do not read her language.
+	English       string   `json:"english,omitempty"`
 	Attempts      int      `json:"attempts,omitempty"`
 	ProviderID    string   `json:"providerId,omitempty"`
 	Error         string   `json:"error,omitempty"`
@@ -197,6 +200,18 @@ type ReplyInput struct {
 	// asked, sent before the next question [BFR-FUP-10].
 	AnswerSource  string `json:"-"`
 	AssistantText string `json:"-"`
+	// Chat is the assistant's reading of a message sent outside a check-in
+	// [BFR-FUP-13]; set by the service, never by callers.
+	Chat *ChatDecision `json:"-"`
+}
+
+// ChatDecision is what the service decided about a message outside a
+// check-in: the reply to send (in her language), whether it is a danger
+// sign and which, a language she asked for, and English for staff.
+type ChatDecision struct {
+	Reply, ReplyEnglish, English, Language string
+	Urgent                                 bool
+	Signs                                  []string
 }
 
 type StopInput struct {
@@ -320,7 +335,11 @@ func (s *State) EnrollFollowUp(actor Actor, encounterID string, in FollowUpInput
 func (f *FollowUp) catalog() *i18n.Catalog { return i18n.Get(f.Language) }
 
 func (f *FollowUp) queue(c *CheckIn, kind, question, text string, template bool, now Instant) *FollowUpMessage {
-	m := &FollowUpMessage{ID: NewID(), CheckInID: c.ID, Direction: "out", Kind: kind, Question: question,
+	checkIn := ""
+	if c != nil {
+		checkIn = c.ID
+	}
+	m := &FollowUpMessage{ID: NewID(), CheckInID: checkIn, Direction: "out", Kind: kind, Question: question,
 		Text: text, Language: f.Language, Template: template, Status: "queued", At: now}
 	if question != "" {
 		cat := f.catalog()
@@ -556,7 +575,11 @@ func (s *State) ReceiveFollowUpReply(actor Actor, followUpID string, in ReplyInp
 		Status: "received", ProviderID: in.ProviderID, At: now}
 	f.Messages = append(f.Messages, reply)
 	if f.Status != "active" || c == nil {
-		// Kept for staff to read; no check-in is waiting for it.
+		// No check-in is waiting: kept for staff to read, and answered by
+		// the WhatsApp assistant [BFR-FUP-13].
+		if f.Status == "active" && in.ButtonID == "" {
+			s.chat(f, reply, in.Chat, now)
+		}
 		return f, nil
 	}
 	reply.CheckInID = c.ID
@@ -1007,6 +1030,10 @@ func (f *FollowUp) Translations(locale string) map[string]string {
 		if m.Recipient != "" {
 			continue
 		}
+		if m.English != "" && locale == "en-IN" {
+			out[m.ID] = m.English
+			continue
+		}
 		if m.Direction == "in" {
 			if a, ok := meaning[m.ID]; ok {
 				out[m.ID] = cat.FollowUpText(a)
@@ -1021,4 +1048,71 @@ func (f *FollowUp) Translations(locale string) map[string]string {
 		}
 	}
 	return out
+}
+
+// chat answers a message sent outside a check-in [BFR-FUP-13]. A danger
+// sign is handled as in a check-in: she is told to come in now and her
+// ASHA gets an urgent task naming it. A language she asks for applies from
+// this reply on. Without the assistant she is thanked once and told the
+// team will read it, with the emergency number.
+func (s *State) chat(f *FollowUp, reply *FollowUpMessage, d *ChatDecision, now Instant) {
+	if d == nil || d.Reply == "" {
+		for i := len(f.Messages) - 2; i >= 0; i-- {
+			if m := f.Messages[i]; m.Direction == "out" && m.Recipient == "" {
+				if m.Kind == "received" {
+					return // already told; staff will read the rest
+				}
+				break
+			}
+		}
+		if d == nil || !d.Urgent {
+			f.queue(nil, "received", "", f.catalog().FollowUpText("chatReceived", f.EmergencyNumber), false, now)
+			return
+		}
+	}
+	reply.English = d.English
+	if d.Language != "" && d.Language != f.Language && i18n.Has(d.Language) {
+		old := f.Language
+		f.Language, f.LanguageConfirmed = d.Language, true
+		reply.Language = old
+		s.audit(systemActor, "followup_language_chosen", f.EncounterID, now,
+			map[string]any{"followUpId": f.ID, "from": old, "to": d.Language, "by": "chat"})
+	}
+	text := d.Reply
+	if text == "" {
+		text = f.catalog().FollowUpText("danger", f.EmergencyNumber)
+	}
+	m := f.queue(nil, "assistant", "", text, false, now)
+	m.English = d.ReplyEnglish
+	s.audit(systemActor, "followup_chat", f.EncounterID, now,
+		map[string]any{"followUpId": f.ID, "urgent": d.Urgent, "signs": d.Signs})
+	if !d.Urgent || len(f.CheckIns) == 0 {
+		return
+	}
+	// The ASHA task hangs on the latest check-in that has started.
+	c := f.CheckIns[0]
+	for _, x := range f.CheckIns {
+		if !x.DueAt.After(now.Time) {
+			c = x
+		}
+	}
+	reply.CheckInID = c.ID
+	for _, t := range s.CommunityTasks {
+		if t.CheckInID == c.ID && t.Kind == "danger_sign" && t.Status != "closed" {
+			for _, sign := range d.Signs {
+				if !slices.Contains(t.DangerSigns, sign) {
+					t.DangerSigns = append(t.DangerSigns, sign)
+				}
+			}
+			t.Version++
+			return
+		}
+	}
+	t := &CommunityTask{ID: NewID(), FollowUpID: f.ID, CheckInID: c.ID, EncounterID: f.EncounterID,
+		MotherName: f.MotherName, Phone: f.Phone, ASHA: f.ASHA, Kind: "danger_sign", Priority: "urgent",
+		DangerSigns: slices.Clone(d.Signs), Status: "open", CreatedAt: now, Version: 1, Events: []TaskEvent{}}
+	s.CommunityTasks = append(s.CommunityTasks, t)
+	notified := f.notifyASHA(t, now)
+	s.audit(systemActor, "community_task_raised", f.EncounterID, now, map[string]any{"taskId": t.ID, "kind": t.Kind,
+		"priority": t.Priority, "followUpId": f.ID, "ashaMessaged": notified, "by": "chat"})
 }

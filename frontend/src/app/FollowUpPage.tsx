@@ -621,6 +621,13 @@ function PhoneSimulator({ followUp }: { followUp: FollowUp }) {
               )}
             </div>
           ))}
+          {reply.isPending && (
+            <div className="flex items-start" role="status" aria-live="polite">
+              <span className="rounded-2xl rounded-tl-sm bg-white px-3.5 py-2 text-xs text-ink-soft shadow-xs" dir={uiRtl ? 'rtl' : 'ltr'} lang={uiLocale}>
+                {t('followup.typing')}
+              </span>
+            </div>
+          )}
         </div>
 
         {reply.error && (
@@ -646,7 +653,7 @@ function PhoneSimulator({ followUp }: { followUp: FollowUp }) {
             onChange={(e) => setText(e.target.value)}
             dir={rtl ? 'rtl' : 'ltr'}
             lang={followUp.language}
-            placeholder={waiting ? t('followup.typeReply') : t('followup.noCheckInWaiting')}
+            placeholder={waiting ? t('followup.typeReply') : t('followup.writeAnyTime')}
             disabled={followUp.status !== 'active'}
             className="h-10 min-w-0 flex-1 rounded-full border border-plum-900/12 bg-white px-4 text-sm text-ink placeholder:text-ink-soft focus:border-[#1f5c4b] focus:outline-none dark:border-white/15 dark:bg-plum-900 dark:text-paper-50 dark:placeholder:text-paper-400"
           />

@@ -762,5 +762,7 @@
   "bed.lastRecorded": "ಕೊನೆಯ ದಾಖಲೆ",
   "followup.motherLanguage": "ತಾಯಿಯ ಭಾಷೆ",
   "field.second_stage": "ಎರಡನೇ ಹಂತದ ಅವಧಿ",
-  "system.profileNote": "WHO ಲೇಬರ್ ಕೇರ್ ಗೈಡ್ (2021) · ಪ್ರದರ್ಶನ ಪ್ರೊಫೈಲ್, ರೋಗಿ ಆರೈಕೆಗೆ ಮಾನ್ಯವಾಗಿಲ್ಲ"
+  "system.profileNote": "WHO ಲೇಬರ್ ಕೇರ್ ಗೈಡ್ (2021) · ಪ್ರದರ್ಶನ ಪ್ರೊಫೈಲ್, ರೋಗಿ ಆರೈಕೆಗೆ ಮಾನ್ಯವಾಗಿಲ್ಲ",
+  "followup.writeAnyTime": "ತಾಯಿಯಾಗಿ ಬರೆಯಿರಿ: ಸಹಾಯಕ ಉತ್ತರಿಸುತ್ತದೆ",
+  "followup.typing": "ಆಸ್ಪತ್ರೆ ಬರೆಯುತ್ತಿದೆ…"
 }
