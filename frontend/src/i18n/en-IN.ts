@@ -621,6 +621,8 @@ export const enIN = {
   'voice.readbackExpired': 'That read-back timed out, so nothing was saved. Please say the reading again.',
   'voice.recheckFirst': 'This value is unusual. Recheck it at the bedside, tick the box, then say haan.',
   'voice.thinking': 'Thinking…',
+  'voice.tapToSpeak': 'Tap to speak',
+  'voice.tapToStop': 'Listening… tap to stop',
   'voice.notOnChart': 'That is not on the chart. Start with the bed number.',
   'voice.repeatBedFirst': 'Please say that again with the bed number first.',
   'voice.micRefused': 'Microphone permission was refused. Tap to type instead.',

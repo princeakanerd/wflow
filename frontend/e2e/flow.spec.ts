@@ -20,7 +20,7 @@ test.beforeEach(async ({ request, page }) => {
 test('a sentence dictated with Wispr Flow is sent by itself, verified and saved by dictation', async ({ page }) => {
   const errors = watchConsole(page);
   await page.goto('/app');
-  await expect(page.getByText('Hold or press the mic to speak, and press again to stop.')).toBeVisible();
+  await expect(page.getByText('Tap to speak')).toBeVisible();
   await expectAccessible(page);
 
   const box = page.getByLabel('Dictate with Wispr Flow or type a command');
@@ -85,7 +85,7 @@ test('Nepali and Sindhi, added from Flow’s language list, chart by dictation',
   const card = page.getByRole('alertdialog');
 
   await page.locator('#nurse-language').selectOption('ne-IN');
-  await expect(page.getByText(ne['voice.micInstruction']!)).toBeVisible();
+  await expect(page.getByText(ne['voice.tapToSpeak']!)).toBeVisible();
   await box.focus();
   // "छ" is both six and "is": here it is "is".
   await page.keyboard.insertText('बेड ३ को धड्कन १४० छ।');
@@ -96,7 +96,7 @@ test('Nepali and Sindhi, added from Flow’s language list, chart by dictation',
   await page.locator('#nurse-language').selectOption('sd-IN');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(box).toHaveAttribute('dir', 'rtl');
-  await expect(page.getByText(sd['voice.micInstruction']!)).toBeVisible();
+  await expect(page.getByText(sd['voice.tapToSpeak']!)).toBeVisible();
   await box.focus();
   await page.keyboard.insertText('بيڊ 2، ڌڙڪڻ 136 آهي۔');
   await expect(card).toContainText('136');
@@ -107,6 +107,6 @@ test('Nepali and Sindhi, added from Flow’s language list, chart by dictation',
 test('typed input works cleanly when Flow mode is off', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('pehli.flow', 'false'));
   await page.goto('/app');
-  await expect(page.getByText('Hold or press the mic to speak, and press again to stop.')).toBeVisible();
+  await expect(page.getByText('Tap to speak')).toBeVisible();
   await expect(page.getByLabel('Type a command', { exact: true })).toBeVisible();
 });

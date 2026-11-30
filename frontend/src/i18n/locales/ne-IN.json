@@ -765,5 +765,7 @@
   "system.profileNote": "WHO लेबर केयर गाइड (2021) · प्रदर्शन प्रोफाइल, बिरामी हेरचाहका लागि प्रमाणित छैन",
   "followup.writeAnyTime": "आमाको तर्फबाट लेख्नुहोस्: सहायकले जवाफ दिनेछ",
   "followup.typing": "अस्पताल लेख्दैछ…",
-  "voice.thinking": "सोच्दैछ…"
+  "voice.thinking": "सोच्दैछ…",
+  "voice.tapToSpeak": "बोल्न ट्याप गर्नुहोस्",
+  "voice.tapToStop": "सुन्दैछ… रोक्न ट्याप गर्नुहोस्"
 }

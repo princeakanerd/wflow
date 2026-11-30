@@ -765,5 +765,7 @@
   "system.profileNote": "WHO लेबर केअर गाइड (2021) · प्रात्यक्षिक प्रोफाइल, रुग्णसेवेसाठी प्रमाणित नाही",
   "followup.writeAnyTime": "आईच्या वतीने लिहा: सहाय्यक उत्तर देईल",
   "followup.typing": "रुग्णालय लिहित आहे…",
-  "voice.thinking": "विचार करत आहे…"
+  "voice.thinking": "विचार करत आहे…",
+  "voice.tapToSpeak": "बोलण्यासाठी टॅप करा",
+  "voice.tapToStop": "ऐकत आहे… थांबवण्यासाठी टॅप करा"
 }

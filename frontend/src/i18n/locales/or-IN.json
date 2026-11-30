@@ -765,5 +765,7 @@
   "system.profileNote": "WHO ଲେବର କେୟାର ଗାଇଡ୍ (2021) · ପ୍ରଦର୍ଶନ ପ୍ରୋଫାଇଲ୍, ରୋଗୀ ଯତ୍ନ ପାଇଁ ପ୍ରମାଣିତ ନୁହେଁ",
   "followup.writeAnyTime": "ମାଆଙ୍କ ତରଫରୁ ଲେଖନ୍ତୁ: ସହାୟକ ଉତ୍ତର ଦେବ",
   "followup.typing": "ଡାକ୍ତରଖାନା ଲେଖୁଛି…",
-  "voice.thinking": "ଭାବୁଛି…"
+  "voice.thinking": "ଭାବୁଛି…",
+  "voice.tapToSpeak": "କହିବାକୁ ଟାପ୍ କରନ୍ତୁ",
+  "voice.tapToStop": "ଶୁଣୁଛି… ବନ୍ଦ କରିବାକୁ ଟାପ୍ କରନ୍ତୁ"
 }

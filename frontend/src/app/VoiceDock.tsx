@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { AlertTriangle, Check, Clock, Mic, MicOff, Sparkle, Speaker, X } from '../components/icons';
+import { AlertTriangle, Check, Clock, Mic, MicOff, Speaker, X } from '../components/icons';
 import { setVoiceGlow } from '../components/SiriEdgeGlow';
 import { Badge, Button, ErrorNote } from '../components/ui';
 import { useI18n, type I18n, type I18nKey } from '../i18n';
@@ -12,7 +12,7 @@ import type { InterpretResult, Locale, Messages, Proposal, ReadbackLine } from '
 import { browserRecognitionAvailable, recordClip, speak, startBrowserRecognition, startServerStream, transcribeFlow, type Capture, type ClipRecorder } from '../lib/voice';
 import { usePrefs } from './prefs';
 import { QuickEntry } from './QuickEntry';
-import { FLOW_PROVIDER, FlowHelp, trackInsertion, type Burst } from './WisprFlow';
+import { FLOW_PROVIDER, trackInsertion, type Burst } from './WisprFlow';
 
 const CLARIFY_KEYS: Record<string, I18nKey> = {
   BED_REQUIRED: 'voice.clarify.BED_REQUIRED',
@@ -35,7 +35,7 @@ type SourceKind = 'typed' | 'speech' | 'dictation';
 type Pending = { proposal: Proposal; readback: ReadbackLine[] };
 
 export function VoiceDock({ onBed, featured = false }: { onBed?: (bed: number) => void; featured?: boolean }) {
-  const { language, sessionId, flow, setFlow } = usePrefs();
+  const { language, sessionId, flow } = usePrefs();
   const i18n = useI18n();
   const { t, describeError } = i18n;
   const providers = useProviders();
@@ -511,7 +511,7 @@ export function VoiceDock({ onBed, featured = false }: { onBed?: (bed: number) =
   const hasOutcome = Boolean(error || clarifyKey || answer || savedKey || pending);
 
   return (
-    <div className={clsx('rounded-[24px] transition-all duration-300', featured && 'flex flex-1 flex-col', glowActive && 'siri-dock-frame shadow-[0_0_40px_-8px_rgb(188_130_243/0.6)]')}>
+    <div className={clsx('rounded-[24px] transition-all duration-300', featured && 'flex flex-1 flex-col')}>
       <section
         aria-label={t('voice.title')}
         className={clsx(
@@ -524,152 +524,51 @@ export function VoiceDock({ onBed, featured = false }: { onBed?: (bed: number) =
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgb(242_184_79/0.12),transparent_60%),radial-gradient(ellipse_at_85%_100%,rgb(165_98_138/0.16),transparent_55%)]"
         />
 
-        <div className="relative flex flex-1 flex-col justify-between gap-4">
-          {featured ? (
-            <>
-              <div className="text-center">
-                <p className="eyebrow text-marigold-300">{t('voice.title')}</p>
-                <p className={clsx('mx-auto mt-1.5 max-w-[28ch] text-xs leading-relaxed', listening ? 'font-semibold text-marigold-300' : 'text-paper-200')}>
-                  {listening ? t('voice.micListeningHint') : t('voice.micInstruction')}
-                </p>
-              </div>
-
-              {!hasOutcome && (
-                <div className="my-auto flex flex-col items-center justify-center py-4">
-                  <div className="relative grid place-items-center">
-                    {/* Ambient concentric ring when idle, swirling Apple Intelligence aura when active */}
-                    <span
-                      aria-hidden="true"
-                      className={clsx(
-                        'pointer-events-none absolute rounded-full transition-all duration-300',
-                        glowActive
-                          ? 'siri-orb-halo -inset-2.5 opacity-95 blur-md'
-                          : 'size-28 border border-white/10 bg-white/[0.02]',
-                      )}
-                    />
-                    {!glowActive && (
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute size-36 rounded-full border border-white/[0.05]"
-                      />
-                    )}
-                    <button
-                      type="button"
-                      {...micHandlers}
-                      className={clsx(
-                        'relative grid size-[76px] place-items-center rounded-full transition duration-200 disabled:cursor-not-allowed disabled:opacity-40',
-                        listening
-                          ? 'bg-plum-950 text-paper-50 shadow-[0_0_24px_rgb(188_130_243/0.65)] ring-2 ring-white/80'
-                          : 'bg-marigold-400 text-plum-950 shadow-[0_14px_34px_-10px_rgb(229_154_38/0.7)] hover:scale-[1.03] hover:bg-marigold-300',
-                      )}
-                    >
-                      {listening ? <Mic size={30} /> : canMic ? <Mic size={30} /> : <MicOff size={30} />}
-                    </button>
-                  </div>
-
-                  {listening && (
-                    <div className="mt-5 flex max-w-full items-center gap-3 rounded-full border border-white/15 bg-white/8 px-4 py-1.5 text-xs" role="status">
-                      <span className="flex h-4 items-end gap-1" aria-hidden="true">
-                        {[0.5, 0.8, 1, 0.7, 0.9].map((k, i) => (
-                          <span key={i} className="w-1 rounded-full bg-marigold-300 transition-[height]" style={{ height: `${Math.max(4, Math.min(16, level * 46 * k + 4))}px` }} />
-                        ))}
-                      </span>
-                      <span className="truncate text-paper-100">{partial ? <>{t('voice.hearing')} <em>{partial}</em></> : t('voice.listeningPrompt')}</span>
-                    </div>
-                  )}
+        <div className="relative flex flex-1 flex-col gap-4">
+          {/* Just the mic: tap to speak, tap again to stop. */}
+          <div className={clsx('flex items-center', featured ? 'my-auto flex-col justify-center gap-4 py-6' : 'gap-4')}>
+            <div className="relative grid shrink-0 place-items-center">
+              <span
+                aria-hidden="true"
+                className={clsx(
+                  'pointer-events-none absolute rounded-full transition-all duration-300',
+                  glowActive ? 'siri-orb-halo -inset-2.5 opacity-95 blur-md' : featured ? 'size-32 border border-white/10' : 'hidden',
+                )}
+              />
+              <button
+                type="button"
+                {...micHandlers}
+                className={clsx(
+                  'relative grid place-items-center rounded-full transition duration-200 disabled:cursor-not-allowed disabled:opacity-40',
+                  featured ? (hasOutcome ? 'size-16' : 'size-24') : 'size-14',
+                  listening
+                    ? 'bg-plum-950 text-paper-50 ring-2 ring-white/80'
+                    : 'bg-marigold-400 text-plum-950 shadow-[0_14px_34px_-10px_rgb(229_154_38/0.7)] hover:scale-[1.03] hover:bg-marigold-300',
+                )}
+              >
+                {canMic || listening ? <Mic size={featured && !hasOutcome ? 36 : 26} /> : <MicOff size={featured && !hasOutcome ? 36 : 26} />}
+              </button>
+            </div>
+            <div className={clsx('min-w-0', featured && 'text-center')} role="status">
+              <p className={clsx('font-semibold', featured ? 'text-lg' : 'text-base', listening ? 'text-marigold-300' : 'text-paper-50')}>
+                {listening ? t('voice.tapToStop') : t('voice.tapToSpeak')}
+              </p>
+              {listening && (
+                <div className={clsx('mt-2 flex items-center gap-2 text-sm text-paper-200', featured && 'justify-center')}>
+                  <span className="flex h-4 items-end gap-1" aria-hidden="true">
+                    {[0.5, 0.8, 1, 0.7, 0.9].map((k, i) => (
+                      <span key={i} className="w-1 rounded-full bg-marigold-300 transition-[height]" style={{ height: `${Math.max(4, Math.min(16, level * 46 * k + 4))}px` }} />
+                    ))}
+                  </span>
+                  {partial && <em className="truncate">{partial}</em>}
                 </div>
               )}
-
-              {hasOutcome && (
-                <div className="flex items-center justify-center">
-                  <div className="relative grid place-items-center">
-                    {glowActive && <span aria-hidden="true" className="siri-orb-halo pointer-events-none absolute -inset-1.5 rounded-full opacity-90 blur-sm" />}
-                    <button
-                      type="button"
-                      {...micHandlers}
-                      className={clsx(
-                        'relative grid size-14 shrink-0 place-items-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-40',
-                        listening ? 'bg-plum-950 text-paper-50 ring-2 ring-white/80' : 'bg-marigold-400 text-plum-950 hover:bg-marigold-300',
-                      )}
-                    >
-                      {listening ? <Mic size={24} /> : canMic ? <Mic size={24} /> : <MicOff size={24} />}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="eyebrow text-marigold-300">{t('voice.title')}</p>
-                <p className={clsx('mt-1 text-xs leading-relaxed', listening ? 'font-semibold text-marigold-300' : 'text-paper-200')}>
-                  {listening ? t('voice.micListeningHint') : t('voice.micInstruction')}
-                </p>
-              </div>
-              <div className="relative grid shrink-0 place-items-center">
-                {glowActive && <span aria-hidden="true" className="siri-orb-halo pointer-events-none absolute -inset-1.5 rounded-full opacity-90 blur-sm" />}
-                <button
-                  type="button"
-                  {...micHandlers}
-                  className={clsx(
-                    'relative grid size-14 shrink-0 place-items-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-40',
-                    listening ? 'bg-plum-950 text-paper-50 ring-2 ring-white/80' : 'bg-white/12 text-paper-50 hover:bg-white/20',
-                  )}
-                >
-                  {listening ? <Mic size={24} /> : canMic ? <Mic size={24} /> : <MicOff size={24} />}
-                </button>
-              </div>
             </div>
-          )}
-
-          {listening && (!featured || hasOutcome) && (
-            <div className="flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2 text-sm" role="status">
-              <span className="flex h-5 items-end gap-1" aria-hidden="true">
-                {[0.5, 0.8, 1, 0.7, 0.9].map((k, i) => (
-                  <span key={i} className="w-1 rounded-full bg-marigold-400 transition-[height]" style={{ height: `${Math.max(4, Math.min(20, level * 52 * k + 4))}px` }} />
-                ))}
-              </span>
-              <span className="truncate text-paper-200">{partial ? <>{t('voice.hearing')} <em>{partial}</em></> : t('voice.listeningPrompt')}</span>
-            </div>
-          )}
+          </div>
 
           <div className="space-y-3">
-            <p className="flex items-center justify-center gap-1.5 text-xs text-paper-300" role="status">
-              <span aria-hidden="true" className={clsx('size-1.5 rounded-full', flow || serverVoice || browserVoice ? 'bg-ok' : 'bg-paper-400')} />
-              {flow
-                ? t('voice.flowStatus')
-                : serverVoice
-                  ? t('voice.wardRecogniser', { provider: sttEngine?.name ?? providers.data?.status.provider ?? '' })
-                  : browserVoice
-                    ? t('voice.browserSpeechAvail')
-                    : t('voice.typingMode')}
-            </p>
-            {/* Wispr Flow: the hackathon's dictation engine, one tap away. */}
-            <button
-              type="button"
-              onClick={() => {
-                setFlow(!flow);
-                inputRef.current?.focus();
-              }}
-              aria-pressed={flow}
-              className={clsx(
-                'flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-start text-sm font-semibold transition',
-                flow ? 'border-marigold-400 bg-marigold-400 text-plum-950' : 'border-white/20 bg-white/5 text-paper-50 hover:bg-white/10',
-              )}
-            >
-              <span className="flex items-center gap-2">
-                <Sparkle size={16} />
-                {t('voice.dictateWithFlow')}
-              </span>
-              <span aria-hidden="true" className={clsx('relative h-5 w-9 shrink-0 rounded-full transition', flow ? 'bg-plum-950' : 'bg-white/25')}>
-                <span className={clsx('absolute top-0.5 size-4 rounded-full bg-white transition-all', flow ? 'inset-s-4.5' : 'inset-s-0.5')} />
-              </span>
-            </button>
-            {flow && <FlowHelp name={support?.name ?? language} engine={settings.data?.wisprConfigured ? 'wispr' : serverVoice ? 'local' : 'desktop'} />}
             {heard && !listening && (
-              <p className="rounded-xl bg-white/8 px-3 py-2 text-sm text-paper-100" role="status">
-                <span className="text-paper-300">{t('flow.heard', { engine: heard.engine })}:</span> “{heard.text}”
-              </p>
+              <p className="rounded-xl bg-white/8 px-3 py-2 text-sm text-paper-100" role="status">“{heard.text}”</p>
             )}
             {interpret.isPending && (
               <p className="flex items-center gap-2 px-1 text-sm text-paper-200" role="status" aria-live="polite">
@@ -677,47 +576,6 @@ export function VoiceDock({ onBed, featured = false }: { onBed?: (bed: number) =
                 {t('voice.thinking')}
               </p>
             )}
-            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void submit(text, dictated.current ? 'dictation' : 'typed'); }}>
-              <label htmlFor="command" className="sr-only">{flow ? t('voice.dictateOrType') : t('voice.typeCommand')}</label>
-              <input id="command" ref={inputRef} value={text} onChange={onCommandChange} onKeyDown={onCommandKeyDown} autoComplete="off"
-                placeholder={pending?.proposal.armed
-                  ? t('voice.sayConfirmCancel', { confirm: support?.examples?.confirm ?? 'haan', cancel: support?.examples?.cancel ?? 'nahi' })
-                  : t('voice.inputPlaceholder')}
-                lang={language} dir={isRTL(language) ? 'rtl' : 'ltr'}
-                className="h-12 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/10 px-3.5 text-base text-paper-50 placeholder:text-paper-400 focus:border-marigold-400 focus:outline-none" />
-              <Button type="submit" variant="primary" size="md" className="h-12 rounded-xl px-4" loading={interpret.isPending}>{t('common.send')}</Button>
-            </form>
-
-            {flowSending && (
-              <p className="text-xs font-medium text-marigold-300" role="status">{t('voice.flowSending')}</p>
-            )}
-
-            {/* Example commands in the chosen language: tap to send one. */}
-            {!pending && !listening && support?.examples && (
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-paper-300">{t('how.1.title')}</p>
-                <div className="mt-1.5 flex flex-wrap gap-1.5" lang={language} dir={isRTL(language) ? 'rtl' : 'ltr'}>
-                  {(['record', 'bp', 'due', 'query'] as const)
-                    .map((k) => support.examples?.[k])
-                    .filter((x): x is string => !!x)
-                    .map((ex) => (
-                      <button
-                        key={ex}
-                        type="button"
-                        disabled={interpret.isPending}
-                        onClick={() => {
-                          setText(ex);
-                          void submit(ex, 'typed');
-                        }}
-                        className="rounded-full border border-white/15 bg-white/8 px-2.5 py-1 text-xs text-paper-100 transition hover:border-marigold-400/60 hover:bg-white/15 disabled:opacity-50"
-                      >
-                        “{ex}”
-                      </button>
-                    ))}
-                </div>
-              </div>
-            )}
-
             <div ref={outcomeRef} aria-live="polite" className="space-y-2.5 scroll-mb-4 empty:hidden">
               {error && <ErrorNote onDismiss={() => setError(null)}>{error}</ErrorNote>}
               {clarifyKey && (
@@ -761,6 +619,18 @@ export function VoiceDock({ onBed, featured = false }: { onBed?: (bed: number) =
                   verified={verified} setVerified={setVerified} onConfirm={confirm} onCancel={cancel} onReplay={() => void readBackAndArm(pending)} i18n={i18n} />
               )}
             </div>
+
+            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void submit(text, dictated.current ? 'dictation' : 'typed'); }}>
+              <label htmlFor="command" className="sr-only">{flow ? t('voice.dictateOrType') : t('voice.typeCommand')}</label>
+              <input id="command" ref={inputRef} value={text} onChange={onCommandChange} onKeyDown={onCommandKeyDown} autoComplete="off"
+                placeholder={pending?.proposal.armed
+                  ? t('voice.sayConfirmCancel', { confirm: support?.examples?.confirm ?? 'haan', cancel: support?.examples?.cancel ?? 'nahi' })
+                  : t('voice.inputPlaceholder')}
+                lang={language} dir={isRTL(language) ? 'rtl' : 'ltr'}
+                className="h-12 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/10 px-3.5 text-base text-paper-50 placeholder:text-paper-400 focus:border-marigold-400 focus:outline-none" />
+              <Button type="submit" variant="primary" size="md" className="h-12 rounded-xl px-4" loading={interpret.isPending}>{t('common.send')}</Button>
+            </form>
+            {flowSending && <p className="text-xs font-medium text-marigold-300" role="status">{t('voice.flowSending')}</p>}
 
             <QuickEntry />
           </div>

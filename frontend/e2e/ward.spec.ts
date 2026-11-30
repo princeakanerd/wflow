@@ -23,7 +23,7 @@ test('the ward board shows every bed and its state', async ({ page }) => {
     await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
   }
   // Each card carries the name, the alert and the latest readings at a glance.
-  const pooja = page.getByRole('button', { name: /Bed 4.*1 alert.*Pooja/ });
+  const pooja = page.getByRole('button', { name: /Bed 4.*Pooja.*1 alert/ });
   await expect(pooja).toBeVisible();
   await expect(pooja).toContainText(/FHR.*bpm/);
   await expect(pooja).toContainText(/Cervix.*cm/);
@@ -135,7 +135,7 @@ test('commands work in Tamil, and Hinglish still works with Tamil selected', asy
   await page.goto('/app');
   await page.locator('#nurse-language').selectOption('ta-IN');
   const dock = page.getByRole('region', { name: ta['voice.title']! });
-  await expect(dock.getByText(ta['voice.micInstruction']!)).toBeVisible();
+  await expect(dock.getByText(ta['voice.tapToSpeak']!)).toBeVisible();
 
   // Type a Tamil command ("bed 3, heartbeat one hundred and forty").
   await page.locator('#command').fill('படுக்கை 3, இதயத் துடிப்பு நூற்று நாற்பது');

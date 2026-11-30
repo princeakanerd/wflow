@@ -44,7 +44,7 @@ test('Wispr Flow mode works on a phone, in a right-to-left language too', async 
   await page.goto('/app');
   const box = page.locator('#command');
   await box.scrollIntoViewIfNeeded();
-  await expect(page.getByText(sd['voice.micInstruction']!)).toBeVisible();
+  await expect(page.getByText(sd['voice.tapToSpeak']!)).toBeVisible();
   await noHorizontalOverflow(page);
   await box.focus();
   await page.keyboard.insertText('بيڊ 3، ڌڙڪڻ 140');

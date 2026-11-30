@@ -765,5 +765,7 @@
   "system.profileNote": "WHO লেবার কেয়ার গাইড (2021) · প্রদর্শনী প্রোফাইল, রোগীর যত্নের জন্য যাচাইকৃত নয়",
   "followup.writeAnyTime": "মায়ের হয়ে লিখুন: সহকারী উত্তর দেবে",
   "followup.typing": "হাসপাতাল লিখছে…",
-  "voice.thinking": "ভাবছে…"
+  "voice.thinking": "ভাবছে…",
+  "voice.tapToSpeak": "বলতে ট্যাপ করুন",
+  "voice.tapToStop": "শুনছে… থামাতে ট্যাপ করুন"
 }

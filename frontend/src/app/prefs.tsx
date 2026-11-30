@@ -34,7 +34,7 @@ function initialLocale(): Locale {
 export function PrefsProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Locale>(initialLocale);
   const [night, setNightState] = useState(() => stored<string>('pehli.night', 'false') === 'true');
-  const [flow, setFlowState] = useState(() => stored<string>('pehli.flow', 'false') === 'true');
+  const [flow, setFlowState] = useState(() => stored<string>('pehli.flow', 'true') === 'true');
   const [sessionId] = useState(() => `web-${newId().slice(0, 12)}`);
 
   useEffect(() => {
