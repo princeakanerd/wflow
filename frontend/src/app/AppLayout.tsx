@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
-import { Bell, BellOff, Clipboard, Home, Moon, Pulse, Settings, Sun, Users, WifiOff } from '../components/icons';
+import { Bell, BellOff, Clipboard, Download, Home, Moon, Pulse, Settings, Sun, Users, WifiOff } from '../components/icons';
 import { BreathMark, Logo } from '../components/Logo';
 import { Button, Dialog, ErrorNote, Field, inputClass } from '../components/ui';
 import { useI18n } from '../i18n';
@@ -11,6 +11,7 @@ import { useCapabilities, useClock, useConfig, useWard } from '../lib/queries';
 import type { Locale } from '../lib/types';
 import { usePrefs } from './prefs';
 import { useConnection } from './useConnection';
+import { useInstallPrompt } from './useInstallPrompt';
 import { useSystemNotifications } from './useSystemNotifications';
 
 export function AppLayout() {
@@ -24,6 +25,7 @@ function Shell() {
   const { language, setLanguage, night, setNight } = usePrefs();
   const { t, role } = useI18n();
   const notify = useSystemNotifications(language);
+  const installer = useInstallPrompt();
   const unauthorized = caps.error instanceof ApiError && caps.error.status === 401;
 
   const nav: { to: string; label: string; icon: ReactNode; end?: boolean }[] = [
@@ -63,6 +65,12 @@ function Shell() {
             )}
             {online && queued > 0 && <span className="rounded-full bg-info-soft px-2.5 py-1 text-xs font-semibold text-info" role="status">{t('app.syncing', { n: queued })}</span>}
             {problems.length > 0 && <span className="rounded-full bg-alert-soft px-2.5 py-1 text-xs font-semibold text-alert" role="status">{t('app.needReview', { n: problems.length })}</span>}
+            {installer.available && (
+              <button type="button" onClick={() => void installer.install()}
+                className="hidden h-9 items-center gap-1.5 rounded-full bg-plum-900 px-3.5 text-sm font-semibold text-paper-50 hover:bg-plum-800 dark:bg-marigold-400 dark:text-plum-950 sm:inline-flex">
+                <Download size={15} /> {t('app.installApp')}
+              </button>
+            )}
             <label className="sr-only" htmlFor="nurse-language">{t('app.nurseLanguage')}</label>
             <select id="nurse-language" value={language} onChange={(e) => setLanguage(e.target.value as Locale)}
               className="h-9 w-[5.5rem] rounded-full border border-plum-900/12 bg-white px-2.5 text-xs font-medium dark:border-white/15 dark:bg-plum-900 sm:w-auto sm:text-sm">

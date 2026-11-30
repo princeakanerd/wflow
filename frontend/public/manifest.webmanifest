@@ -1,17 +1,26 @@
 {
+  "id": "/app",
   "name": "Pehli Saans · labour ward",
   "short_name": "Pehli Saans",
   "description": "Voice-first WHO Labour Care Guide charting for labour rooms.",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#170712",
   "theme_color": "#260d1f",
   "lang": "en-IN",
   "categories": ["medical", "productivity"],
   "icons": [
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Ward board", "short_name": "Ward", "url": "/app", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Postpartum follow-up", "short_name": "Follow-up", "url": "/app/follow-up", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Shift handover", "short_name": "Handover", "url": "/app/handover", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ]
 }

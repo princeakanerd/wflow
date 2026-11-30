@@ -401,6 +401,7 @@ export const enIN = {
   'app.notifyOffTitle': 'Notify when hidden',
   'app.dayMode': 'Day mode',
   'app.nightMode': 'Night shift mode',
+  'app.installApp': 'Install app',
   'app.openDemoBanner': 'Public demo: one shared ward with synthetic patients. Anyone with the link can change it; use the clock button to reset it.',
   'app.navAria': 'Ward app',
   'app.nav.ward': 'Ward',

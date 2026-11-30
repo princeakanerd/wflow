@@ -135,7 +135,7 @@ function BedBayCard({ bed, onSelect }: { bed: BedView; onSelect: () => void }) {
       <button
         type="button"
         onClick={onSelect}
-        className="flex min-h-[188px] flex-col justify-between rounded-2xl border-2 border-dashed border-plum-900/15 bg-transparent p-4 text-start text-ink-soft transition hover:border-plum-900/30 hover:bg-white/60 dark:border-white/15 dark:text-paper-300 dark:hover:bg-white/5"
+        className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border-2 border-dashed sm:min-h-[188px] sm:flex-col sm:items-start border-plum-900/15 bg-transparent p-4 text-start text-ink-soft transition hover:border-plum-900/30 hover:bg-white/60 dark:border-white/15 dark:text-paper-300 dark:hover:bg-white/5"
       >
         <span className="font-mono text-xs font-bold uppercase tracking-wider">{t('common.bed', { n: bed.bed })}</span>
         <span className="flex items-center gap-2 text-base font-medium">

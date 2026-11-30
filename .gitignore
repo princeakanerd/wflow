@@ -9,3 +9,4 @@ backend/bin/
 .env
 # Human recordings are never committed; only their manifest and lock.
 backend/evaldata/recordings/**/*.wav
+__pycache__/
