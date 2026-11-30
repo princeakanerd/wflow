@@ -106,3 +106,24 @@ func TestPaidKeyRequiresAuthentication(t *testing.T) {
 		t.Fatalf("authenticated configuration should keep the key: %v", err)
 	}
 }
+
+// TestOneGroqKeySetsUpTheAssistantAndWhisper: docker compose with only
+// GROQ_API_KEY in .env gets the hosted assistant and recogniser; explicit
+// PEHLI_ values still win.
+func TestOneGroqKeySetsUpTheAssistantAndWhisper(t *testing.T) {
+	c, err := Load(env(map[string]string{"GROQ_API_KEY": "gsk_test"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.LLMURL != "https://api.groq.com/openai/v1/chat/completions" || c.LLMKey != "gsk_test" || c.LLMModel != "openai/gpt-oss-120b" ||
+		c.LLMReasoning != "low" || c.Voice.OpenAIURL != "https://api.groq.com/openai/v1" || c.Voice.OpenAIKey != "gsk_test" {
+		t.Fatalf("groq defaults not applied: %+v", c)
+	}
+	c, err = Load(env(map[string]string{"GROQ_API_KEY": "gsk_test", "PEHLI_LLM_URL": "http://127.0.0.1:8081/v1/chat/completions", "PEHLI_LLM_MODEL": "gemma"}))
+	if err != nil || c.LLMURL != "http://127.0.0.1:8081/v1/chat/completions" || c.LLMModel != "gemma" {
+		t.Fatalf("explicit values lost: %+v %v", c, err)
+	}
+	if c, _ := Load(env(nil)); c.LLMURL != "" || c.Voice.OpenAIURL != "" {
+		t.Fatalf("no key, yet a hosted model: %+v", c)
+	}
+}

@@ -6,6 +6,15 @@
 # Builds the web app and the Go API into one image (see Dockerfile) and runs
 # the public synthetic demo: no sign-in, demo patients only. Voice works in
 # Chrome or Edge through the browser's speech recognition; typing always works.
+#
+# Optional, for the voice assistant (ask anything aloud, free speech such as
+# "Meena is on emergency", the mother's WhatsApp chat) and server-side
+# Whisper: put a free Groq key (https://console.groq.com/keys) in a .env file
+# next to this one, then run the same command:
+#
+#   GROQ_API_KEY=gsk_...
+#
+# Without it, every reading is still charted, read back and confirmed by voice.
 # For the full stack with local speech engines (whisper.cpp, Piper), see
 # backend/compose.yaml.
 name: pehli-saans
@@ -20,6 +29,7 @@ services:
     environment:
       PEHLI_DEMO_OPEN: ${PEHLI_DEMO_OPEN:-true}
       PEHLI_LOG_LEVEL: ${PEHLI_LOG_LEVEL:-info}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
       PEHLI_API_TOKEN: ${PEHLI_API_TOKEN:-}
       PEHLI_REVIEWER_TOKEN: ${PEHLI_REVIEWER_TOKEN:-}
       PEHLI_OBSERVER_TOKEN: ${PEHLI_OBSERVER_TOKEN:-}

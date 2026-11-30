@@ -131,7 +131,28 @@ func (c Config) Loopback() bool {
 	return strings.EqualFold(c.Host, "localhost") || c.Host == "127.0.0.1" || c.Host == "::1"
 }
 
+// groqDefaults: one free Groq key (GROQ_API_KEY) sets up the assistant and
+// server-side Whisper, unless the PEHLI_ variables name something else.
+func groqDefaults(getenv func(string) string) func(string) string {
+	key := strings.TrimSpace(getenv("GROQ_API_KEY"))
+	if key == "" {
+		return getenv
+	}
+	defaults := map[string]string{
+		"PEHLI_LLM_URL": "https://api.groq.com/openai/v1/chat/completions", "PEHLI_LLM_MODEL": "openai/gpt-oss-120b",
+		"PEHLI_LLM_REASONING_EFFORT": "low", "PEHLI_LLM_KEY": key,
+		"PEHLI_OPENAI_STT_URL": "https://api.groq.com/openai/v1", "PEHLI_OPENAI_STT_KEY": key,
+	}
+	return func(name string) string {
+		if v := getenv(name); strings.TrimSpace(v) != "" {
+			return v
+		}
+		return defaults[name]
+	}
+}
+
 func Load(getenv func(string) string) (Config, error) {
+	getenv = groqDefaults(getenv)
 	or := func(key, fallback string) string {
 		if v := strings.TrimSpace(getenv(key)); v != "" {
 			return v
